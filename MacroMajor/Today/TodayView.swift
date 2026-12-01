@@ -59,8 +59,10 @@ struct TodayView: View {
                 // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
                 if TextLogAvailability.isAvailable {
                     ToolbarItem(placement: .bottomBar) {
-                        Button("Text Log", systemImage: "text.bubble", action: showTextLog)
-                            .labelStyle(.titleAndIcon)
+                        Button(action: showTextLog) {
+                            Label("Text Log", systemImage: "text.bubble")
+                                .labelStyle(.titleAndIcon)
+                        }
                     }
                 }
             }
@@ -98,6 +100,7 @@ struct TodayView: View {
             .onAppear {
                 addFoodMeal = DebugLaunchOptions.addFoodMeal
                 isShowingTextLog = DebugLaunchOptions.textLogSentence != nil
+                TextLogAvailability.logAvailability()
             }
             #endif
             .task { await followMidnight() }

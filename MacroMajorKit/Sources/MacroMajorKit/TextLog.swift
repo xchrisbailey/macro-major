@@ -136,28 +136,33 @@ public struct TextLog: Sendable {
         }
 
         let measures = food.measures.filter { $0.name.caseInsensitiveCompare("oz") != .orderedSame }
-        let wanted: Set<String>
+        // "2 bananas" may use any of the Food's size or each Measures, never a cup or a spoon,
+        // preferring a medium one; a named unit must match the Measure's unit.
+        let wanted: [String]
         if unit.isEmpty || unit.allSatisfy(countWords.contains) {
-            // "2 bananas": one of the Food's size or each Measures, never a cup or a spoon.
             wanted = sizeWords
         } else {
             wanted = [unitSynonyms[unit.joined(separator: " "), default: unit.joined(separator: " ")]]
         }
-        let candidates = measures.filter { measure in
+        let candidates = measures.compactMap { measure -> (preference: Int, measure: Measure)? in
             // USDA sometimes leads with the count it weighed ("1 medium (7" long)").
-            let unitWord = SearchText(measure.name).words.first { !$0.allSatisfy(\.isNumber) }
-            return unitWord.map { wanted.contains($0.singular) } ?? false
+            guard let unitWord = SearchText(measure.name).words.first(where: { !$0.allSatisfy(\.isNumber) }),
+                  let preference = wanted.firstIndex(of: unitWord.singular)
+            else { return nil }
+            return (preference, measure)
         }
         let preparation = Set(SearchText(item.preparation).words)
-        let measure = candidates.first { !preparation.isDisjoint(with: SearchText($0.name).words) } ?? candidates.first
+        let top = candidates.map(\.preference).min()
+        let best = candidates.filter { $0.preference == top }.map(\.measure)
+        let measure = best.first { !preparation.isDisjoint(with: SearchText($0.name).words) } ?? best.first
         return measure.map { .measure($0, count: quantity) }
     }
 
     /// Units that mean "this many of them".
     private static let countWords: Set<String> = ["piece", "whole", "each", "item", "x"]
 
-    /// Measures that count whole things, in no particular order of preference.
-    private static let sizeWords: Set<String> = ["medium", "large", "small", "whole", "each", "piece", "item", "serving", "fruit"]
+    /// Measures that count whole things, most likely first for a count with no size.
+    private static let sizeWords = ["medium", "whole", "each", "piece", "item", "fruit", "serving", "large", "small"]
 
     private static let unitSynonyms: [String: String] = [
         "tbsp": "tablespoon", "tbs": "tablespoon", "tbl": "tablespoon",

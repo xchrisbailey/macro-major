@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import OSLog
 
 /// Whether Text log is offered. Hidden unless the on-device model is ready and the app's
 /// language is English (v1), so the user never meets a dead end.
@@ -15,4 +16,12 @@ enum TextLogAvailability {
             && Locale.current.language.languageCode == .english
             && model.supportsLocale(Locale(identifier: "en"))
     }
+
+    #if DEBUG
+    /// Logs why Text log is hidden, for simulator checks: `log stream --predicate 'category == "TextLog"'`.
+    static func logAvailability() {
+        let model = SystemLanguageModel.default
+        Logger.textLog.info("Model availability: \(String(describing: model.availability), privacy: .public); supports English: \(model.supportsLocale(Locale(identifier: "en")))")
+    }
+    #endif
 }

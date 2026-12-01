@@ -66,6 +66,26 @@ struct TextLogTests {
         #expect(proposal.first?.portion == .measure(Measure(name: "1 medium (7\" to 7-7/8\" long)", grams: 118), count: 2))
     }
 
+    @Test func aBareCountPrefersAMediumOneOverOtherSizes() throws {
+        let banana = Food(
+            reference: FoodReference(source: .generic, identifier: "173944"),
+            name: "Bananas, raw",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 89, protein: 1.1, carbs: 22.8, fat: 0.3)),
+            measures: [
+                Measure(name: "cup, sliced", grams: 150),
+                Measure(name: "small (6\" to 6-7/8\" long)", grams: 101),
+                Measure(name: "medium (7\" to 7-7/8\" long)", grams: 118),
+                Measure(name: "large (8\" to 8-7/8\" long)", grams: 136),
+            ]
+        )
+
+        let bare = ProposedLogEntry(item: item("banana"), food: banana, meal: .snacks)
+        let large = ProposedLogEntry(item: item("banana", 1, "large"), food: banana, meal: .snacks)
+
+        #expect(bare.portion == .measure(Measure(name: "medium (7\" to 7-7/8\" long)", grams: 118), count: 1))
+        #expect(large.portion == .measure(Measure(name: "large (8\" to 8-7/8\" long)", grams: 136), count: 1))
+    }
+
     @Test func itemsWithNoGoodMatchAreFlaggedNotGuessed() async throws {
         let proposal = try await propose([item("flat white"), item("broccoli")])
 
