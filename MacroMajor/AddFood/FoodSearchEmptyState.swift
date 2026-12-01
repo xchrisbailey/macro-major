@@ -21,9 +21,9 @@ struct FoodSearchEmptyState: View {
                 Label("Search foods", systemImage: "magnifyingglass")
             } description: {
                 if isGenericFoodsAvailable {
-                    Text("Saved meals, foods you've logged and your Custom foods come first, then generic foods from USDA FoodData Central.")
+                    Text("Saved meals, foods you've logged, your Custom foods and Recipes come first, then generic foods from USDA FoodData Central.")
                 } else {
-                    Text("Generic foods couldn't be loaded, so only foods you've logged and your Custom foods can be found.")
+                    Text("Generic foods couldn't be loaded, so only foods you've logged, your Custom foods and Recipes can be found.")
                 }
             } actions: {
                 // The toolbar is hidden while the search field is active, so offer scanning here too.

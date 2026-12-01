@@ -96,6 +96,29 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugEditCustomFood")
     }
 
+    /// Opens the New Recipe form from the Add food sheet: `-debugNewRecipe YES`.
+    static var opensNewRecipe: Bool {
+        UserDefaults.standard.bool(forKey: "debugNewRecipe")
+    }
+
+    /// Opens the Edit Recipe form from the Portion screen of a Recipe:
+    /// `-debugEditRecipe YES` (with `-debugOpenFirstFood YES`).
+    static var opensEditRecipe: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditRecipe")
+    }
+
+    /// Pushes ingredient search when the Recipe form opens and types this into it:
+    /// `-debugIngredientQuery oats` (with `-debugNewRecipe YES`).
+    static var ingredientQuery: String? {
+        UserDefaults.standard.string(forKey: "debugIngredientQuery")
+    }
+
+    /// Opens the first ingredient search result: `-debugOpenFirstIngredient YES` (with
+    /// `-debugIngredientQuery`).
+    static var opensFirstIngredient: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenFirstIngredient")
+    }
+
     /// Opens the barcode scanner from the Add food sheet: `-debugOpenScanner YES`.
     static var opensScanner: Bool {
         UserDefaults.standard.bool(forKey: "debugOpenScanner") || scanBarcode != nil

@@ -3,19 +3,22 @@ import MacroMajorKit
 import SwiftUI
 
 /// The Portion screen: logs an amount of a Food in grams, ounces or one of its Measures,
-/// showing the Portion's nutrition as the amount or unit changes. A Custom food can be edited
-/// or deleted from here.
+/// showing the Portion's nutrition as the amount or unit changes. A Custom food or Recipe can
+/// be edited or deleted from here.
 struct LogFoodForm: View {
     let logbook: Logbook
+    /// Needed only to edit a Recipe; the scanner never opens one.
+    let search: FoodSearch?
     let day: Day
     let onLogged: () -> Void
 
-    /// The Food as shown; replaced when the user edits a Custom food here.
+    /// The Food as shown; replaced when the user edits a Custom food or Recipe here.
     @State private var food: Food
     @State private var meal: Meal
     @State private var unit: PortionUnit
     @State private var amount: Double?
     @State private var editingCustomFood: CustomFood?
+    @State private var editingRecipe: Recipe?
     @State private var saveErrorMessage: String?
     @FocusState private var isAmountFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -24,12 +27,14 @@ struct LogFoodForm: View {
     init(
         food: Food,
         logbook: Logbook,
+        search: FoodSearch? = nil,
         day: Day,
         meal: Meal,
         startingUnit: PortionUnit? = nil,
         onLogged: @escaping () -> Void
     ) {
         self.logbook = logbook
+        self.search = search
         self.day = day
         self.onLogged = onLogged
         _food = State(initialValue: food)
@@ -81,13 +86,23 @@ struct LogFoodForm: View {
                     Button("Edit Custom food", systemImage: "pencil", action: editCustomFood)
                 }
             }
+            if food.source == .recipe, search != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Edit Recipe", systemImage: "pencil", action: editRecipe)
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add", systemImage: "checkmark", role: .confirm, action: add)
                     .disabled(portion == nil)
             }
         }
         .sheet(item: $editingCustomFood) { customFood in
-            CustomFoodForm(logbook: logbook, editing: customFood, onSaved: customFoodSaved, onDeleted: customFoodDeleted)
+            CustomFoodForm(logbook: logbook, editing: customFood, onSaved: customFoodSaved, onDeleted: foodDeleted)
+        }
+        .sheet(item: $editingRecipe) { recipe in
+            if let search {
+                RecipeForm(logbook: logbook, search: search, editing: recipe, onSaved: recipeSaved, onDeleted: foodDeleted)
+            }
         }
         .alert("Can't log this", item: $saveErrorMessage) { _ in
         } message: { message in
@@ -100,6 +115,9 @@ struct LogFoodForm: View {
             applyDebugPortion()
             if DebugLaunchOptions.opensEditCustomFood, food.source == .custom {
                 editCustomFood()
+            }
+            if DebugLaunchOptions.opensEditRecipe, food.source == .recipe {
+                editRecipe()
             }
             #endif
         }
@@ -138,9 +156,29 @@ struct LogFoodForm: View {
         }
     }
 
-    /// Shows the edited Custom food, keeping the Portion unless its Measure was removed.
+    private func editRecipe() {
+        do {
+            guard let recipe = try logbook.recipe(for: food.reference) else {
+                saveErrorMessage = RecipeError.notFound.message
+                return
+            }
+            editingRecipe = recipe
+        } catch {
+            saveErrorMessage = error.localizedDescription
+        }
+    }
+
     private func customFoodSaved(_ customFood: CustomFood) {
-        food = customFood.food
+        show(customFood.food)
+    }
+
+    private func recipeSaved(_ recipe: Recipe) {
+        show(recipe.food)
+    }
+
+    /// Shows the edited Food, keeping the Portion unless its Measure was removed or changed.
+    private func show(_ edited: Food) {
+        food = edited
         if !food.portionUnits.contains(unit) {
             unit = .starting(for: food)
             amount = unit.defaultAmount
@@ -148,7 +186,7 @@ struct LogFoodForm: View {
     }
 
     /// The Food no longer exists to log, so go back to search.
-    private func customFoodDeleted() {
+    private func foodDeleted() {
         dismiss()
     }
 
@@ -168,7 +206,7 @@ struct LogFoodForm: View {
 #Preview("Light") {
     let logbook = Logbook.preview()
     NavigationStack {
-        LogFoodForm(food: .previewHummus, logbook: logbook, day: logbook.today, meal: .lunch, onLogged: {})
+        LogFoodForm(food: .previewHummus, logbook: logbook, search: .preview(logbook: logbook), day: logbook.today, meal: .lunch, onLogged: {})
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)
@@ -177,16 +215,26 @@ struct LogFoodForm: View {
 #Preview("Custom food, light") {
     let logbook = Logbook.preview()
     NavigationStack {
-        LogFoodForm(food: CustomFood.previewProteinBar.food, logbook: logbook, day: logbook.today, meal: .snacks, onLogged: {})
+        LogFoodForm(food: CustomFood.previewProteinBar.food, logbook: logbook, search: .preview(logbook: logbook), day: logbook.today, meal: .snacks, onLogged: {})
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)
 }
 
+#Preview("Recipe, dark") {
+    let logbook = Logbook.preview()
+    NavigationStack {
+        LogFoodForm(food: Recipe.previewOvernightOats.food, logbook: logbook, search: .preview(logbook: logbook), day: logbook.today, meal: .breakfast, onLogged: {})
+    }
+    .tint(Colors.primary)
+    .bedrockFontSet(.katagami)
+    .preferredColorScheme(.dark)
+}
+
 #Preview("Dark") {
     let logbook = Logbook.preview()
     NavigationStack {
-        LogFoodForm(food: .previewBanana, logbook: logbook, day: logbook.today, meal: .breakfast, onLogged: {})
+        LogFoodForm(food: .previewBanana, logbook: logbook, search: .preview(logbook: logbook), day: logbook.today, meal: .breakfast, onLogged: {})
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)
