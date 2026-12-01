@@ -27,6 +27,9 @@ public struct GenericFoodsBuildReport: Hashable, Sendable {
     public var droppedIncomplete: Int
     /// Older or SR Legacy Foods whose name a kept Food already has.
     public var droppedDuplicates: Int
+    /// Foundation Foods with no Measures of their own that took the Measures of the SR Legacy
+    /// Food of the same name they replaced.
+    public var foodsWithBorrowedMeasures: Int
 }
 
 /// Builds the Generic foods database from USDA FoodData Central CSV downloads: Foundation
@@ -54,7 +57,9 @@ public struct GenericFoodsBuilder {
         }
 
         // Foundation first: its newer analyses win over SR Legacy Foods of the same name.
-        var report = GenericFoodsBuildReport(foods: 0, measures: 0, droppedIncomplete: 0, droppedDuplicates: 0)
+        var report = GenericFoodsBuildReport(
+            foods: 0, measures: 0, droppedIncomplete: 0, droppedDuplicates: 0, foodsWithBorrowedMeasures: 0
+        )
         var kept: [String: USDAFood] = [:]
         for dataset in [USDADataset(directory: foundation, dataType: "foundation_food"),
                         USDADataset(directory: srLegacy, dataType: "sr_legacy_food")] {
@@ -71,10 +76,17 @@ public struct GenericFoodsBuilder {
                 }
             }
             for (key, food) in newest {
-                if kept[key] == nil {
+                guard let keeper = kept[key] else {
                     kept[key] = food
-                } else {
-                    report.droppedDuplicates += 1
+                    continue
+                }
+                report.droppedDuplicates += 1
+                // Many Foundation Foods were analysed without household portions, so
+                // "½ cup blueberries" would have no Measure. The replaced food's portions
+                // describe the same food, so carry them across.
+                if keeper.measures.isEmpty, !food.measures.isEmpty {
+                    kept[key] = keeper.borrowingMeasures(of: food)
+                    report.foodsWithBorrowedMeasures += 1
                 }
             }
         }
@@ -115,6 +127,10 @@ struct USDAFood {
     /// `nil` when calories or one of protein, carbs and fat is missing.
     let nutrition: Nutrition?
     let measures: [Measure]
+
+    func borrowingMeasures(of other: USDAFood) -> USDAFood {
+        USDAFood(id: id, name: name, publicationDate: publicationDate, nutrition: nutrition, measures: other.measures)
+    }
 }
 
 /// One unzipped USDA release (Foundation Foods or SR Legacy); both share a layout.
