@@ -34,6 +34,17 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "runSetup")
     }
 
+    /// Opens the New Custom food form from the Add food sheet: `-debugNewCustomFood YES`.
+    static var opensNewCustomFood: Bool {
+        UserDefaults.standard.bool(forKey: "debugNewCustomFood")
+    }
+
+    /// Opens the Edit Custom food form from the Portion screen of a Custom food:
+    /// `-debugEditCustomFood YES` (with `-debugOpenFirstFood YES`).
+    static var opensEditCustomFood: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditCustomFood")
+    }
+
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.
     static var portionUnitIndex: Int? {
         UserDefaults.standard.object(forKey: "debugPortionUnitIndex").flatMap { _ in
