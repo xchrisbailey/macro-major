@@ -79,6 +79,12 @@ enum DebugLaunchOptions {
         UserDefaults.standard.string(forKey: "debugIngredientQuery")
     }
 
+    /// Opens the first ingredient search result: `-debugOpenFirstIngredient YES` (with
+    /// `-debugIngredientQuery`).
+    static var opensFirstIngredient: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenFirstIngredient")
+    }
+
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.
     static var portionUnitIndex: Int? {
         UserDefaults.standard.object(forKey: "debugPortionUnitIndex").flatMap { _ in

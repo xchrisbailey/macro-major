@@ -22,17 +22,3 @@ extension Recipe {
         yield: .cookedWeight(grams: 420)
     )
 }
-
-extension Food {
-    static let previewOats = Food(
-        reference: FoodReference(source: .generic, identifier: "173904"),
-        name: "Cereals, oats, regular and quick, not fortified, dry",
-        nutritionPer100Grams: Nutrition(
-            macros: Macros(calories: 379, protein: 13.2, carbs: 67.7, fat: 6.5),
-            fiber: 10.1,
-            sugar: 1,
-            sodium: 6
-        ),
-        measures: [Measure(name: "cup", grams: 81)]
-    )
-}

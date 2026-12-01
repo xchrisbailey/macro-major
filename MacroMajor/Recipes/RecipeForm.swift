@@ -84,7 +84,7 @@ struct RecipeForm: View {
                     recipe: original?.reference,
                     onAdd: addIngredient,
                     onChange: changeIngredient,
-                    onCustomFoodCreated: customFoodCreated
+                    onPick: pickFood
                 )
             }
             .toolbar {
@@ -128,8 +128,9 @@ struct RecipeForm: View {
         path = []
     }
 
-    /// A Custom food made from ingredient search goes straight to its Portion screen.
-    private func customFoodCreated(_ food: Food) {
+    /// A Food picked outside the result rows, such as a Custom food made from ingredient
+    /// search, goes straight to its Portion screen.
+    private func pickFood(_ food: Food) {
         path.append(.newIngredient(food))
     }
 

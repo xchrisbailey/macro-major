@@ -10,12 +10,12 @@ struct RecipeRouteView: View {
     let recipe: FoodReference?
     let onAdd: (Food, Portion) -> Void
     let onChange: (IngredientDraft.ID, Portion) -> Void
-    let onCustomFoodCreated: (Food) -> Void
+    let onPick: (Food) -> Void
 
     var body: some View {
         switch route {
         case .addIngredient:
-            IngredientSearchView(search: search, logbook: logbook, recipe: recipe, onCustomFoodCreated: onCustomFoodCreated)
+            IngredientSearchView(search: search, logbook: logbook, recipe: recipe, onPick: onPick)
         case .newIngredient(let food):
             IngredientPortionForm(food: food, confirmTitle: "Add") { portion in
                 onAdd(food, portion)

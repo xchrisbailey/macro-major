@@ -9,7 +9,8 @@ struct IngredientSearchView: View {
     let logbook: Logbook
     /// The Recipe being edited, which can't be its own ingredient.
     let recipe: FoodReference?
-    let onCustomFoodCreated: (Food) -> Void
+    /// Opens the Portion screen for a Food found some other way, such as a new Custom food.
+    let onPick: (Food) -> Void
 
     @State private var query = ""
     @State private var results = FoodSearchResults.empty
@@ -17,6 +18,8 @@ struct IngredientSearchView: View {
     @State private var resultsQuery = ""
     @State private var searchErrorMessage: String?
     @State private var isCreatingCustomFood = false
+    /// Bumped to search again for the same text after a Custom food was created here.
+    @State private var searchGeneration = 0
     @FocusState private var isSearchFocused: Bool
 
     private var history: [Food] {
@@ -56,7 +59,7 @@ struct IngredientSearchView: View {
         } message: { message in
             Text(message)
         }
-        .task(id: query) { await runSearch() }
+        .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
         .onAppear(perform: focusSearch)
     }
 
@@ -74,7 +77,8 @@ struct IngredientSearchView: View {
     }
 
     private func customFoodCreated(_ customFood: CustomFood) {
-        onCustomFoodCreated(customFood.food)
+        searchGeneration += 1
+        onPick(customFood.food)
     }
 
     /// Searches after a short pause in typing; a new keystroke cancels the pending search.
@@ -84,6 +88,11 @@ struct IngredientSearchView: View {
             try await Task.sleep(for: .milliseconds(120))
             results = try await search.results(for: query)
             resultsQuery = query
+            #if DEBUG
+            if DebugLaunchOptions.opensFirstIngredient, let first = history.first ?? results.genericFoods.first {
+                onPick(first)
+            }
+            #endif
         } catch is CancellationError {
             // The user typed again.
         } catch {
@@ -95,7 +104,7 @@ struct IngredientSearchView: View {
 #Preview("Light") {
     let logbook = Logbook.preview()
     NavigationStack {
-        IngredientSearchView(search: .preview(logbook: logbook), logbook: logbook, recipe: nil, onCustomFoodCreated: { _ in })
+        IngredientSearchView(search: .preview(logbook: logbook), logbook: logbook, recipe: nil, onPick: { _ in })
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)
@@ -104,7 +113,7 @@ struct IngredientSearchView: View {
 #Preview("Dark") {
     let logbook = Logbook.preview()
     NavigationStack {
-        IngredientSearchView(search: .preview(logbook: logbook), logbook: logbook, recipe: nil, onCustomFoodCreated: { _ in })
+        IngredientSearchView(search: .preview(logbook: logbook), logbook: logbook, recipe: nil, onPick: { _ in })
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)
