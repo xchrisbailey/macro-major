@@ -147,6 +147,21 @@ struct WritingLogEntriesToHealthTests {
     }
 }
 
+struct WritingChangesAsTheyHappenTests {
+    @Test func aNewLogEntryReachesHealthWithoutAskingForASync() async throws {
+        let (logbook, sync, store) = try await syncedLogbook()
+        let watcher = Task { await sync.writeChangesAsTheyHappen() }
+        defer { watcher.cancel() }
+
+        try logbook.quickAdd(Macros(calories: 180, protein: 4, carbs: 22, fat: 9.5), name: "Granola bar", to: .snacks, on: logbook.today)
+
+        for _ in 0..<200 where store.foods.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(store.foods.map(\.name) == ["Granola bar"])
+    }
+}
+
 struct HealthSyncOffTests {
     @Test func nothingIsWrittenWhileSyncIsOff() async throws {
         let logbook = try Logbook.fixture(now: "2026-12-01T12:00:00-05:00")

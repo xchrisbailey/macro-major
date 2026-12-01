@@ -39,6 +39,10 @@ struct HealthSyncRow: FetchableRecord, Sendable {
         try fetchAll(db, sql: "SELECT rowid, * FROM healthSync WHERE version > writtenVersion ORDER BY rowid")
     }
 
+    static func pendingCount(in db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM healthSync WHERE version > writtenVersion") ?? 0
+    }
+
     static func registerMigration(in migrator: inout DatabaseMigrator) {
         migrator.registerMigration("healthSync") { db in
             try db.create(table: databaseTableName) { t in

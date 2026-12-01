@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import OSLog
 
 /// Mirrors the log into Apple Health when the user has turned Health sync on: Log entries
 /// and Weigh-ins entered in the app are written, and Weigh-ins from other apps are read in.
@@ -15,9 +16,15 @@ public actor HealthSync {
     private var database: any DatabaseWriter { logbook.database.writer }
 
     /// Asks for Health access, then turns sync on.
+    ///
+    /// Health's body-mass history is read again from the start, since readings deleted in
+    /// Health while sync was off may no longer be reported as deletions.
     public func turnOn() async throws {
         try await store.requestAuthorization()
-        try logbook.setHealthSyncOn(true)
+        try await database.write { db in
+            try SettingRow.deleteOne(db, key: SettingRow.healthBodyMassAnchorKey)
+            try SettingRow.save(true, forKey: SettingRow.healthSyncKey, in: db)
+        }
     }
 
     /// Stops writing to and reading from Health. What's already there stays; changes made
@@ -26,11 +33,64 @@ public actor HealthSync {
         try logbook.setHealthSyncOn(false)
     }
 
+    /// Writes every change Health hasn't seen yet, then reads in Weigh-ins other apps added
+    /// or deleted. Does nothing while sync is off.
+    public func sync() async throws {
+        var firstError: (any Error)?
+        do { try await writePendingChanges() } catch { firstError = error }
+        do { try await readWeighIns() } catch { firstError = firstError ?? error }
+        if let firstError { throw firstError }
+    }
+
+    /// Writes pending changes whenever the log changes, until the task is cancelled. Reading
+    /// Weigh-ins is left to `sync()`, which the app calls on launch and when it comes back
+    /// to the foreground.
+    public func writeChangesAsTheyHappen() async {
+        let pending = ValueObservation
+            .tracking { db in
+                try Logbook.isHealthSyncOn(in: db) ? HealthSyncRow.pendingCount(in: db) : 0
+            }
+            .removeDuplicates()
+            .values(in: database)
+        do {
+            for try await count in pending where count > 0 {
+                do {
+                    try await writePendingChanges()
+                } catch {
+                    // Stays pending; retried on the next change or the next `sync()`.
+                    Self.logger.error("Writing to Health failed: \(error)")
+                }
+            }
+        } catch {
+            Self.logger.error("Watching the log for Health sync stopped: \(error)")
+        }
+    }
+
+    private static let logger = Logger(subsystem: "com.xchrisbailey.MacroMajor", category: "HealthSync")
+
     /// Writes every change Health hasn't seen yet. Does nothing while sync is off.
     ///
     /// A failed write stays pending for the next sync; the others still go through, and the
-    /// first failure is rethrown at the end.
-    public func sync() async throws {
+    /// first failure is rethrown at the end. Overlapping calls (the observer and a manual
+    /// sync) are folded into one pass plus a follow-up, so a change is never sent twice
+    /// at once.
+    public func writePendingChanges() async throws {
+        guard !isWriting else {
+            needsAnotherWrite = true
+            return
+        }
+        isWriting = true
+        defer { isWriting = false }
+        repeat {
+            needsAnotherWrite = false
+            try await writePendingChangesOnce()
+        } while needsAnotherWrite
+    }
+
+    private var isWriting = false
+    private var needsAnotherWrite = false
+
+    private func writePendingChangesOnce() async throws {
         guard try logbook.isHealthSyncOn() else { return }
         let changes = try await database.read { db in try HealthChange.pending(in: db, calendar: self.logbook.calendar) }
         var firstError: (any Error)?
@@ -57,6 +117,59 @@ public actor HealthSync {
             // Never reached Health, so there's nothing to remove.
             break
         }
+    }
+
+    /// Reads in body mass that other apps (a smart scale, say) added to Health as
+    /// Weigh-ins, and removes those deleted there. Samples this app wrote are skipped.
+    public func readWeighIns() async throws {
+        guard try logbook.isHealthSyncOn() else { return }
+        let anchor = try await database.read { db in
+            try SettingRow.load(Data.self, forKey: SettingRow.healthBodyMassAnchorKey, in: db)
+        }
+        let changes = try await store.bodyMassChanges(after: anchor)
+        let calendar = logbook.calendar
+        try await database.write { db in
+            for sample in changes.samples where !sample.isFromThisApp {
+                try Self.importSample(sample, calendar: calendar, in: db)
+            }
+            for sampleID in changes.deletedSampleIDs {
+                let id = sampleID.uuidString.lowercased()
+                try db.execute(
+                    sql: "DELETE FROM weighIn WHERE id IN (SELECT weighInID FROM healthWeighInImport WHERE sampleID = ?)",
+                    arguments: [id]
+                )
+                try db.execute(sql: "DELETE FROM healthWeighInImport WHERE sampleID = ?", arguments: [id])
+            }
+            try SettingRow.save(changes.anchor, forKey: SettingRow.healthBodyMassAnchorKey, in: db)
+        }
+    }
+
+    /// Adds a Weigh-in for a sample not seen before. The import is recorded against the
+    /// Weigh-in's stored id, which stops the triggers from queueing it to be written back.
+    private static func importSample(_ sample: HealthBodyMassSample, calendar: Calendar, in db: Database) throws {
+        let sampleID = sample.id.uuidString.lowercased()
+        let seen = try Bool.fetchOne(
+            db,
+            sql: "SELECT EXISTS (SELECT 1 FROM healthWeighInImport WHERE sampleID = ?)",
+            arguments: [sampleID]
+        ) ?? false
+        let weighIn = WeighIn(
+            id: UUID(),
+            day: Day(sample.date, calendar: calendar),
+            weighedAt: sample.date,
+            weight: Measurement(value: sample.kilograms, unit: .kilograms)
+        )
+        guard !seen, weighIn.isValid else { return }
+        try WeighInRow(weighIn).insert(db)
+        let rowID = db.lastInsertedRowID
+        try db.execute(
+            sql: "INSERT INTO healthWeighInImport(sampleID, weighInID) SELECT ?, id FROM weighIn WHERE rowid = ?",
+            arguments: [sampleID, rowID]
+        )
+        try db.execute(
+            sql: "DELETE FROM healthSync WHERE kind = ? AND id = (SELECT id FROM weighIn WHERE rowid = ?)",
+            arguments: [HealthSyncRow.weighInKind, rowID]
+        )
     }
 }
 
@@ -159,6 +272,14 @@ extension Logbook {
     /// Whether Health sync is on. It's off until the user turns it on.
     public func isHealthSyncOn() throws -> Bool {
         try database.writer.read { db in try Self.isHealthSyncOn(in: db) }
+    }
+
+    /// Whether Health sync is on, now and whenever it's turned on or off.
+    public func healthSyncOnUpdates() -> some AsyncSequence<Bool, any Error> & Sendable {
+        ValueObservation
+            .tracking { db in try Self.isHealthSyncOn(in: db) }
+            .removeDuplicates()
+            .values(in: database.writer)
     }
 
     func setHealthSyncOn(_ isOn: Bool) throws {
