@@ -32,7 +32,14 @@ struct BarcodeScanSheet: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            scanStage
+            ScanStage(
+                access: access,
+                isScanning: isScanning,
+                onScan: scanned,
+                onUnavailable: scannerBecameUnavailable,
+                onSearch: onSearchInstead,
+                onEnterBarcode: enterBarcode
+            )
                 .overlay(alignment: .bottom) {
                     if let request {
                         LookupProgress(barcode: request.barcode)
@@ -51,7 +58,16 @@ struct BarcodeScanSheet: View {
                         }
                     }
                 }
-                .navigationDestination(for: ScanDestination.self, destination: destination)
+                .navigationDestination(for: ScanDestination.self) { destination in
+                    ScanDestinationView(
+                        destination: destination,
+                        logbook: logbook,
+                        day: day,
+                        meal: meal,
+                        onChoosePortion: choosePortion,
+                        onLogged: onLogged
+                    )
+                }
         }
         .sheet(item: $unknownBarcode) { unknown in
             CustomFoodForm(logbook: logbook, name: unknown.name, barcode: unknown.barcode, onSaved: customFoodSaved)
@@ -66,8 +82,8 @@ struct BarcodeScanSheet: View {
             Text("Type the 8 to 14 digits printed under the bars.")
         }
         .alert(failure?.title ?? "Can't look up this barcode", item: $failure) { failure in
-            Button("Try Again") { request = LookupRequest(barcode: failure.barcode) }
-            Button("Add Custom Food") { unknownBarcode = UnknownBarcode(barcode: failure.barcode, name: "") }
+            Button("Try Again") { retry(failure) }
+            Button("Add Custom Food") { addCustomFood(for: failure) }
             Button("Cancel", role: .cancel) {}
         } message: { failure in
             Text(failure.message)
@@ -75,42 +91,26 @@ struct BarcodeScanSheet: View {
         .sensoryFeedback(.selection, trigger: lastScanned)
         .task(id: request) { await runLookup() }
         .task { await prepare() }
-        .onChange(of: scenePhase) { _, phase in
-            // Back from Settings, camera access may have changed.
-            if phase == .active, access != .available { access = .current }
+        .onChange(of: scenePhase, scenePhaseChanged)
+    }
+
+    /// Back from Settings, camera access may have changed.
+    private func scenePhaseChanged(from oldPhase: ScenePhase, to phase: ScenePhase) {
+        if phase == .active, access != .available {
+            access = .current
         }
     }
 
-    @ViewBuilder private var scanStage: some View {
-        switch access {
-        case .available:
-            BarcodeScanner(isScanning: isScanning, onScan: scanned, onUnavailable: scannerBecameUnavailable)
-                .ignoresSafeArea()
-                .accessibilityLabel("Camera viewfinder")
-                .accessibilityHint("Point the camera at a barcode.")
-        case .notDetermined:
-            ProgressView()
-        case .denied, .unsupported:
-            ScanUnavailableView(access: access, onSearch: onSearchInstead, onEnterBarcode: enterBarcode)
-        }
+    private func choosePortion(of food: Food, serving: Measure?) {
+        path.append(.portion(food, serving: serving))
     }
 
-    @ViewBuilder private func destination(_ destination: ScanDestination) -> some View {
-        switch destination {
-        case .product(let food, let serving, let barcode):
-            ScannedFoodView(food: food, serving: serving, barcode: barcode) {
-                path.append(.portion(food, serving: serving))
-            }
-        case .portion(let food, let serving):
-            LogFoodForm(
-                food: food,
-                logbook: logbook,
-                day: day,
-                meal: meal,
-                startingUnit: serving.map(PortionUnit.measure),
-                onLogged: onLogged
-            )
-        }
+    private func retry(_ failure: LookupFailure) {
+        request = LookupRequest(barcode: failure.barcode)
+    }
+
+    private func addCustomFood(for failure: LookupFailure) {
+        unknownBarcode = UnknownBarcode(barcode: failure.barcode, name: "")
     }
 
     private func prepare() async {
