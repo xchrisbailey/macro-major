@@ -10,6 +10,8 @@ import MacroMajorKit
 ///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugDaysAgo 1 -debugEditFirstEntry YES
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugAddFoodMeal dinner -debugOpenFirstSavedMeal YES
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
+///       -debugCannedTextLog YES -debugTextLog "2 eggs and toast" -debugTextLogEntry 2
 enum DebugLaunchOptions {
     /// Opens the log this many Days before today. (A negative launch-argument value would
     /// be read as another argument's name, so past Days are counted up.)
@@ -105,6 +107,35 @@ enum DebugLaunchOptions {
         UserDefaults.standard.object(forKey: "debugPortionAmount").flatMap { _ in
             UserDefaults.standard.double(forKey: "debugPortionAmount")
         }
+    }
+
+    /// Opens Text log on launch, types this sentence and finds its foods.
+    static var textLogSentence: String? {
+        UserDefaults.standard.string(forKey: "debugTextLog")
+    }
+
+    /// Uses fixed Text log items instead of the on-device model, and offers Text log even
+    /// where the model isn't available (the Simulator, usually).
+    static var usesCannedTextLog: Bool {
+        UserDefaults.standard.bool(forKey: "debugCannedTextLog")
+    }
+
+    /// Opens this proposed entry, by position, once the proposal arrives.
+    static var textLogEntryIndex: Int? {
+        UserDefaults.standard.object(forKey: "debugTextLogEntry").flatMap { _ in
+            UserDefaults.standard.integer(forKey: "debugTextLogEntry")
+        }
+    }
+
+    /// Seconds to wait before opening Text log, so `devicectl device appResize start` can
+    /// begin first (it refuses while a sheet is up).
+    static var textLogDelay: Double {
+        UserDefaults.standard.double(forKey: "debugTextLogDelay")
+    }
+
+    /// Also opens Choose Food for that entry.
+    static var opensTextLogFoodPicker: Bool {
+        UserDefaults.standard.bool(forKey: "debugTextLogChooseFood")
     }
 }
 #endif
