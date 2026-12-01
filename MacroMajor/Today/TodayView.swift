@@ -31,6 +31,11 @@ struct TodayView: View {
     /// Whether the window is wide enough for the dashboard. The log keeps its place in both
     /// layouts, so crossing the threshold keeps the Day, scroll position and any open sheet.
     @State private var isWide = false
+    /// A due Check-in offered on launch, including one missed while the app was closed.
+    @State private var launchCheckIn: CheckIn?
+    /// Whether to offer a due Check-in when the window opens; not over setup or a screen a
+    /// simulator check asked for.
+    private let offersCheckIn: Bool
 
     init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsIndex? = nil, setupUnits: UnitSystem) {
         self.logbook = logbook
@@ -45,23 +50,26 @@ struct TodayView: View {
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
         // Settings and setup have their own options in DebugLaunchOptions.
         let opensWeight = UserDefaults.standard.bool(forKey: "openWeight")
+        let opensAnotherScreen = opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
+            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
+            || DebugLaunchOptions.textLogSentence != nil
         if DebugLaunchOptions.runsSetup {
             let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
             _firstLaunchSetup = State(initialValue: draft)
-        } else if opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
-            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
-            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
-            || DebugLaunchOptions.textLogSentence != nil {
+        } else if opensAnotherScreen {
             // Another screen was asked for; setup would cover it.
             _firstLaunchSetup = State(initialValue: nil)
         } else {
             _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         }
+        offersCheckIn = !isSetupPending && !DebugLaunchOptions.runsSetup && !opensAnotherScreen
         _isShowingWeight = State(initialValue: opensWeight)
         _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings)
         #else
         _day = State(initialValue: today)
         _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
+        offersCheckIn = !isSetupPending
         _isShowingWeight = State(initialValue: false)
         _isShowingSettings = State(initialValue: false)
         #endif
@@ -80,6 +88,9 @@ struct TodayView: View {
             List {
                 Section {
                     RemainingSummary(summary: summary, onSetTargets: editTargets)
+                    if let summary, DayMarkNote.applies(to: summary) {
+                        DayMarkNote(summary: summary)
+                    }
                 }
                 .listRowBackground(Colors.bgSurface)
 
@@ -121,6 +132,9 @@ struct TodayView: View {
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Saved meals", systemImage: "fork.knife", action: showSavedMeals)
+                }
+                ToolbarItem(placement: .secondaryAction) {
+                    DayMarkButton(summary: summary, onMark: markDay)
                 }
                 DayNavigationToolbar(day: $day, today: today, calendar: logbook.calendar)
                 // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
@@ -167,6 +181,9 @@ struct TodayView: View {
             .sheet(isPresented: $isShowingSettings) {
                 SettingsView(logbook: logbook)
             }
+            .sheet(item: $launchCheckIn) { checkIn in
+                CheckInSheet(logbook: logbook, checkIn: checkIn)
+            }
             .fullScreenCover(item: $firstLaunchSetup, onDismiss: setupDismissed) { draft in
                 SetupView(logbook: logbook, draft: draft, onSkip: skipSetup)
             }
@@ -185,6 +202,7 @@ struct TodayView: View {
             .task { await openDebugTextLog() }
             #endif
             .task { await followMidnight() }
+            .task { await offerDueCheckIn() }
         }
         .onDashboardWidthChange { isWide = $0 }
     }
@@ -275,6 +293,27 @@ struct TodayView: View {
         }
     }
     #endif
+    /// Opens a due Check-in once per launch, so one missed on its weekday turns up the next
+    /// time the app opens. Closing it without an answer leaves it for the next launch.
+    private func offerDueCheckIn() async {
+        guard offersCheckIn else { return }
+        #if DEBUG
+        // A resizable-window session can only start while no sheet is up.
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.checkInDelay))
+        #endif
+        if case .due(let checkIn) = try? logbook.checkInStatus() {
+            launchCheckIn = checkIn
+        }
+    }
+
+    private func markDay(_ mark: DayMark?) {
+        do {
+            try logbook.markDay(day, as: mark)
+        } catch {
+            changeErrorMessage = error.localizedDescription
+        }
+    }
+
     private func showSettings() {
         isShowingSettings = true
     }

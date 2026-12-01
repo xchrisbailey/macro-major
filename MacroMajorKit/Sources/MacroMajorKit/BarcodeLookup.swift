@@ -80,14 +80,16 @@ extension Logbook {
     /// Keeps `product` on the phone, replacing an older copy of it.
     func cache(_ product: OpenFoodFactsProduct) throws {
         let now = now()
-        try database.writer.write { db in
-            try Self.cachedProducts.filter(Column("barcode") == product.barcode.digits).deleteAll(db)
-            let row = StoredFoodRow(product, id: UUID(), createdAt: now)
-            try row.insert(db)
-            for (position, measure) in [product.serving, product.package].compactMap(\.self).enumerated() {
-                try StoredFoodMeasureRow(storedFoodId: row.id, position: position, name: measure.name, grams: measure.grams)
-                    .insert(db)
-            }
+        try database.writer.write { db in try Self.cache(product, at: now, in: db) }
+    }
+
+    static func cache(_ product: OpenFoodFactsProduct, at now: Date, in db: Database) throws {
+        try cachedProducts.filter(Column("barcode") == product.barcode.digits).deleteAll(db)
+        let row = StoredFoodRow(product, id: UUID(), createdAt: now)
+        try row.insert(db)
+        for (position, measure) in [product.serving, product.package].compactMap(\.self).enumerated() {
+            try StoredFoodMeasureRow(storedFoodId: row.id, position: position, name: measure.name, grams: measure.grams)
+                .insert(db)
         }
     }
 

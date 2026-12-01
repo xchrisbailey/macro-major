@@ -41,6 +41,24 @@ struct OpenFoodFactsProduct: Hashable, Sendable {
         guard let product = response.product else { return .notFound(productName: nil) }
         return product.lookup(barcode: barcode)
     }
+
+    /// Reads a 200 response from Search-a-licious, keeping the order and dropping hits the app
+    /// can't log or keep: no calories, or a code that isn't a retail barcode.
+    static func searchResults(from data: Data) throws -> [OpenFoodFactsProduct] {
+        let response: SearchResponse
+        do {
+            response = try JSONDecoder().decode(SearchResponse.self, from: data)
+        } catch {
+            throw OpenFoodFactsError.unexpectedResponse(statusCode: 200)
+        }
+        var seen = Set<Barcode>()
+        return response.hits.compactMap { hit in
+            guard let barcode = hit.code?.nonBlank.flatMap(Barcode.init), seen.insert(barcode).inserted,
+                  case .found(let product) = hit.lookup(barcode: barcode)
+            else { return nil }
+            return product
+        }
+    }
 }
 
 // MARK: - The v3 response
@@ -51,7 +69,13 @@ private struct ProductResponse: Decodable {
     var product: Product?
 }
 
+/// Search-a-licious answers with the same product fields, as `hits`.
+private struct SearchResponse: Decodable {
+    var hits: [Product]
+}
+
 private struct Product: Decodable {
+    var code: LenientString?
     var productName: LenientString?
     var productNameEnglish: LenientString?
     var brands: LenientString?
@@ -62,6 +86,7 @@ private struct Product: Decodable {
     var nutriments: [String: LenientNumber]?
 
     enum CodingKeys: String, CodingKey {
+        case code
         case productName = "product_name"
         case productNameEnglish = "product_name_en"
         case brands
@@ -89,9 +114,17 @@ private struct Product: Decodable {
         ))
     }
 
-    /// The first of a comma-separated brand list.
+    /// The first of a comma-separated brand list. Search-a-licious sends brands as tags, such
+    /// as "dannon" or "xx:Chobani": the language prefix goes, and an all-lowercase tag is
+    /// capitalised.
     private var brand: String? {
-        brands?.nonBlank?.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }
+        guard var brand = brands?.nonBlank?.split(separator: ",").first?.trimmingCharacters(in: .whitespaces) else {
+            return nil
+        }
+        if let colon = brand.firstIndex(of: ":"), brand.distance(from: brand.startIndex, to: colon) == 2 {
+            brand = String(brand[brand.index(after: colon)...])
+        }
+        return brand == brand.lowercased() ? brand.capitalized : brand
     }
 
     private static func name(_ name: String, brand: String?) -> String {

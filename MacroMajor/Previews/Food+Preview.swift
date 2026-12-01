@@ -78,4 +78,16 @@ extension Food {
         ),
         measures: [Measure(name: "serving, 2 Tbsp", grams: 32)]
     )
+
+    static let previewOats = Food(
+        reference: FoodReference(source: .generic, identifier: "173904"),
+        name: "Cereals, oats, regular and quick, not fortified, dry",
+        nutritionPer100Grams: Nutrition(
+            macros: Macros(calories: 379, protein: 13.2, carbs: 67.7, fat: 6.5),
+            fiber: 10.1,
+            sugar: 1,
+            sodium: 6
+        ),
+        measures: [Measure(name: "cup", grams: 81)]
+    )
 }
