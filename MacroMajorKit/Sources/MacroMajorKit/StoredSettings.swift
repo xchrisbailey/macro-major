@@ -1,0 +1,38 @@
+import Foundation
+
+// Stored forms of the setup settings, in plain metric numbers so the JSON doesn't depend
+// on how Foundation encodes `Measurement`. Field names are stored; never rename them.
+
+struct StoredSetup: Codable {
+    var day: String
+    var sex: Sex
+    var age: Int
+    var heightCentimeters: Double
+    var weightKilograms: Double
+    var activityLevel: ActivityLevel
+
+    init(day: Day, answers: SetupAnswers) {
+        self.day = day.description
+        sex = answers.sex
+        age = answers.age
+        heightCentimeters = answers.height.converted(to: .centimeters).value
+        weightKilograms = answers.weight.converted(to: .kilograms).value
+        activityLevel = answers.activityLevel
+    }
+
+    var weight: Measurement<UnitMass> { Measurement(value: weightKilograms, unit: .kilograms) }
+}
+
+struct StoredGoal: Codable {
+    var direction: Goal.Direction
+    var weeklyRateKilograms: Double
+
+    init(_ goal: Goal) {
+        direction = goal.direction
+        weeklyRateKilograms = goal.weeklyRate.converted(to: .kilograms).value
+    }
+
+    var goal: Goal {
+        Goal(direction, weeklyRate: Measurement(value: weeklyRateKilograms, unit: .kilograms))
+    }
+}
