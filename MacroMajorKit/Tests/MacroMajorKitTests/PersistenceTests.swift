@@ -47,6 +47,16 @@ struct PersistenceTests {
             entry = try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), to: .lunch, on: logbook.today)
             weighIn = try logbook.logWeighIn(Measurement(value: 80, unit: .kilograms), at: clock.now)
             try logbook.markDay(logbook.today, as: .incomplete)
+            // Set up two weeks back (after the Weigh-in, so setup doesn't add one) and
+            // answer today's Check-in, which is held for lack of data.
+            clock.set("2026-11-17T12:00:00-05:00")
+            try logbook.completeSetup(.worked)
+            clock.set("2026-12-01T12:00:00-05:00")
+            guard case .due(let checkIn) = try logbook.checkInStatus() else {
+                Issue.record("Expected a Check-in due")
+                return
+            }
+            try logbook.decline(checkIn)
             customFood = try logbook.createCustomFood(CustomFood(
                 name: "Protein bar",
                 basis: .serving(Measure(name: "bar", grams: 60)),
@@ -65,7 +75,7 @@ struct PersistenceTests {
         #expect(try rawIDs(in: "logEntry", at: url) == [.init(type: "text", value: entry.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "weighIn", at: url) == [.init(type: "text", value: weighIn.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
-        for table in ["targets", "dayMark"] {
+        for table in ["targets", "dayMark", "checkIn"] {
             let ids = try rawIDs(in: table, at: url)
             #expect(!ids.isEmpty, "\(table)")
             for id in ids {
