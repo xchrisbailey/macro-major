@@ -10,11 +10,18 @@ struct TodayView: View {
     @State private var summary: DaySummary?
     @State private var quickAddMeal: Meal?
     @State private var isEditingTargets = false
+    @State private var isShowingWeight: Bool
     @State private var loadErrorMessage: String?
 
     init(logbook: Logbook) {
         self.logbook = logbook
         _day = State(initialValue: logbook.today)
+        #if DEBUG
+        // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
+        _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
+        #else
+        _isShowingWeight = State(initialValue: false)
+        #endif
     }
 
     var body: some View {
@@ -41,6 +48,12 @@ struct TodayView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Targets", systemImage: "target", action: editTargets)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Weight", systemImage: "scalemass", action: showWeight)
+                }
+            }
+            .navigationDestination(isPresented: $isShowingWeight) {
+                WeightView(logbook: logbook)
             }
             .sheet(item: $quickAddMeal) { meal in
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
@@ -59,6 +72,10 @@ struct TodayView: View {
 
     private func editTargets() {
         isEditingTargets = true
+    }
+
+    private func showWeight() {
+        isShowingWeight = true
     }
 
     /// Keeps the summary current as Log entries and Targets change, from any window.
