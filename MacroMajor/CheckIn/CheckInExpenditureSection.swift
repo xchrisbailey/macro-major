@@ -36,7 +36,7 @@ struct CheckInExpenditureSection: View {
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         } footer: {
-            Text("Over the last ^[\(windowDays) day](inflect: true) you ate \(proposal.averageIntake.kilocalories, format: .kilocalories) on an average Logged day, and your Trend weight moved \(proposal.trendChange.bodyWeight(in: units), format: .bodyWeightChange) in ^[\(proposal.trendChangeDays) day](inflect: true). At about 7,700 kcal per kg, that means you burn about \(proposal.estimatedExpenditure.kilocalories, format: .kilocalories) a day. Your Expenditure moves halfway there from \(proposal.previousExpenditure.kilocalories, format: .kilocalories), so one week can't swing it.")
+            Text("Over the last ^[\(windowDays) day](inflect: true) you ate \(proposal.averageIntake.kilocalories, format: .kilocalories) on an average Logged day, and your Trend weight moved \(proposal.trendChange.bodyWeight(in: units), format: .bodyWeightChange) in ^[\(proposal.trendChangeDays) day](inflect: true). At \(Text(energyPerWeight)), that means you burn about \(proposal.estimatedExpenditure.kilocalories, format: .kilocalories) a day. Your Expenditure moves halfway there from \(proposal.previousExpenditure.kilocalories, format: .kilocalories), so one week can't swing it.")
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         }
@@ -44,6 +44,14 @@ struct CheckInExpenditureSection: View {
     }
 
     private var windowDays: Int { proposal.windowDays }
+
+    /// The rule of thumb behind the estimate, in the user's units.
+    private var energyPerWeight: LocalizedStringResource {
+        switch units {
+        case .metric: "about 7,700 kcal per kg"
+        case .imperial: "about 3,500 kcal per lb"
+        }
+    }
 }
 
 #Preview("Light") {

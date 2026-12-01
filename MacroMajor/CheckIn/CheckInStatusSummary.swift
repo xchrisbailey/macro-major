@@ -61,11 +61,11 @@ struct CheckInStatusSummary: View {
         switch last.decision {
         case .accepted:
             let calories = last.proposedTargets?.macros.calories ?? 0
-            return "Accepted \(answered): Expenditure \((last.expenditure ?? 0).kilocalories, format: .kilocalories), calories \(calories.kilocalories, format: .kilocalories)."
+            return "\(answered): accepted, with Expenditure \((last.expenditure ?? 0).kilocalories, format: .kilocalories) and calories \(calories.kilocalories, format: .kilocalories)."
         case .declined:
-            return "Declined \(answered): Targets kept. Expenditure is \((last.expenditure ?? 0).kilocalories, format: .kilocalories)."
+            return "\(answered): declined, so Targets were kept. Expenditure is now \((last.expenditure ?? 0).kilocalories, format: .kilocalories)."
         case .held:
-            return "Held \(answered): too little data, so Targets were kept."
+            return "\(answered): too little data, so Targets were kept."
         }
     }
 }
