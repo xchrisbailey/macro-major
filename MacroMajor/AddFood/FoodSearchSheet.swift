@@ -112,7 +112,7 @@ struct FoodSearchSheet: View {
             for try await savedMeals in logbook.savedMealsUpdates() {
                 self.savedMeals = savedMeals
                 #if DEBUG
-                if DebugLaunchOptions.opensFirstSavedMeal, path.isEmpty, let first = savedMeals.first {
+                if DebugLaunchOptions.opensFirstSavedMeal, isQueryBlank, path.isEmpty, let first = savedMeals.first {
                     path.append(first)
                 }
                 #endif
@@ -133,6 +133,9 @@ struct FoodSearchSheet: View {
             results = found
             resultsQuery = query
             #if DEBUG
+            if DebugLaunchOptions.opensFirstSavedMeal, path.isEmpty, let first = found.savedMeals.first {
+                path.append(first)
+            }
             if DebugLaunchOptions.opensFirstFood, path.isEmpty,
                let first = found.history.first ?? found.genericFoods.first {
                 path.append(first)

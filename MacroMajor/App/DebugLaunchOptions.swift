@@ -67,6 +67,11 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugDropLastSavedMealItem")
     }
 
+    /// Opens the Portion of the first item on the Log Saved meal screen.
+    static var adjustsFirstSavedMealItem: Bool {
+        UserDefaults.standard.bool(forKey: "debugAdjustFirstSavedMealItem")
+    }
+
     /// Opens Settings on launch: `-openSettings YES`.
     static var opensSettings: Bool {
         UserDefaults.standard.bool(forKey: "openSettings")

@@ -2,8 +2,9 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// A Saved meal's items: tap one to change its Portion, swipe to remove it. `actions` follow
-/// the items as extra rows, such as "Add food".
+/// A Saved meal's items: tap one to change its Portion, swipe to remove it. A Quick add item
+/// has no Portion, so it can only be removed. `actions` follow the items as extra rows, such
+/// as "Add food".
 struct SavedMealItemsSection<Actions: View>: View {
     let items: [SavedMeal.Item]
     var footer: LocalizedStringResource?
@@ -14,22 +15,34 @@ struct SavedMealItemsSection<Actions: View>: View {
     var body: some View {
         Section {
             ForEach(items) { item in
-                SavedMealItemButton(item: item, onAdjust: onAdjust)
-                    .swipeActions(edge: .trailing) {
-                        Button("Remove", systemImage: "minus.circle", role: .destructive) {
-                            onRemove(item)
+                // The VStack keeps every row the same shape whichever branch runs.
+                VStack {
+                    if item.isQuickAdd {
+                        SavedMealItemLabel(item: item)
+                    } else {
+                        Button {
+                            onAdjust(item)
+                        } label: {
+                            SavedMealItemLabel(item: item)
+                        }
+                        .accessibilityHint(Text("Changes this item's portion"))
+                    }
+                }
+                .swipeActions(edge: .trailing) {
+                    Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                        onRemove(item)
+                    }
+                }
+                .contextMenu {
+                    if !item.isQuickAdd {
+                        Button("Change portion", systemImage: "scalemass") {
+                            onAdjust(item)
                         }
                     }
-                    .contextMenu {
-                        if !item.isQuickAdd {
-                            Button("Change portion", systemImage: "scalemass") {
-                                onAdjust(item)
-                            }
-                        }
-                        Button("Remove", systemImage: "minus.circle", role: .destructive) {
-                            onRemove(item)
-                        }
+                    Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                        onRemove(item)
                     }
+                }
             }
             actions
         } header: {

@@ -116,6 +116,9 @@ struct LogSavedMealForm: View {
         if DebugLaunchOptions.dropsLastSavedMealItem, items == savedMeal.items, items.count > 1 {
             items.removeLast()
         }
+        if DebugLaunchOptions.adjustsFirstSavedMealItem, adjustingItem == nil {
+            adjustingItem = items.first { !$0.isQuickAdd }
+        }
     }
     #endif
 }
