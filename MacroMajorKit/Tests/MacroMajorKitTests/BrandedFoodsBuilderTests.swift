@@ -77,6 +77,8 @@ struct BrandedFoodsBuilderTests {
         // Label units spelled out, the weight already shown beside the Measure left off.
         #expect(try await food("0077890000013")?.measures == [Measure(name: "serving, 1 oz", grams: 30)])
         #expect(try await food("0021908501239")?.measures == [Measure(name: "serving, 1 bar", grams: 48)])
+        // USDA stores weights as 32-bit floats: 0.6 arrives as 0.60000002384.
+        #expect(try await food("0046000000018")?.measures == [Measure(name: "serving, 1/4 tsp", grams: 0.6)])
         // Drinks and liquids are labelled per 100 ml; a millilitre counts as a gram.
         #expect(try await food("0044100000014")?.measures == [Measure(name: "serving, 0.5 cup", grams: 120)])
     }
@@ -88,8 +90,8 @@ struct BrandedFoodsBuilderTests {
         #expect(try await food("0012000000019") == nil)  // no protein, carbs or fat
         #expect(try await food("0070000000017") == nil)  // 400 g of fat in 100 g
         #expect(report == BrandedFoodsBuildReport(
-            foods: 11,
-            barcodes: 12,
+            foods: 12,
+            barcodes: 13,
             droppedOlderRecords: 1,
             droppedDiscontinued: 1,
             droppedIncomplete: 2,
@@ -101,9 +103,11 @@ struct BrandedFoodsBuilderTests {
     @Test func prefixSearchFindsBrandedFoodsAsTheUserTypes() async throws {
         let search = try FoodSearch(logbook: .fixture(now: "2026-12-01T12:00:00-05:00"), genericFoods: nil, brandedFoods: index)
 
-        #expect(try await search.results(for: "eg").brandedFoods.map(\.name) == ["Eggnog (Hood)", "Egg Whites (All Whites)"])
+        // Too short to narrow 400,000 products; Branded foods wait for a third letter.
+        #expect(try await search.results(for: "eg").brandedFoods.isEmpty)
         // Whole words first: "egg" is all of "Egg Whites" but only the start of "Eggnog".
         #expect(try await search.results(for: "egg").brandedFoods.map(\.name) == ["Egg Whites (All Whites)", "Eggnog (Hood)"])
+        #expect(try await search.results(for: "eggn").brandedFoods.map(\.name) == ["Eggnog (Hood)"])
         // Brands are searchable too.
         #expect(try await search.results(for: "sabra hum").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
     }

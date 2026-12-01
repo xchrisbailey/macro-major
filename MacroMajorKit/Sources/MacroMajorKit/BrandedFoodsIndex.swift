@@ -72,10 +72,16 @@ public struct BrandedFoodsIndex: Sendable {
         }
     }
 
+    /// Queries shorter than this find no Branded foods. One or two letters match a large
+    /// share of 400,000 products, and ranking them all takes too long for type-ahead.
+    public static let minimumQueryLength = 3
+
     /// Branded foods whose name or brand has every word of `query` as a word prefix, best
     /// first by `MatchTier`, shorter names first in each tier.
     func search(_ query: SearchText, limit: Int) async throws -> [Food] {
-        guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query.normalized) else { return [] }
+        guard query.words.joined().count >= Self.minimumQueryLength,
+              let pattern = FTS5Pattern(matchingAllPrefixesIn: query.normalized)
+        else { return [] }
         let tier = MatchTier.sql(rankingColumn: "food.searchName", query: query)
         return try await reader.read { db in
             try BrandedFoodRow.fetchAll(db, sql: """

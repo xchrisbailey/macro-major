@@ -57,15 +57,17 @@ enum BrandedFoodText {
         guard let grams = Double(size), grams > 0, grams <= 5000,
               ["g", "gm", "grm", "ml", "mlt"].contains(unit.trimmingCharacters(in: .whitespaces).lowercased())
         else { return nil }
-        return Measure(name: servingName(household), grams: grams)
+        // USDA stores weights as 32-bit floats, so 0.6 g arrives as 0.60000002384.
+        return Measure(name: servingName(household), grams: (grams * 100).rounded() / 100)
     }
 
     /// "serving" plus the label's household serving when it's a short count of something:
     /// "1 ONZ" → "serving, 1 oz"; "1 bar (48g)" → "serving, 1 bar" (the weight shows beside
     /// the Measure anyway).
     private static func servingName(_ household: String) -> String {
-        var text = collapsingSpaces(String(household.prefix { $0 != "," }))
-            .replacing(/\s*\(\s*\d+(\.\d+)?\s*(?i:g|gm|grams?|ml)\s*\)/, with: "")
+        var text = collapsingSpaces(
+            String(household.prefix { $0 != "," }).replacing(/\([^)]*\d[^)]*\)/, with: "")
+        )
         if !text.contains(where: \.isLowercase) { text = text.lowercased() }
         text = text
             .replacing(/(?i)\bonz\b/, with: "oz")
