@@ -45,9 +45,14 @@ public struct SetupAnswers: Hashable, Sendable {
         restingEnergy * activityLevel.factor
     }
 
+    /// Starting Expenditure plus the Goal's daily change, held at the calorie floor.
+    public var startingCalorieTarget: CalorieTarget {
+        CalorieTarget(proposed: startingExpenditure + goal.dailyEnergyChange, restingEnergy: restingEnergy)
+    }
+
     /// Starting Targets from these answers, with `macroSplit` and protein and the fat floor
     /// based on the weight given here.
     public func startingTargets(macroSplit: MacroSplit = .default) -> Targets {
-        macroSplit.targets(calories: startingExpenditure + goal.dailyEnergyChange, bodyWeight: weight)
+        macroSplit.targets(calories: startingCalorieTarget.calories, bodyWeight: weight)
     }
 }

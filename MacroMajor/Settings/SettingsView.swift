@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var goal = Goal.maintain
     /// The Goal as last saved; changes to `goal` that differ from it are saved.
     @State private var savedGoal: Goal?
+    @State private var calorieTarget: CalorieTarget?
     @State private var macroSplit = MacroSplit.default
     @State private var lastSetup: SetupAnswers?
     @State private var setupDay: Day?
@@ -23,7 +24,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                GoalSettingsSection(goal: $goal, expenditure: expenditure, units: units)
+                GoalSettingsSection(goal: $goal, expenditure: expenditure, calorieTarget: calorieTarget, units: units)
 
                 Section {
                     NavigationLink(value: SettingsDestination.macroSplit) {
@@ -86,6 +87,7 @@ struct SettingsView: View {
             let stored = try logbook.goal()
             savedGoal = stored
             goal = stored ?? .maintain
+            calorieTarget = try logbook.calorieTarget(for: goal)
             macroSplit = try logbook.macroSplit()
             lastSetup = try logbook.lastSetupAnswers()
             setupDay = try logbook.setupDay()
@@ -101,6 +103,7 @@ struct SettingsView: View {
         do {
             try logbook.setGoal(newValue)
             savedGoal = newValue
+            calorieTarget = try logbook.calorieTarget(for: newValue)
         } catch {
             errorMessage = error.localizedDescription
         }

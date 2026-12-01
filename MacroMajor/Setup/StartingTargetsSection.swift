@@ -16,6 +16,9 @@ struct StartingTargetsSection: View {
                 TargetRow(title: "Protein", value: Text(targets.macros.protein.grams, format: .grams))
                 TargetRow(title: "Carbs", value: Text(targets.macros.carbs.grams, format: .grams))
                 TargetRow(title: "Fat", value: Text(targets.macros.fat.grams, format: .grams))
+                if answers.startingCalorieTarget.isRaisedToFloor {
+                    CalorieFloorNote(calorieTarget: answers.startingCalorieTarget)
+                }
             } else {
                 Text(hint)
                     .bedrockType(.body)

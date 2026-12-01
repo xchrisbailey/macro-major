@@ -21,6 +21,19 @@ struct StoredSetup: Codable {
     }
 
     var weight: Measurement<UnitMass> { Measurement(value: weightKilograms, unit: .kilograms) }
+
+    /// Resting energy for this profile at `bodyWeight`, which changes as the Trend weight does.
+    func restingEnergy(at bodyWeight: Measurement<UnitMass>) -> Double {
+        SetupAnswers(
+            sex: sex,
+            age: age,
+            height: Measurement(value: heightCentimeters, unit: .centimeters),
+            weight: bodyWeight,
+            activityLevel: activityLevel,
+            goal: .maintain,
+            unitSystem: .metric
+        ).restingEnergy
+    }
 }
 
 struct StoredGoal: Codable {

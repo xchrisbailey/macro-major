@@ -6,12 +6,17 @@ import SwiftUI
 struct GoalSettingsSection: View {
     @Binding var goal: Goal
     let expenditure: Double?
+    /// What the current Goal gives, to say when the calorie floor holds it up.
+    let calorieTarget: CalorieTarget?
     let units: UnitSystem
 
     var body: some View {
         Section {
             if expenditure != nil {
                 GoalPickers(goal: $goal, units: units)
+                if let calorieTarget, calorieTarget.isRaisedToFloor {
+                    CalorieFloorNote(calorieTarget: calorieTarget)
+                }
             } else {
                 Text("Run the setup calculator to estimate your Expenditure. Your Goal then sets your Targets from it.")
                     .bedrockType(.body)
@@ -35,7 +40,12 @@ struct GoalSettingsSection: View {
 #Preview("Light") {
     @Previewable @State var goal = Goal(.lose, weeklyRate: Measurement(value: 0.5, unit: .kilograms))
     Form {
-        GoalSettingsSection(goal: $goal, expenditure: 2759, units: .metric)
+        GoalSettingsSection(
+            goal: $goal,
+            expenditure: 1614,
+            calorieTarget: CalorieTarget(proposed: 1064, restingEnergy: 1345.25),
+            units: .metric
+        )
     }
     .bedrockFontSet(.katagami)
 }
@@ -43,7 +53,7 @@ struct GoalSettingsSection: View {
 #Preview("Dark") {
     @Previewable @State var goal = Goal.maintain
     Form {
-        GoalSettingsSection(goal: $goal, expenditure: nil, units: .imperial)
+        GoalSettingsSection(goal: $goal, expenditure: nil, calorieTarget: nil, units: .imperial)
     }
     .bedrockFontSet(.katagami)
     .preferredColorScheme(.dark)

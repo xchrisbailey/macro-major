@@ -92,6 +92,23 @@ extension Logbook {
         }
     }
 
+    /// The calorie target `goal` gives from the current Expenditure and Trend weight,
+    /// without saving anything, so the app can say when the floor holds it up. `nil` before
+    /// setup.
+    public func calorieTarget(for goal: Goal) throws -> CalorieTarget? {
+        let today = today
+        let calendar = calendar
+        return try database.writer.read { db in
+            guard let expenditure = try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db) else {
+                return nil
+            }
+            return try CalorieTarget(
+                proposed: expenditure + goal.dailyEnergyChange,
+                restingEnergy: Self.restingEnergy(on: today, in: db, calendar: calendar)
+            )
+        }
+    }
+
     /// The Macro split in use: the user's, or the default until they edit it.
     public func macroSplit() throws -> MacroSplit {
         try database.writer.read { db in try Self.macroSplit(in: db) }
@@ -134,15 +151,26 @@ extension Logbook {
         return setup.weight
     }
 
+    /// Resting energy from the setup profile at today's body weight, for the calorie floor;
+    /// `nil` when setup never ran.
+    static func restingEnergy(on day: Day, in db: Database, calendar: Calendar) throws -> Double? {
+        guard let setup = try SettingRow.load(StoredSetup.self, forKey: SettingRow.setupKey, in: db) else { return nil }
+        return try setup.restingEnergy(at: bodyWeight(on: day, in: db, calendar: calendar))
+    }
+
     /// Sets Targets from `day` to the current Expenditure plus the Goal's daily change,
-    /// split by the current Macro split.
+    /// held at the calorie floor and split by the current Macro split.
     static func targetsFollowingGoal(from day: Day, in db: Database, calendar: Calendar) throws -> Targets {
         guard let expenditure = try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db) else {
             throw LogbookError.expenditureUnknown
         }
         let goal = try goal(in: db) ?? .maintain
+        let calorieTarget = try CalorieTarget(
+            proposed: expenditure + goal.dailyEnergyChange,
+            restingEnergy: restingEnergy(on: day, in: db, calendar: calendar)
+        )
         let targets = try macroSplit(in: db).targets(
-            calories: expenditure + goal.dailyEnergyChange,
+            calories: calorieTarget.calories,
             bodyWeight: bodyWeight(on: day, in: db, calendar: calendar)
         )
         try setTargets(targets, from: day, in: db)
