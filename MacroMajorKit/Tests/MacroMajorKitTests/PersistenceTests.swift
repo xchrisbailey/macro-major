@@ -1,5 +1,6 @@
 import Foundation
 import MacroMajorKit
+import SQLite3
 import Testing
 
 struct PersistenceTests {
@@ -27,6 +28,80 @@ struct PersistenceTests {
         #expect(summary.entries(in: .lunch) == [entry])
         #expect(summary.targets == targets)
     }
+
+    /// Ids are stored as lowercase text so Apple Health sync identifiers, CSV export and a
+    /// future iCloud sync all see the same string as `UUID.uuidString.lowercased()` (ADR 0002).
+    @Test func everyUserTableStoresIdsAsLowercaseText() throws {
+        let directory = URL.temporaryDirectory.appending(path: "MacroMajorKitTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "user.sqlite")
+        let clock = TestClock("2026-12-01T12:00:00-05:00")
+
+        let entry: LogEntry
+        let weighIn: WeighIn
+        let customFood: CustomFood
+        let savedMeal: SavedMeal
+        do {
+            let logbook = try Logbook.fixture(clock: clock, database: .open(at: url))
+            try logbook.setTargets(Targets(calories: 2200, protein: 160, carbs: 220, fat: 70), from: logbook.today)
+            entry = try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), to: .lunch, on: logbook.today)
+            weighIn = try logbook.logWeighIn(Measurement(value: 80, unit: .kilograms), at: clock.now)
+            customFood = try logbook.createCustomFood(CustomFood(
+                name: "Protein bar",
+                basis: .serving(Measure(name: "bar", grams: 60)),
+                nutrition: Nutrition(macros: Macros(calories: 240, protein: 20, carbs: 24, fat: 9))
+            ))
+            savedMeal = try logbook.createSavedMeal(
+                named: "Usual lunch",
+                items: [SavedMeal.Item(quickAdd: Macros(calories: 500, protein: 30, carbs: 50, fat: 20))]
+            )
+        }
+
+        let savedMealID = RawID(type: "text", value: savedMeal.id.uuidString.lowercased())
+        #expect(try rawIDs(in: "savedMeal", at: url) == [savedMealID])
+        #expect(try rawIDs(in: "savedMealItem", at: url) == [.init(type: "text", value: savedMeal.items[0].id.uuidString.lowercased())])
+        #expect(try rawIDs(in: "savedMealItem", column: "savedMealId", at: url) == [savedMealID])
+        #expect(try rawIDs(in: "logEntry", at: url) == [.init(type: "text", value: entry.id.uuidString.lowercased())])
+        #expect(try rawIDs(in: "weighIn", at: url) == [.init(type: "text", value: weighIn.id.uuidString.lowercased())])
+        #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
+        let targetsIDs = try rawIDs(in: "targets", at: url)
+        #expect(!targetsIDs.isEmpty)
+        for id in targetsIDs {
+            #expect(id.type == "text")
+            #expect(id.value == id.value.lowercased())
+            #expect(UUID(uuidString: id.value) != nil)
+        }
+    }
+
+    private struct RawID: Equatable {
+        let type: String
+        let value: String
+    }
+
+    /// Reads ids with the system SQLite library rather than GRDB, so the check sees exactly
+    /// what is on disk and can't be masked by GRDB decoding blobs and text alike.
+    private func rawIDs(in table: String, column: String = "id", at url: URL) throws -> [RawID] {
+        var handle: OpaquePointer?
+        guard sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+            throw RawSQLiteError()
+        }
+        defer { sqlite3_close(handle) }
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "SELECT typeof(\(column)), CAST(\(column) AS TEXT) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
+            throw RawSQLiteError()
+        }
+        defer { sqlite3_finalize(statement) }
+        var ids: [RawID] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            ids.append(RawID(
+                type: String(cString: sqlite3_column_text(statement, 0)),
+                value: String(cString: sqlite3_column_text(statement, 1))
+            ))
+        }
+        return ids
+    }
+
+    private struct RawSQLiteError: Error {}
 }
 
 struct SummaryUpdatesTests {

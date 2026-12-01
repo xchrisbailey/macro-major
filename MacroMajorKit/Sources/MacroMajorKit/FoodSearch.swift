@@ -1,16 +1,19 @@
 import GRDB
 
-/// Search results in the order the app shows them: the user's history, then Generic foods.
+/// Search results in the order the app shows them: the user's Saved meals and history, then
+/// Generic foods.
 public struct FoodSearchResults: Hashable, Sendable {
+    public var savedMeals: [SavedMeal] = []
     public var history: [Food]
     public var genericFoods: [Food]
 
     public static let empty = FoodSearchResults(history: [], genericFoods: [])
 
-    public var isEmpty: Bool { history.isEmpty && genericFoods.isEmpty }
+    public var isEmpty: Bool { savedMeals.isEmpty && history.isEmpty && genericFoods.isEmpty }
 }
 
-/// The one search box: the user's history first, then Generic foods. Works offline.
+/// The one search box: the user's Saved meals and history first, then Generic foods. Works
+/// offline.
 ///
 /// Within each group: exact name matches, then names starting with the query, then names
 /// containing every query word as a word prefix, shorter names first. History also ranks
@@ -31,11 +34,13 @@ public struct FoodSearch: Sendable {
     public func results(for query: String, limit: Int = 25) async throws -> FoodSearchResults {
         let query = SearchText(query)
         guard !query.isEmpty else { return .empty }
+        let savedMeals = try await savedMeals(matching: query, limit: limit)
         let history = try await history(matching: query, limit: limit)
         let inHistory = Set(history.map(\.reference))
         // Ask for extra so Foods already shown in history don't leave the group short.
         let generic = try await genericFoods?.search(query, limit: limit + inHistory.count) ?? []
         return FoodSearchResults(
+            savedMeals: savedMeals,
             history: history,
             genericFoods: Array(generic.filter { !inHistory.contains($0.reference) }.prefix(limit))
         )
