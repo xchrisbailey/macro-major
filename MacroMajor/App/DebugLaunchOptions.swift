@@ -80,6 +80,17 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "openSettings")
     }
 
+    /// Pushes Sources and Licenses in Settings: `-openSettings YES -debugOpenAttribution YES`.
+    static var opensAttribution: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenAttribution")
+    }
+
+    /// Writes both export files when Settings opens and logs where, since the share sheet
+    /// can't be driven headlessly: `-openSettings YES -debugWriteExport YES`.
+    static var writesExport: Bool {
+        UserDefaults.standard.bool(forKey: "debugWriteExport")
+    }
+
     /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.
     static var runsSetup: Bool {
         UserDefaults.standard.bool(forKey: "runSetup")

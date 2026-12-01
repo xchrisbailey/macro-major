@@ -78,6 +78,7 @@ struct FoodSearchSheet: View {
             .navigationDestination(for: Food.self) { food in
                 LogFoodForm(food: food, logbook: logbook, search: search, day: day, meal: meal, onLogged: close)
             }
+            .attributionDestinations()
             .navigationDestination(for: SavedMeal.self) { savedMeal in
                 LogSavedMealForm(savedMeal: savedMeal, logbook: logbook, day: day, meal: meal, onLogged: close)
             }

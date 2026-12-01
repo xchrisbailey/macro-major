@@ -15,7 +15,8 @@ struct RecipeForm: View {
     private let id: UUID
 
     @State private var draft: RecipeDraft
-    @State private var path: [RecipeRoute] = []
+    /// Holds RecipeRoutes, plus the Sources and Licenses screen from ingredient search's credit.
+    @State private var path = NavigationPath()
     @State private var saveErrorMessage: String?
     @FocusState private var isNameFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -87,6 +88,7 @@ struct RecipeForm: View {
                     onPick: pickFood
                 )
             }
+            .attributionDestinations()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
@@ -109,7 +111,7 @@ struct RecipeForm: View {
         isNameFocused = original == nil && draft.name.isEmpty
         #if DEBUG
         if DebugLaunchOptions.ingredientQuery != nil, path.isEmpty {
-            path = [.addIngredient]
+            path = NavigationPath([RecipeRoute.addIngredient])
         }
         #endif
     }
@@ -117,7 +119,7 @@ struct RecipeForm: View {
     /// Back to the form with the new ingredient at the end of the list.
     private func addIngredient(_ food: Food, _ portion: Portion) {
         draft.ingredients.append(IngredientDraft(ingredient: RecipeIngredient(food: food, portion: portion)))
-        path = []
+        path = NavigationPath()
     }
 
     private func changeIngredient(_ draftID: IngredientDraft.ID, _ portion: Portion) {
@@ -125,13 +127,13 @@ struct RecipeForm: View {
             let kept = draft.ingredients[index].ingredient.keptFood
             draft.ingredients[index].ingredient = RecipeIngredient(food: kept, portion: portion)
         }
-        path = []
+        path = NavigationPath()
     }
 
     /// A Food picked outside the result rows, such as a Custom food made from ingredient
     /// search, goes straight to its Portion screen.
     private func pickFood(_ food: Food) {
-        path.append(.newIngredient(food))
+        path.append(RecipeRoute.newIngredient(food))
     }
 
     private func cancel() {
