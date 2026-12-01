@@ -18,6 +18,9 @@ struct TodayView: View {
     /// Set when setup is skipped, so the Targets form opens once the calculator has gone.
     @State private var wantsManualTargets = false
     @State private var loadErrorMessage: String?
+    /// Whether the window is wide enough for the dashboard. The log keeps its place in both
+    /// layouts, so crossing the threshold keeps the Day, scroll position and any open sheet.
+    @State private var isWide = false
 
     init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, setupUnits: UnitSystem) {
         self.logbook = logbook
@@ -67,6 +70,9 @@ struct TodayView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
+            .dashboard(isWide: isWide) {
+                DashboardPanel(logbook: logbook, day: day, summary: summary)
+            }
             .navigationTitle("Today")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -112,6 +118,7 @@ struct TodayView: View {
             #endif
             .task { await followMidnight() }
         }
+        .onDashboardWidthChange { isWide = $0 }
     }
 
     private func editTargets() {
