@@ -13,6 +13,10 @@ struct NumberInput: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .bedrockType(.body.numeric)
+                // Sized to the number rather than the row, so a pair sits together at the
+                // trailing edge at any width, while staying wide enough to tap.
+                .fixedSize()
+                .frame(minWidth: Space.s12, alignment: .trailing)
             Text(unit)
                 .bedrockType(.callout)
                 .foregroundStyle(Colors.textMuted)

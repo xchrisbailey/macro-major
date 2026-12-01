@@ -22,13 +22,19 @@ struct TodayView: View {
         _day = State(initialValue: logbook.today)
         // Read once when the window opens: a new user goes straight into setup.
         let isSetupPending = (try? logbook.isSetupPending()) ?? false
-        _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         #if DEBUG
-        // Lets simulator checks open straight to a screen: `simctl launch <udid> <bundle id> -openWeight YES`
-        // or `-openSettings YES`.
+        // Lets simulator checks open straight to a screen: `simctl launch <udid> <bundle id> -openWeight YES`,
+        // `-openSettings YES`, or `-runSetup YES` (setup filled in from the last run).
+        if UserDefaults.standard.bool(forKey: "runSetup") {
+            let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
+            _firstLaunchSetup = State(initialValue: draft)
+        } else {
+            _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
+        }
         _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
         _isShowingSettings = State(initialValue: UserDefaults.standard.bool(forKey: "openSettings"))
         #else
+        _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         _isShowingWeight = State(initialValue: false)
         _isShowingSettings = State(initialValue: false)
         #endif

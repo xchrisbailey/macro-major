@@ -17,7 +17,7 @@ struct StartingTargetsSection: View {
                 TargetRow(title: "Carbs", value: Text(targets.macros.carbs.grams, format: .grams))
                 TargetRow(title: "Fat", value: Text(targets.macros.fat.grams, format: .grams))
             } else {
-                Text(answers == nil ? "Answer every question to see your starting Targets." : "Setup works for ages 13 to 120, with a height and weight above zero.")
+                Text(hint)
                     .bedrockType(.body)
                     .foregroundStyle(Colors.textMuted)
             }
@@ -31,6 +31,12 @@ struct StartingTargetsSection: View {
                 .foregroundStyle(Colors.textMuted)
         }
         .listRowBackground(Colors.bgSurface)
+    }
+
+    private var hint: LocalizedStringResource {
+        answers == nil
+            ? "Answer every question to see your starting Targets."
+            : "Setup works for ages 13 to 120, with a height and weight above zero."
     }
 }
 

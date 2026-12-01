@@ -10,8 +10,15 @@ enum WeeklyRate {
         case .imperial: [0.5, 1, 1.5, 2].map { Measurement(value: $0, unit: .pounds).converted(to: .kilograms) }
         }
         let current = current.converted(to: .kilograms)
-        // A rate chosen in the other units is kept as an option rather than snapped to a preset.
-        guard current.value > 0, !presets.contains(where: { abs($0.value - current.value) < 0.001 }) else { return presets }
+        guard current.value > 0 else { return presets }
+        // The current rate is offered exactly as stored, so the picker can match it: in place
+        // of a preset it rounds to after converting units, or as an extra option when it was
+        // chosen in the other units.
+        if let index = presets.firstIndex(where: { abs($0.value - current.value) < 0.001 }) {
+            var options = presets
+            options[index] = current
+            return options
+        }
         return (presets + [current]).sorted { $0.value < $1.value }
     }
 

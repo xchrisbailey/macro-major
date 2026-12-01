@@ -23,23 +23,7 @@ struct SetupView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("Units", selection: $draft.units) {
-                        ForEach(UnitSystem.allCases) { units in
-                            Text(units.systemTitle).tag(units)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Units")
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
-                } footer: {
-                    Text("Weight and height show in these units everywhere. Energy is always kcal.")
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
-                }
-                .listRowBackground(Colors.bgSurface)
+                UnitsSection(units: $draft.units)
 
                 FormulaSexSection(sex: $draft.sex)
                 BodySection(draft: $draft)
@@ -78,7 +62,7 @@ struct SetupView: View {
                 Text(message)
             }
             .onChange(of: draft.units) { oldValue, _ in
-                draft.convertMeasurements(from: oldValue)
+                unitsChanged(from: oldValue)
             }
             .task { loadMacroSplit() }
         }
@@ -90,6 +74,10 @@ struct SetupView: View {
 
     private func cancel() {
         dismiss()
+    }
+
+    private func unitsChanged(from oldUnits: UnitSystem) {
+        draft.convertMeasurements(from: oldUnits)
     }
 
     private func loadMacroSplit() {

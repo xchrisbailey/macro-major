@@ -27,31 +27,12 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink(value: SettingsDestination.macroSplit) {
-                        VStack(alignment: .leading, spacing: Space.s1) {
-                            Text("Macro split")
-                                .bedrockType(.body)
-                                .foregroundStyle(Colors.text)
-                            Text(macroSplit.summary(in: units))
-                                .bedrockType(.caption)
-                                .foregroundStyle(Colors.textMuted)
-                        }
+                        MacroSplitRow(macroSplit: macroSplit, units: units)
                     }
                 }
                 .listRowBackground(Colors.bgSurface)
 
-                Section {
-                    Picker("Units", selection: $units) {
-                        ForEach(UnitSystem.allCases) { units in
-                            Text(units.systemTitle).tag(units)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Units for weight and height")
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
-                }
-                .listRowBackground(Colors.bgSurface)
+                UnitsSection(units: $units)
 
                 SetupSettingsSection(
                     lastSetup: lastSetup,

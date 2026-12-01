@@ -12,7 +12,7 @@ struct HeightField: View {
             NutrientField(title: "Height", unit: "cm", value: $draft.heightCentimeters)
         case .imperial:
             LabeledContent {
-                HStack(spacing: Space.s2) {
+                HStack(spacing: Space.s4) {
                     NumberInput(title: "Feet", unit: "ft", value: $draft.heightFeet)
                     NumberInput(title: "Inches", unit: "in", value: $draft.heightInches)
                 }

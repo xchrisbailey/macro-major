@@ -11,7 +11,7 @@ struct SetupSettingsSection: View {
 
     var body: some View {
         Section {
-            Button(lastSetup == nil ? "Run Setup Calculator" : "Run Setup Again", systemImage: "function", action: onRunSetup)
+            Button(buttonTitle, systemImage: "function", action: onRunSetup)
         } header: {
             Text("Setup calculator")
                 .bedrockType(.caption)
@@ -28,6 +28,10 @@ struct SetupSettingsSection: View {
             }
         }
         .listRowBackground(Colors.bgSurface)
+    }
+
+    private var buttonTitle: LocalizedStringResource {
+        lastSetup == nil ? "Run Setup Calculator" : "Run Setup Again"
     }
 }
 
