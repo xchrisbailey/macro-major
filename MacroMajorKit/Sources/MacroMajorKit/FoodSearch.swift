@@ -41,27 +41,76 @@ public struct FoodSearch: Sendable {
         )
     }
 
+    /// Foods the user has logged plus their Custom foods, logged or not.
     private func history(matching query: SearchText, limit: Int) async throws -> [Food] {
-        let logged = try await logbook.database.writer.read { db in
-            try HistoryRow.fetchAll(db, sql: HistoryRow.sql)
+        let (logged, customFoods) = try await logbook.database.writer.read { db in
+            let logged = try HistoryRow.fetchAll(db, sql: HistoryRow.sql)
+            let customFoods = try Logbook.liveCustomFoods
+                .including(all: StoredFoodRow.measures)
+                .asRequest(of: StoredFoodInfo.self)
+                .fetchAll(db)
+                .map { try $0.customFood().food }
+            return (logged, customFoods)
         }
-        let ranked = logged
-            .compactMap { row -> (tier: MatchTier, row: HistoryRow)? in
-                // Skip sources this version doesn't know (written by a newer app version).
-                guard row.reference != nil, let tier = MatchTier(query: query, name: SearchText(row.name)) else { return nil }
-                return (tier, row)
+        let currentCustomFoods = Dictionary(uniqueKeysWithValues: customFoods.map { ($0.reference, $0) })
+
+        var candidates: [HistoryCandidate] = []
+        for row in logged {
+            // Skip sources this version doesn't know (written by a newer app version).
+            guard let reference = row.reference else { continue }
+            if reference.source == .custom {
+                // A Custom food is found by its current name; a deleted one leaves search
+                // while its Log entries still show what was eaten.
+                guard let food = currentCustomFoods[reference] else { continue }
+                candidates.append(HistoryCandidate(name: food.name, uses: row.uses, match: .current(food)))
+            } else {
+                candidates.append(HistoryCandidate(name: row.name, uses: row.uses, match: .logged(row)))
             }
-            .sorted { ($0.tier, -$0.row.uses, $0.row.name.count, $0.row.name) < ($1.tier, -$1.row.uses, $1.row.name.count, $1.row.name) }
+        }
+        let loggedReferences = Set(logged.compactMap(\.reference))
+        for food in customFoods where !loggedReferences.contains(food.reference) {
+            candidates.append(HistoryCandidate(name: food.name, uses: 0, match: .current(food)))
+        }
+
+        let ranked = candidates
+            .compactMap { candidate -> (tier: MatchTier, candidate: HistoryCandidate)? in
+                MatchTier(query: query, name: SearchText(candidate.name)).map { ($0, candidate) }
+            }
+            .sorted {
+                ($0.tier, -$0.candidate.uses, $0.candidate.name.count, $0.candidate.name)
+                    < ($1.tier, -$1.candidate.uses, $1.candidate.name.count, $1.candidate.name)
+            }
             .prefix(limit)
-            .map(\.row)
+            .map(\.candidate)
 
         // Prefer the Food as it is now, so logging again picks up revised data; fall back to
         // what the last Log entry kept when the Food is no longer available.
         let genericIDs = ranked.compactMap(\.genericID)
-        let current = try await genericFoods?.foods(withIDs: genericIDs) ?? [:]
-        return ranked.compactMap { row in
-            row.genericID.flatMap { current[$0] } ?? row.lastLoggedFood
+        let currentGeneric = try await genericFoods?.foods(withIDs: genericIDs) ?? [:]
+        return ranked.compactMap { candidate in
+            switch candidate.match {
+            case .current(let food): food
+            case .logged(let row): row.genericID.flatMap { currentGeneric[$0] } ?? row.lastLoggedFood
+            }
         }
+    }
+}
+
+/// One Food in the history group, before ranking.
+private struct HistoryCandidate {
+    enum Match {
+        /// A Food from the user database, as it is now.
+        case current(Food)
+        /// A Food known from the Log entries made with it.
+        case logged(HistoryRow)
+    }
+
+    var name: String
+    var uses: Int
+    var match: Match
+
+    var genericID: Int64? {
+        if case .logged(let row) = match { row.genericID } else { nil }
     }
 }
 

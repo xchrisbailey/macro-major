@@ -15,6 +15,9 @@ struct FoodSearchSheet: View {
     /// The query `results` answer, so "no results" isn't shown for a query still being searched.
     @State private var resultsQuery = ""
     @State private var searchErrorMessage: String?
+    /// Bumped to search again for the same text after a Custom food was created, edited or deleted.
+    @State private var searchGeneration = 0
+    @State private var isCreatingCustomFood = false
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -27,6 +30,13 @@ struct FoodSearchSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
+                if !results.isEmpty {
+                    // The toolbar is hidden while the search field is active, so offer it here too.
+                    Section {
+                        Button("New Custom food", systemImage: "plus", action: createCustomFood)
+                    }
+                    .listRowBackground(Colors.bgSurface)
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
@@ -35,7 +45,8 @@ struct FoodSearchSheet: View {
                     query: query,
                     resultsQuery: resultsQuery,
                     isEmpty: results.isEmpty,
-                    isGenericFoodsAvailable: search.isGenericFoodsAvailable
+                    isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                    onCreateCustomFood: createCustomFood
                 )
             }
             .searchable(text: $query, prompt: Text("Search foods"))
@@ -50,13 +61,23 @@ struct FoodSearchSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark", role: .cancel, action: close)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("New Custom food", systemImage: "plus", action: createCustomFood)
+                }
+            }
+            .sheet(isPresented: $isCreatingCustomFood) {
+                CustomFoodForm(logbook: logbook, name: query, onSaved: customFoodCreated)
             }
             .alert("Can't search", item: $searchErrorMessage) { _ in
             } message: { message in
                 Text(message)
             }
-            .task(id: query) { await runSearch() }
+            .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
+            .onChange(of: path.isEmpty, pathEmptinessChanged)
             .onAppear(perform: focusSearch)
+            #if DEBUG
+            .task { await openDebugCustomFoodForm() }
+            #endif
         }
     }
 
@@ -67,6 +88,30 @@ struct FoodSearchSheet: View {
             query = debugQuery
         }
         #endif
+    }
+
+    #if DEBUG
+    /// A sheet presented while this sheet is still appearing is dropped, so wait for it first.
+    private func openDebugCustomFoodForm() async {
+        guard DebugLaunchOptions.opensNewCustomFood else { return }
+        try? await Task.sleep(for: .seconds(1))
+        isCreatingCustomFood = true
+    }
+    #endif
+
+    /// Back from the Portion screen, where a Custom food may have been edited or deleted.
+    private func pathEmptinessChanged(wasEmpty: Bool, isEmpty: Bool) {
+        if isEmpty { searchGeneration += 1 }
+    }
+
+    private func createCustomFood() {
+        isCreatingCustomFood = true
+    }
+
+    /// Opens the new Custom food's Portion screen so it can be logged straight away.
+    private func customFoodCreated(_ customFood: CustomFood) {
+        searchGeneration += 1
+        path = [customFood.food]
     }
 
     private func close() {
