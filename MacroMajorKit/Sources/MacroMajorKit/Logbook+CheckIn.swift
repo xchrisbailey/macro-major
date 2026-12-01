@@ -79,27 +79,23 @@ extension Logbook {
     }
 
     static func checkInStatus(today: Day, in db: Database, calendar: Calendar) throws -> CheckInStatus {
-        guard let setupDay = try setupDay(in: db),
-              let previousExpenditure = try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db),
-              let weekday = try checkInWeekday(in: db, calendar: calendar)
-        else { return .needsSetup }
-
-        let last = try CheckInRow.order(Column("day").desc).fetchOne(db)?.record()
-        var earliest = setupDay.adding(days: CheckIn.firstCheckInWait, calendar: calendar)
-        if let last {
-            earliest = max(earliest, last.day.adding(days: 7, calendar: calendar))
+        guard let schedule = try CheckInSchedule.fetch(in: db, calendar: calendar) else { return .needsSetup }
+        switch schedule.timing(today: today, calendar: calendar) {
+        case .due(let day):
+            return try .due(checkIn(
+                on: day,
+                setupDay: schedule.setupDay,
+                previousExpenditure: schedule.previousExpenditure,
+                today: today,
+                in: db,
+                calendar: calendar
+            ))
+        case .upcoming(let next):
+            if let last = schedule.last {
+                return .upToDate(last: last, next: next)
+            }
+            return .waiting(until: next)
         }
-        // The latest chosen weekday that's due, so a missed Check-in waits for the next launch
-        // and several missed weeks become one.
-        let latestWeekday = today.adding(days: -((today.weekday(in: calendar) - weekday + 7) % 7), calendar: calendar)
-        if latestWeekday >= earliest {
-            return try .due(checkIn(on: latestWeekday, setupDay: setupDay, previousExpenditure: previousExpenditure, today: today, in: db, calendar: calendar))
-        }
-        let next = earliest.adding(days: (weekday - earliest.weekday(in: calendar) + 7) % 7, calendar: calendar)
-        if let last {
-            return .upToDate(last: last, next: next)
-        }
-        return .waiting(until: next)
     }
 
     /// Works out the Check-in for `day` from the Days before it. Targets, the Goal and body
@@ -223,6 +219,51 @@ enum LoggedDayIntake {
             }
         }
         return intake
+    }
+}
+
+/// When Check-ins fall, without the data they look at: cheap enough to work out on every
+/// change to the log, as reminders do.
+struct CheckInSchedule {
+    let setupDay: Day
+    let previousExpenditure: Double
+    /// 1 = Sunday … 7 = Saturday.
+    let weekday: Int
+    let last: CheckInRecord?
+
+    enum Timing: Equatable {
+        /// A Check-in is due for this Day (today or the latest one missed).
+        case due(Day)
+        /// None is due; the next falls on this Day.
+        case upcoming(Day)
+    }
+
+    /// `nil` before setup.
+    static func fetch(in db: Database, calendar: Calendar) throws -> CheckInSchedule? {
+        guard let setupDay = try Logbook.setupDay(in: db),
+              let previousExpenditure = try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db),
+              let weekday = try Logbook.checkInWeekday(in: db, calendar: calendar)
+        else { return nil }
+        let last = try CheckInRow.order(Column("day").desc).fetchOne(db)?.record()
+        return CheckInSchedule(setupDay: setupDay, previousExpenditure: previousExpenditure, weekday: weekday, last: last)
+    }
+
+    func timing(today: Day, calendar: Calendar) -> Timing {
+        var earliest = setupDay.adding(days: CheckIn.firstCheckInWait, calendar: calendar)
+        if let last {
+            earliest = max(earliest, last.day.adding(days: 7, calendar: calendar))
+        }
+        // The latest chosen weekday that's due, so a missed Check-in waits for the next launch
+        // and several missed weeks become one.
+        let latestWeekday = today.adding(days: -((today.weekday(in: calendar) - weekday + 7) % 7), calendar: calendar)
+        if latestWeekday >= earliest {
+            return .due(latestWeekday)
+        }
+        return .upcoming(nextWeekday(onOrAfter: earliest, calendar: calendar))
+    }
+
+    func nextWeekday(onOrAfter day: Day, calendar: Calendar) -> Day {
+        day.adding(days: (weekday - day.weekday(in: calendar) + 7) % 7, calendar: calendar)
     }
 }
 
