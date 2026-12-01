@@ -158,6 +158,33 @@ struct SavedMealTests {
         #expect(item.adjusted(to: .grams(50)) == nil)
     }
 
+    // MARK: - Search
+
+    @Test func searchFindsSavedMealsFirstRankedLikeFoods() async throws {
+        let item = SavedMeal.Item(food: banana, portion: .grams(100))
+        try logbook.createSavedMeal(named: "Weekend banana pancakes", items: [item])
+        try logbook.createSavedMeal(named: "Banana smoothie", items: [item])
+        try logbook.createSavedMeal(named: "Banana", items: [item])
+        try logbook.createSavedMeal(named: "Oats", items: [item])
+        let search = FoodSearch(logbook: logbook, genericFoods: try GenericFoodsFixture.build())
+
+        let results = try await search.results(for: "banana")
+
+        #expect(results.savedMeals.map(\.name) == ["Banana", "Banana smoothie", "Weekend banana pancakes"])
+        #expect(results.genericFoods.map(\.name).first == "Bananas, raw")
+        #expect(!results.isEmpty)
+    }
+
+    @Test func searchFindsSavedMealsWithoutGenericFoods() async throws {
+        try logbook.createSavedMeal(named: "Café lunch", items: [SavedMeal.Item(food: hummus, portion: .grams(50))])
+        let search = FoodSearch(logbook: logbook, genericFoods: nil)
+
+        let results = try await search.results(for: "cafe")
+
+        #expect(results.savedMeals.map(\.name) == ["Café lunch"])
+        #expect(!results.isEmpty)
+    }
+
     @Test func loggingWithEveryItemDroppedIsRejected() throws {
         var saved = try logbook.createSavedMeal(named: "Banana", items: [SavedMeal.Item(food: banana, portion: .grams(100))])
         saved.items = []
