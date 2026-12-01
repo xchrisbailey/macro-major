@@ -15,7 +15,7 @@ struct ProposedEntryRow: View {
                         .bedrockType(.body)
                         .foregroundStyle(Colors.text)
                 } else {
-                    Label("No match", systemImage: "exclamationmark.triangle.fill")
+                    Text("\(Image(systemName: "exclamationmark.triangle.fill")) No match")
                         .bedrockType(.body)
                         .foregroundStyle(Colors.warningText)
                 }
@@ -41,7 +41,7 @@ struct ProposedEntryRow: View {
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         } else if entry.food != nil {
-            Label("Choose a portion", systemImage: "exclamationmark.triangle.fill")
+            Text("\(Image(systemName: "exclamationmark.triangle.fill")) Choose a portion")
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.warningText)
         } else {

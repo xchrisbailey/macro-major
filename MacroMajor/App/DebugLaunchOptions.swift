@@ -57,5 +57,16 @@ enum DebugLaunchOptions {
             UserDefaults.standard.integer(forKey: "debugTextLogEntry")
         }
     }
+
+    /// Seconds to wait before opening Text log, so `devicectl device appResize start` can
+    /// begin first (it refuses while a sheet is up).
+    static var textLogDelay: Double {
+        UserDefaults.standard.double(forKey: "debugTextLogDelay")
+    }
+
+    /// Also opens Choose Food for that entry.
+    static var opensTextLogFoodPicker: Bool {
+        UserDefaults.standard.bool(forKey: "debugTextLogChooseFood")
+    }
 }
 #endif

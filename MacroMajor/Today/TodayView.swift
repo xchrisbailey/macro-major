@@ -59,10 +59,7 @@ struct TodayView: View {
                 // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
                 if TextLogAvailability.isAvailable {
                     ToolbarItem(placement: .bottomBar) {
-                        Button(action: showTextLog) {
-                            Label("Text Log", systemImage: "text.bubble")
-                                .labelStyle(.titleAndIcon)
-                        }
+                        Button("Text Log", systemImage: "text.bubble", action: showTextLog)
                     }
                 }
             }
@@ -99,9 +96,9 @@ struct TodayView: View {
             #if DEBUG
             .onAppear {
                 addFoodMeal = DebugLaunchOptions.addFoodMeal
-                isShowingTextLog = DebugLaunchOptions.textLogSentence != nil
                 TextLogAvailability.logAvailability()
             }
+            .task { await openDebugTextLog() }
             #endif
             .task { await followMidnight() }
         }
@@ -114,6 +111,15 @@ struct TodayView: View {
     private func showTextLog() {
         isShowingTextLog = true
     }
+
+    #if DEBUG
+    private func openDebugTextLog() async {
+        guard DebugLaunchOptions.textLogSentence != nil else { return }
+        // A resizable-window session can only start while no sheet is up.
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.textLogDelay))
+        isShowingTextLog = true
+    }
+    #endif
 
     private func showWeight() {
         isShowingWeight = true

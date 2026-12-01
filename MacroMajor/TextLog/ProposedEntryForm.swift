@@ -29,7 +29,7 @@ struct ProposedEntryForm: View {
                             Text(food.name)
                                 .foregroundStyle(Colors.textMuted)
                         } else {
-                            Label("No match", systemImage: "exclamationmark.triangle.fill")
+                            Text("\(Image(systemName: "exclamationmark.triangle.fill")) No match")
                                 .foregroundStyle(Colors.warningText)
                         }
                     }
@@ -64,7 +64,7 @@ struct ProposedEntryForm: View {
             }
 
             Section {
-                Button("Remove Item", systemImage: "trash", role: .destructive, action: onRemove)
+                Button("Remove Item", role: .destructive, action: onRemove)
             }
             .listRowBackground(Colors.bgSurface)
         }

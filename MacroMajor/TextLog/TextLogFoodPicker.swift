@@ -22,8 +22,8 @@ struct TextLogFoodPicker: View {
 
     var body: some View {
         List {
-            section("History", foods: results.history)
-            section("Generic foods", foods: results.genericFoods)
+            TextLogFoodSection(title: "History", foods: results.history, onChoose: onChoose)
+            TextLogFoodSection(title: "Generic foods", foods: results.genericFoods, onChoose: onChoose)
         }
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
@@ -44,26 +44,6 @@ struct TextLogFoodPicker: View {
             Text(message)
         }
         .task(id: query) { await runSearch() }
-    }
-
-    @ViewBuilder
-    private func section(_ title: LocalizedStringResource, foods: [Food]) -> some View {
-        if !foods.isEmpty {
-            Section {
-                ForEach(foods) { food in
-                    Button {
-                        onChoose(food)
-                    } label: {
-                        FoodSearchRow(food: food)
-                    }
-                }
-            } header: {
-                Text(title)
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-            }
-            .listRowBackground(Colors.bgSurface)
-        }
     }
 
     /// Searches after a short pause in typing; a new keystroke cancels the pending search.

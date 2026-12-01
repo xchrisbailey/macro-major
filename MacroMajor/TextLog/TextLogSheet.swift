@@ -44,7 +44,13 @@ struct TextLogSheet: View {
                         onEditSentence: editSentence
                     )
                 } else {
-                    composer
+                    TextLogComposer(
+                        sentence: $sentence,
+                        meal: $meal,
+                        isReading: isReading,
+                        isSentenceFocused: $isSentenceFocused,
+                        onSubmit: findFoods
+                    )
                 }
             }
             .scrollContentBackground(.hidden)
@@ -72,44 +78,6 @@ struct TextLogSheet: View {
             }
         }
         .onAppear(perform: start)
-    }
-
-    private var composer: some View {
-        Form {
-            Section {
-                TextField(
-                    "What you ate",
-                    text: $sentence,
-                    prompt: Text("2 eggs, a slice of sourdough and a flat white"),
-                    axis: .vertical
-                )
-                .lineLimit(3...8)
-                .focused($isSentenceFocused)
-                .disabled(isReading)
-                .onSubmit(findFoods)
-            } footer: {
-                Text("Name each food and how much. Foods are matched with search, and nothing is logged until you confirm.")
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-            }
-            .listRowBackground(Colors.bgSurface)
-
-            Section {
-                Picker("Meal", selection: $meal) {
-                    ForEach(Meal.allCases) { meal in
-                        Text(meal.title).tag(meal)
-                    }
-                }
-                if isReading {
-                    LabeledContent("Reading your meal…") {
-                        ProgressView()
-                    }
-                    .foregroundStyle(Colors.textMuted)
-                }
-            }
-            .listRowBackground(Colors.bgSurface)
-        }
-        .bedrockType(.body)
     }
 
     @ViewBuilder
@@ -159,7 +127,8 @@ struct TextLogSheet: View {
                 isShowingProposal = true
                 #if DEBUG
                 if let index = DebugLaunchOptions.textLogEntryIndex, proposal.indices.contains(index) {
-                    path = [.entry(proposal[index].id)]
+                    let id = proposal[index].id
+                    path = DebugLaunchOptions.opensTextLogFoodPicker ? [.entry(id), .chooseFood(id)] : [.entry(id)]
                 }
                 #endif
             } catch {
