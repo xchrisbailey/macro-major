@@ -8,6 +8,13 @@ extension FormatStyle where Self == Measurement<UnitMass>.FormatStyle {
     }
 }
 
+extension FormatStyle where Self == Measurement<UnitMass>.FormatStyle {
+    /// Sodium, in whole milligrams.
+    static var milligrams: Self {
+        .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0)))
+    }
+}
+
 extension FormatStyle where Self == Measurement<UnitEnergy>.FormatStyle {
     static var kilocalories: Self {
         .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0)))
@@ -16,5 +23,6 @@ extension FormatStyle where Self == Measurement<UnitEnergy>.FormatStyle {
 
 extension Double {
     var grams: Measurement<UnitMass> { Measurement(value: self, unit: .grams) }
+    var milligrams: Measurement<UnitMass> { Measurement(value: self, unit: .milligrams) }
     var kilocalories: Measurement<UnitEnergy> { Measurement(value: self, unit: .kilocalories) }
 }

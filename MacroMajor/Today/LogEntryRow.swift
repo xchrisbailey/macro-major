@@ -14,9 +14,15 @@ struct LogEntryRow: View {
                 Text(entry.name ?? String(localized: "Quick add"))
                     .bedrockType(.body)
                     .foregroundStyle(Colors.text)
-                Text("Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
+                Group {
+                    if let portion = entry.portion {
+                        Text("\(portion.grams.grams, format: .grams) · Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
+                    } else {
+                        Text("Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
+                    }
+                }
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
             }
             Spacer(minLength: Space.s2)
             Text(macros.calories.kilocalories, format: .kilocalories)

@@ -5,16 +5,19 @@ import SwiftUI
 /// The one-column Today view: what's left of today's Targets, then the four Meals.
 struct TodayView: View {
     let logbook: Logbook
+    let genericFoods: GenericFoodsDatabase?
 
     @State private var day: Day
     @State private var summary: DaySummary?
     @State private var quickAddMeal: Meal?
+    @State private var addFoodMeal: Meal?
     @State private var isEditingTargets = false
     @State private var isShowingWeight: Bool
     @State private var loadErrorMessage: String?
 
-    init(logbook: Logbook) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?) {
         self.logbook = logbook
+        self.genericFoods = genericFoods
         _day = State(initialValue: logbook.today)
         #if DEBUG
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
@@ -37,6 +40,7 @@ struct TodayView: View {
                         meal: meal,
                         entries: summary?.entries(in: meal) ?? [],
                         totals: summary?.totals(in: meal) ?? .zero,
+                        onAddFood: { addFoodMeal = meal },
                         onQuickAdd: { quickAddMeal = meal }
                     )
                 }
@@ -55,6 +59,14 @@ struct TodayView: View {
             .navigationDestination(isPresented: $isShowingWeight) {
                 WeightView(logbook: logbook)
             }
+            .sheet(item: $addFoodMeal) { meal in
+                FoodSearchSheet(
+                    search: FoodSearch(logbook: logbook, genericFoods: genericFoods),
+                    logbook: logbook,
+                    day: day,
+                    meal: meal
+                )
+            }
             .sheet(item: $quickAddMeal) { meal in
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
             }
@@ -66,6 +78,9 @@ struct TodayView: View {
                 Text(message)
             }
             .task(id: day) { await observeSummary() }
+            #if DEBUG
+            .onAppear { addFoodMeal = DebugLaunchOptions.addFoodMeal }
+            #endif
             .task { await followMidnight() }
         }
     }
@@ -102,20 +117,20 @@ struct TodayView: View {
 }
 
 #Preview("Light") {
-    TodayView(logbook: .preview())
+    TodayView(logbook: .preview(), genericFoods: .bundled())
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    TodayView(logbook: .preview())
+    TodayView(logbook: .preview(), genericFoods: .bundled())
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)
 }
 
 #Preview("No Targets") {
-    TodayView(logbook: .preview(withTargets: false, withEntries: false))
+    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled())
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
