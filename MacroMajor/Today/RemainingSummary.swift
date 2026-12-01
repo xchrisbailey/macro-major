@@ -8,6 +8,14 @@ struct RemainingSummary: View {
     let onSetTargets: () -> Void
 
     var body: some View {
+        // One container whichever branch runs, so the List row keeps a stable shape.
+        VStack(alignment: .leading) {
+            content
+        }
+    }
+
+    @ContentBuilder
+    private var content: some View {
         if let summary, let targets = summary.targets, let remaining = summary.remaining {
             VStack(alignment: .leading, spacing: Space.s4) {
                 RemainingCalories(remaining: remaining.calories, target: targets.macros.calories)
@@ -26,7 +34,7 @@ struct RemainingSummary: View {
                 Text("Set your Targets to see what's left today.")
                     .bedrockType(.body)
                     .foregroundStyle(Colors.textMuted)
-                Button("Set Targets", systemImage: "target", action: onSetTargets)
+                Button("Set Targets", action: onSetTargets)
                     .buttonStyle(.borderedProminent)
             }
             .padding(.vertical, Space.s2)

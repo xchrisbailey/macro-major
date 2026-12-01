@@ -89,13 +89,15 @@ struct QuickAddForm: View {
 }
 
 #Preview("Light") {
-    QuickAddForm(logbook: .preview(), day: Logbook.preview().today, meal: .lunch)
+    let logbook = Logbook.preview()
+    QuickAddForm(logbook: logbook, day: logbook.today, meal: .lunch)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    QuickAddForm(logbook: .preview(), day: Logbook.preview().today, meal: .dinner)
+    let logbook = Logbook.preview()
+    QuickAddForm(logbook: logbook, day: logbook.today, meal: .dinner)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)

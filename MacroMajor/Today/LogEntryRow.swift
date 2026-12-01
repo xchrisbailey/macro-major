@@ -15,7 +15,7 @@ struct LogEntryRow: View {
                     .bedrockType(.body)
                     .foregroundStyle(Colors.text)
                 Text("Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
-                    .bedrockType(.caption.numeric)
+                    .bedrockType(.caption)
                     .foregroundStyle(Colors.textMuted)
             }
             Spacer(minLength: Space.s2)

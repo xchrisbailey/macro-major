@@ -18,19 +18,7 @@ struct MealSection: View {
                 .bedrockType(.body)
                 .accessibilityLabel(Text("Quick add to \(meal.title)"))
         } header: {
-            HStack(alignment: .firstTextBaseline) {
-                Text(meal.title)
-                    .bedrockType(.title3)
-                    .foregroundStyle(Colors.text)
-                Spacer()
-                if !entries.isEmpty {
-                    Text(totals.calories.kilocalories, format: .kilocalories)
-                        .bedrockType(.callout.numeric)
-                        .foregroundStyle(Colors.textMuted)
-                }
-            }
-            .textCase(nil)
-            .accessibilityElement(children: .combine)
+            MealSectionHeader(meal: meal, calories: entries.isEmpty ? nil : totals.calories)
         }
         .listRowBackground(Colors.bgSurface)
     }

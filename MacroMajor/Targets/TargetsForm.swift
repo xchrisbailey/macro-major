@@ -76,15 +76,17 @@ struct TargetsForm: View {
 }
 
 #Preview("Light") {
-    TargetsForm(logbook: .preview(), day: Logbook.preview().today, current: nil)
+    let logbook = Logbook.preview(withTargets: false)
+    TargetsForm(logbook: logbook, day: logbook.today, current: nil)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
+    let logbook = Logbook.preview()
     TargetsForm(
-        logbook: .preview(),
-        day: Logbook.preview().today,
+        logbook: logbook,
+        day: logbook.today,
         current: Targets(calories: 2200, protein: 160, carbs: 220, fat: 70)
     )
     .tint(Colors.primary)
