@@ -15,7 +15,7 @@ struct MeasureDraftRow: View {
                 .textInputAutocapitalization(.never)
                 .bedrockType(.body)
             HStack(spacing: Space.s1) {
-                TextField("Weight of one", value: $measure.grams, format: .number, prompt: Text(verbatim: "0"))
+                TextField("Weight of one, in grams", value: $measure.grams, format: .number, prompt: Text(verbatim: "0"))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .bedrockType(.body.numeric)
@@ -27,6 +27,8 @@ struct MeasureDraftRow: View {
             }
             .fixedSize(horizontal: true, vertical: false)
         }
+        // Two fields in one row: keep the separator at the row's leading edge.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 }
 

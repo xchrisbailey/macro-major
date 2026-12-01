@@ -30,6 +30,13 @@ struct FoodSearchSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
+                if !results.isEmpty {
+                    // The toolbar is hidden while the search field is active, so offer it here too.
+                    Section {
+                        Button("New Custom food", systemImage: "plus", action: createCustomFood)
+                    }
+                    .listRowBackground(Colors.bgSurface)
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
@@ -66,11 +73,11 @@ struct FoodSearchSheet: View {
                 Text(message)
             }
             .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
-            .onChange(of: path.isEmpty) { _, isBack in
-                // Back from the Portion screen, where a Custom food may have been edited or deleted.
-                if isBack { searchGeneration += 1 }
-            }
+            .onChange(of: path.isEmpty, pathEmptinessChanged)
             .onAppear(perform: focusSearch)
+            #if DEBUG
+            .task { await openDebugCustomFoodForm() }
+            #endif
         }
     }
 
@@ -80,10 +87,21 @@ struct FoodSearchSheet: View {
         if let debugQuery = DebugLaunchOptions.foodQuery, query.isEmpty {
             query = debugQuery
         }
-        if DebugLaunchOptions.opensNewCustomFood {
-            isCreatingCustomFood = true
-        }
         #endif
+    }
+
+    #if DEBUG
+    /// A sheet presented while this sheet is still appearing is dropped, so wait for it first.
+    private func openDebugCustomFoodForm() async {
+        guard DebugLaunchOptions.opensNewCustomFood else { return }
+        try? await Task.sleep(for: .seconds(1))
+        isCreatingCustomFood = true
+    }
+    #endif
+
+    /// Back from the Portion screen, where a Custom food may have been edited or deleted.
+    private func pathEmptinessChanged(wasEmpty: Bool, isEmpty: Bool) {
+        if isEmpty { searchGeneration += 1 }
     }
 
     private func createCustomFood() {
