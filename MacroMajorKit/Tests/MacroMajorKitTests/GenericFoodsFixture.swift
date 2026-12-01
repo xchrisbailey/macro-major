@@ -22,7 +22,7 @@ enum GenericFoodsFixture {
         try FileManager.default.copyItem(at: foundation, to: copy)
         let nutrients = copy.appending(path: "food_nutrient.csv")
         let revised = try String(contentsOf: nutrients, encoding: .utf8)
-            .replacingOccurrences(of: #""2000001","2048","97.5""#, with: #""2000001","2048","120""#)
+            .replacing(#""2000001","2048","97.5""#, with: #""2000001","2048","120""#)
         try revised.write(to: nutrients, atomically: true, encoding: .utf8)
         return copy
     }
