@@ -12,6 +12,7 @@ struct TodayView: View {
     @State private var quickAddMeal: Meal?
     @State private var addFoodMeal: Meal?
     @State private var isEditingTargets = false
+    @State private var isShowingTextLog = false
     @State private var isShowingWeight: Bool
     @State private var loadErrorMessage: String?
 
@@ -55,6 +56,13 @@ struct TodayView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Weight", systemImage: "scalemass", action: showWeight)
                 }
+                // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
+                if TextLogAvailability.isAvailable {
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Text Log", systemImage: "text.bubble", action: showTextLog)
+                            .labelStyle(.titleAndIcon)
+                    }
+                }
             }
             .navigationDestination(isPresented: $isShowingWeight) {
                 WeightView(logbook: logbook)
@@ -70,6 +78,14 @@ struct TodayView: View {
             .sheet(item: $quickAddMeal) { meal in
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
             }
+            .sheet(isPresented: $isShowingTextLog) {
+                TextLogSheet(
+                    textLog: .onDevice(search: FoodSearch(logbook: logbook, genericFoods: genericFoods)),
+                    logbook: logbook,
+                    day: day,
+                    meal: .suggested(at: .now, calendar: logbook.calendar)
+                )
+            }
             .sheet(isPresented: $isEditingTargets) {
                 TargetsForm(logbook: logbook, day: day, current: summary?.targets)
             }
@@ -79,7 +95,10 @@ struct TodayView: View {
             }
             .task(id: day) { await observeSummary() }
             #if DEBUG
-            .onAppear { addFoodMeal = DebugLaunchOptions.addFoodMeal }
+            .onAppear {
+                addFoodMeal = DebugLaunchOptions.addFoodMeal
+                isShowingTextLog = DebugLaunchOptions.textLogSentence != nil
+            }
             #endif
             .task { await followMidnight() }
         }
@@ -87,6 +106,10 @@ struct TodayView: View {
 
     private func editTargets() {
         isEditingTargets = true
+    }
+
+    private func showTextLog() {
+        isShowingTextLog = true
     }
 
     private func showWeight() {

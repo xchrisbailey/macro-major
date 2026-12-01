@@ -43,7 +43,8 @@ public struct ProposedLogEntry: Identifiable, Hashable, Sendable {
     public var portion: Portion?
     public var meal: Meal
 
-    init(item: TextLogItem, food: Food?, meal: Meal) {
+    /// Proposes `food` for `item`, resolving its Portion; `nil` flags the item as unmatched.
+    public init(item: TextLogItem, food: Food?, meal: Meal) {
         id = UUID()
         self.item = item
         self.food = food

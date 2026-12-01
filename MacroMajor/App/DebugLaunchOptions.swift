@@ -8,6 +8,8 @@ import MacroMajorKit
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
 ///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES \
 ///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
+///       -debugCannedTextLog YES -debugTextLog "2 eggs and toast" -debugTextLogEntry 2
 enum DebugLaunchOptions {
     /// Opens the Add food sheet for this Meal on launch.
     static var addFoodMeal: Meal? {
@@ -35,6 +37,24 @@ enum DebugLaunchOptions {
     static var portionAmount: Double? {
         UserDefaults.standard.object(forKey: "debugPortionAmount").flatMap { _ in
             UserDefaults.standard.double(forKey: "debugPortionAmount")
+        }
+    }
+
+    /// Opens Text log on launch, types this sentence and finds its foods.
+    static var textLogSentence: String? {
+        UserDefaults.standard.string(forKey: "debugTextLog")
+    }
+
+    /// Uses fixed Text log items instead of the on-device model, and offers Text log even
+    /// where the model isn't available (the Simulator, usually).
+    static var usesCannedTextLog: Bool {
+        UserDefaults.standard.bool(forKey: "debugCannedTextLog")
+    }
+
+    /// Opens this proposed entry, by position, once the proposal arrives.
+    static var textLogEntryIndex: Int? {
+        UserDefaults.standard.object(forKey: "debugTextLogEntry").flatMap { _ in
+            UserDefaults.standard.integer(forKey: "debugTextLogEntry")
         }
     }
 }
