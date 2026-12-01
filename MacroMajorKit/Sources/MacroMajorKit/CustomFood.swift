@@ -41,6 +41,11 @@ public struct CustomFood: Identifiable, Hashable, Sendable {
         FoodReference(source: .custom, identifier: id.uuidString.lowercased())
     }
 
+    /// The label's serving, when the user typed values for one.
+    public var serving: Measure? {
+        if case .serving(let serving) = basis { serving } else { nil }
+    }
+
     /// The Custom food as something to search and log.
     public var food: Food {
         let basisGrams: Double

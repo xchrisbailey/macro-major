@@ -9,6 +9,7 @@ import MacroMajorKit
 ///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES \
 ///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugDaysAgo 1 -debugEditFirstEntry YES
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugAddFoodMeal snacks -debugScanBarcode 3017624010701
 enum DebugLaunchOptions {
     /// Opens the log this many Days before today. (A negative launch-argument value would
     /// be read as another argument's name, so past Days are counted up.)
@@ -60,6 +61,17 @@ enum DebugLaunchOptions {
     /// `-debugEditCustomFood YES` (with `-debugOpenFirstFood YES`).
     static var opensEditCustomFood: Bool {
         UserDefaults.standard.bool(forKey: "debugEditCustomFood")
+    }
+
+    /// Opens the barcode scanner from the Add food sheet: `-debugOpenScanner YES`.
+    static var opensScanner: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenScanner") || scanBarcode != nil
+    }
+
+    /// Opens the scanner and looks this barcode up as if it had been scanned:
+    /// `-debugScanBarcode 3017624010701` (with `-debugAddFoodMeal`).
+    static var scanBarcode: String? {
+        UserDefaults.standard.string(forKey: "debugScanBarcode")
     }
 
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.

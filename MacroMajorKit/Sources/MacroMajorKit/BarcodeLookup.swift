@@ -89,10 +89,3 @@ extension Logbook {
         StoredFoodRow.filter(Column("source") == FoodSource.openFoodFacts.rawValue)
     }
 }
-
-extension CustomFood {
-    /// The label's serving, when the user typed values for one.
-    var serving: Measure? {
-        if case .serving(let serving) = basis { serving } else { nil }
-    }
-}

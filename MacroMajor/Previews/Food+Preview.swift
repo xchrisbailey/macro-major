@@ -15,6 +15,31 @@ extension Food {
         measures: [Measure(name: "tablespoon", grams: 16.95)]
     )
 
+    /// Open Food Facts products as a scan caches them, for previews.
+    static let previewYogurt = Food(
+        reference: FoodReference(source: .openFoodFacts, identifier: "0894700010045"),
+        name: "Plain Non-Fat Greek Yogurt (Chobani)",
+        nutritionPer100Grams: Nutrition(
+            macros: Macros(calories: 66, protein: 10, carbs: 4, fat: 0),
+            fiber: 0,
+            sugar: 4,
+            sodium: 37
+        ),
+        measures: [Measure(name: "serving", grams: 150)]
+    )
+
+    static let previewNutella = Food(
+        reference: FoodReference(source: .openFoodFacts, identifier: "3017624010701"),
+        name: "Nutella (Ferrero)",
+        nutritionPer100Grams: Nutrition(
+            macros: Macros(calories: 539, protein: 6.3, carbs: 57.5, fat: 30.9),
+            sugar: 56.3,
+            sodium: 43,
+            saturatedFat: 10.6
+        ),
+        measures: [Measure(name: "package", grams: 400)]
+    )
+
     static let previewBanana = Food(
         reference: FoodReference(source: .generic, identifier: "1105314"),
         name: "Bananas, ripe and slightly ripe, raw",
