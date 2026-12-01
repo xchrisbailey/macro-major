@@ -98,7 +98,7 @@ struct CorruptRowError: Error {
     let id: UUID
 }
 
-struct LogEntryRow: Codable, FetchableRecord, PersistableRecord {
+struct LogEntryRow: Codable, Identifiable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "logEntry"
     static let databaseUUIDEncodingStrategy = DatabaseUUIDEncodingStrategy.lowercaseString
 

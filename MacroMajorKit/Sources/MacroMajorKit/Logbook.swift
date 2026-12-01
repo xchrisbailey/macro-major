@@ -20,6 +20,10 @@ public enum LogbookError: Error, Hashable, Sendable {
     case bodyWeightUnknown
     /// A Portion needs a weight above zero.
     case invalidPortion
+    /// A Quick add has no Food, so there's no Portion to change.
+    case quickAddHasNoPortion
+    /// The Log entry was deleted, possibly from another window.
+    case logEntryNotFound
 }
 
 /// The app's way into the user's log: logging, Day summaries and Targets.
@@ -127,14 +131,15 @@ public final class Logbook: Sendable {
     }
 
     static func summary(for day: Day, in db: Database) throws -> DaySummary {
-        let rows = try LogEntryRow
+        try DaySummary(day: day, targets: targets(on: day, in: db), entries: entries(on: day, in: db))
+    }
+
+    /// The Day's Log entries in the order they were logged.
+    static func entries(on day: Day, in db: Database) throws -> [LogEntry] {
+        try LogEntryRow
             .filter(Column("day") == day.description)
             .order(Column("loggedAt"), Column.rowID)
             .fetchAll(db)
-        return try DaySummary(
-            day: day,
-            targets: targets(on: day, in: db),
-            entries: rows.map { try $0.logEntry() }
-        )
+            .map { try $0.logEntry() }
     }
 }

@@ -14,6 +14,13 @@ public struct DaySummary: Hashable, Sendable {
         totals = entries.reduce(.zero) { $0 + $1.nutrition.macros }
     }
 
+    /// How many Log entries the Day has, across every Meal.
+    public var entryCount: Int {
+        entriesByMeal.values.reduce(0) { $0 + $1.count }
+    }
+
+    public var isEmpty: Bool { entryCount == 0 }
+
     /// What's left of the Targets after everything logged; negative once a target is passed.
     public var remaining: Macros? {
         targets.map { $0.macros - totals }
