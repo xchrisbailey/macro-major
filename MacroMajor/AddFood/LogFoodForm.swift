@@ -2,7 +2,8 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// Logs a weight in grams of a Food, showing the Portion's nutrition as the weight changes.
+/// The Portion screen: logs an amount of a Food in grams, ounces or one of its Measures,
+/// showing the Portion's nutrition as the amount or unit changes.
 struct LogFoodForm: View {
     let food: Food
     let logbook: Logbook
@@ -10,9 +11,10 @@ struct LogFoodForm: View {
     let onLogged: () -> Void
 
     @State private var meal: Meal
-    @State private var grams: Double? = 100
+    @State private var unit = PortionUnit.grams
+    @State private var amount: Double? = PortionUnit.grams.defaultAmount
     @State private var saveErrorMessage: String?
-    @FocusState private var isWeightFocused: Bool
+    @FocusState private var isAmountFocused: Bool
 
     init(food: Food, logbook: Logbook, day: Day, meal: Meal, onLogged: @escaping () -> Void) {
         self.food = food
@@ -23,8 +25,8 @@ struct LogFoodForm: View {
     }
 
     private var portion: Portion? {
-        guard let grams, grams.isFinite, grams > 0 else { return nil }
-        return .grams(grams)
+        guard let amount, amount.isFinite, amount > 0 else { return nil }
+        return unit.portion(amount)
     }
 
     var body: some View {
@@ -33,8 +35,12 @@ struct LogFoodForm: View {
                 Text(food.name)
                     .bedrockType(.title3)
                     .foregroundStyle(Colors.text)
-                NutrientField(title: "Weight", unit: "g", value: $grams)
-                    .focused($isWeightFocused)
+                PortionFields(
+                    units: food.portionUnits,
+                    unit: $unit,
+                    amount: $amount,
+                    isAmountFocused: $isAmountFocused
+                )
                 Picker("Meal", selection: $meal) {
                     ForEach(Meal.allCases) { meal in
                         Text(meal.title).tag(meal)
@@ -64,8 +70,35 @@ struct LogFoodForm: View {
         } message: { message in
             Text(message)
         }
-        .onAppear { isWeightFocused = true }
+        .onChange(of: unit, unitChanged)
+        .onAppear {
+            isAmountFocused = true
+            #if DEBUG
+            applyDebugPortion()
+            #endif
+        }
     }
+
+    /// Keeps an amount the user typed and replaces only the old unit's starting amount, so
+    /// switching from 100 g to cups doesn't mean 100 cups.
+    private func unitChanged(from oldUnit: PortionUnit, to newUnit: PortionUnit) {
+        if amount == oldUnit.defaultAmount {
+            amount = newUnit.defaultAmount
+        }
+    }
+
+    #if DEBUG
+    private func applyDebugPortion() {
+        let units = food.portionUnits
+        if let index = DebugLaunchOptions.portionUnitIndex, units.indices.contains(index) {
+            unit = units[index]
+            amount = unit.defaultAmount
+        }
+        if let debugAmount = DebugLaunchOptions.portionAmount {
+            amount = debugAmount
+        }
+    }
+    #endif
 
     private func add() {
         guard let portion else { return }
@@ -73,7 +106,7 @@ struct LogFoodForm: View {
             try logbook.log(food, portion: portion, to: meal, on: day)
             onLogged()
         } catch LogbookError.invalidPortion {
-            saveErrorMessage = String(localized: "Enter a weight above zero.")
+            saveErrorMessage = String(localized: "Enter an amount above zero.")
         } catch {
             saveErrorMessage = error.localizedDescription
         }
