@@ -86,6 +86,7 @@ public struct UserDatabase: Sendable {
                 t.add(column: "portionMeasureGrams", .double)
             }
         }
+        HealthSyncRow.registerMigration(in: &migrator)
         return migrator
     }
 }
