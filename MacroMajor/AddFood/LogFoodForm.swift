@@ -7,7 +7,8 @@ import SwiftUI
 /// be edited or deleted from here.
 struct LogFoodForm: View {
     let logbook: Logbook
-    let search: FoodSearch
+    /// Needed only to edit a Recipe; the scanner never opens one.
+    let search: FoodSearch?
     let day: Day
     let onLogged: () -> Void
 
@@ -22,14 +23,23 @@ struct LogFoodForm: View {
     @FocusState private var isAmountFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(food: Food, logbook: Logbook, search: FoodSearch, day: Day, meal: Meal, onLogged: @escaping () -> Void) {
+    /// `startingUnit` overrides the unit the screen starts in, such as a scanned label's serving.
+    init(
+        food: Food,
+        logbook: Logbook,
+        search: FoodSearch? = nil,
+        day: Day,
+        meal: Meal,
+        startingUnit: PortionUnit? = nil,
+        onLogged: @escaping () -> Void
+    ) {
         self.logbook = logbook
         self.search = search
         self.day = day
         self.onLogged = onLogged
         _food = State(initialValue: food)
         _meal = State(initialValue: meal)
-        let unit = PortionUnit.starting(for: food)
+        let unit = startingUnit ?? PortionUnit.starting(for: food)
         _unit = State(initialValue: unit)
         _amount = State(initialValue: unit.defaultAmount)
     }
@@ -76,7 +86,7 @@ struct LogFoodForm: View {
                     Button("Edit Custom food", systemImage: "pencil", action: editCustomFood)
                 }
             }
-            if food.source == .recipe {
+            if food.source == .recipe, search != nil {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Edit Recipe", systemImage: "pencil", action: editRecipe)
                 }
@@ -90,7 +100,9 @@ struct LogFoodForm: View {
             CustomFoodForm(logbook: logbook, editing: customFood, onSaved: customFoodSaved, onDeleted: foodDeleted)
         }
         .sheet(item: $editingRecipe) { recipe in
-            RecipeForm(logbook: logbook, search: search, editing: recipe, onSaved: recipeSaved, onDeleted: foodDeleted)
+            if let search {
+                RecipeForm(logbook: logbook, search: search, editing: recipe, onSaved: recipeSaved, onDeleted: foodDeleted)
+            }
         }
         .alert("Can't log this", item: $saveErrorMessage) { _ in
         } message: { message in

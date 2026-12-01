@@ -30,7 +30,7 @@ struct WeightView: View {
         List {
             if let history, let trendWeight = history.trendWeight(on: day) {
                 Section {
-                    TrendSummary(trendWeight: trendWeight, weekChange: weekChange(in: history), units: units)
+                    TrendSummary(trendWeight: trendWeight, weekChange: history.weekChange(through: day, calendar: logbook.calendar), units: units)
                     WeightChart(history: history, today: day, units: units, calendar: logbook.calendar)
                 }
                 .listRowBackground(Colors.bgSurface)
@@ -82,13 +82,6 @@ struct WeightView: View {
 
     private func logWeighIn() {
         isLoggingWeighIn = true
-    }
-
-    private func weekChange(in history: WeightHistory) -> Measurement<UnitMass>? {
-        guard let now = history.trendWeight(on: day),
-              let weekAgo = history.trendWeight(on: day.adding(days: -7, calendar: logbook.calendar))
-        else { return nil }
-        return now - weekAgo
     }
 
     private func edit(_ weighIn: WeighIn) {

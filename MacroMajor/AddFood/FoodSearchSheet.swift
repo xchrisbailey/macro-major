@@ -23,12 +23,21 @@ struct FoodSearchSheet: View {
     @State private var searchGeneration = 0
     @State private var isCreatingCustomFood = false
     @State private var isCreatingRecipe = false
+    @State private var isScanning = false
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // The toolbar is hidden while the search field is active, and the Saved meals
+                // list replaces the empty state's Scan button, so offer scanning here.
+                if isQueryBlank, !savedMeals.isEmpty {
+                    Section {
+                        Button("Scan Barcode", systemImage: "barcode.viewfinder", action: scanBarcode)
+                    }
+                    .listRowBackground(Colors.bgSurface)
+                }
                 SavedMealSearchSection(savedMeals: shownSavedMeals, meal: meal, onLog: log)
                 FoodSearchSection(title: "History", foods: results.history)
                 FoodSearchSection(
@@ -41,6 +50,7 @@ struct FoodSearchSheet: View {
                     Section {
                         Button("New Custom food", systemImage: "plus", action: createCustomFood)
                         Button("New Recipe", systemImage: "frying.pan", action: createRecipe)
+                        Button("Scan Barcode", systemImage: "barcode.viewfinder", action: scanBarcode)
                     }
                     .listRowBackground(Colors.bgSurface)
                 }
@@ -55,7 +65,8 @@ struct FoodSearchSheet: View {
                         resultsQuery: resultsQuery,
                         isEmpty: results.isEmpty,
                         isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                        onCreateCustomFood: createCustomFood
+                        onCreateCustomFood: createCustomFood,
+                        onScanBarcode: scanBarcode
                     )
                 }
             }
@@ -75,6 +86,9 @@ struct FoodSearchSheet: View {
                     Button("Cancel", systemImage: "xmark", role: .cancel, action: close)
                 }
                 ToolbarItem(placement: .primaryAction) {
+                    Button("Scan Barcode", systemImage: "barcode.viewfinder", action: scanBarcode)
+                }
+                ToolbarItem(placement: .primaryAction) {
                     Menu("New", systemImage: "plus") {
                         Button("New Custom food", systemImage: "square.and.pencil", action: createCustomFood)
                         Button("New Recipe", systemImage: "frying.pan", action: createRecipe)
@@ -86,6 +100,16 @@ struct FoodSearchSheet: View {
             }
             .sheet(isPresented: $isCreatingRecipe) {
                 RecipeForm(logbook: logbook, search: search, name: query, onSaved: recipeCreated)
+            }
+            .sheet(isPresented: $isScanning) {
+                BarcodeScanSheet(
+                    lookup: BarcodeLookup(logbook: logbook, openFoodFacts: .app),
+                    logbook: logbook,
+                    day: day,
+                    meal: meal,
+                    onLogged: close,
+                    onSearchInstead: searchInstead
+                )
             }
             .alert("Can't search", item: $searchErrorMessage) { _ in
             } message: { message in
@@ -101,6 +125,7 @@ struct FoodSearchSheet: View {
             .onAppear(perform: focusSearch)
             #if DEBUG
             .task { await openDebugForms() }
+            .task { await openDebugScanner() }
             #endif
         }
     }
@@ -122,6 +147,12 @@ struct FoodSearchSheet: View {
         isCreatingCustomFood = DebugLaunchOptions.opensNewCustomFood
         isCreatingRecipe = DebugLaunchOptions.opensNewRecipe
     }
+
+    private func openDebugScanner() async {
+        guard DebugLaunchOptions.opensScanner else { return }
+        try? await Task.sleep(for: .seconds(1))
+        isScanning = true
+    }
     #endif
 
     /// Back from the Portion screen, where a Custom food or Recipe may have been edited or deleted.
@@ -141,6 +172,16 @@ struct FoodSearchSheet: View {
     private func recipeCreated(_ recipe: Recipe) {
         searchGeneration += 1
         path = NavigationPath([recipe.food])
+    }
+
+    private func scanBarcode() {
+        isScanning = true
+    }
+
+    /// The scanner couldn't help, so put the user in the search box.
+    private func searchInstead() {
+        isScanning = false
+        isSearchFocused = true
     }
 
     /// Opens the new Custom food's Portion screen so it can be logged straight away.

@@ -9,6 +9,7 @@ struct FoodSearchEmptyState: View {
     let isEmpty: Bool
     let isGenericFoodsAvailable: Bool
     let onCreateCustomFood: () -> Void
+    var onScanBarcode: (() -> Void)?
 
     private var isBlank: Bool {
         query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -23,6 +24,12 @@ struct FoodSearchEmptyState: View {
                     Text("Saved meals, foods you've logged, your Custom foods and Recipes come first, then generic foods from USDA FoodData Central.")
                 } else {
                     Text("Generic foods couldn't be loaded, so only foods you've logged, your Custom foods and Recipes can be found.")
+                }
+            } actions: {
+                // The toolbar is hidden while the search field is active, so offer scanning here too.
+                if let onScanBarcode {
+                    Button("Scan Barcode", systemImage: "barcode.viewfinder", action: onScanBarcode)
+                        .buttonStyle(.bordered)
                 }
             }
         } else if isEmpty && resultsQuery == query {
@@ -39,7 +46,7 @@ struct FoodSearchEmptyState: View {
 }
 
 #Preview("Light") {
-    FoodSearchEmptyState(query: "", resultsQuery: "", isEmpty: true, isGenericFoodsAvailable: true, onCreateCustomFood: {})
+    FoodSearchEmptyState(query: "", resultsQuery: "", isEmpty: true, isGenericFoodsAvailable: true, onCreateCustomFood: {}, onScanBarcode: {})
         .background(Colors.bg)
         .bedrockFontSet(.katagami)
 }
