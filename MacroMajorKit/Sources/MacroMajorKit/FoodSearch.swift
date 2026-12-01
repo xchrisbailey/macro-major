@@ -46,33 +46,36 @@ public struct FoodSearch: Sendable {
         )
     }
 
-    /// Foods the user has logged plus their Custom foods, logged or not.
+    /// Foods the user has logged plus their Custom foods and Recipes, logged or not.
     private func history(matching query: SearchText, limit: Int) async throws -> [Food] {
-        let (logged, customFoods, cachedProducts) = try await logbook.database.writer.read { db in
+        let (logged, userFoods, cachedProducts) = try await logbook.database.writer.read { db in
             let logged = try HistoryRow.fetchAll(db, sql: HistoryRow.sql)
             let customFoods = try Logbook.liveCustomFoods
                 .including(all: StoredFoodRow.measures)
                 .asRequest(of: StoredFoodInfo.self)
                 .fetchAll(db)
                 .map { try $0.customFood().food }
+            let recipes = try Logbook.liveRecipesWithIngredients
+                .fetchAll(db)
+                .map { try $0.domainRecipe().food }
             let cachedProducts = try Logbook.cachedProducts
                 .including(all: StoredFoodRow.measures)
                 .asRequest(of: StoredFoodInfo.self)
                 .fetchAll(db)
                 .map { try $0.openFoodFactsProduct().food }
-            return (logged, customFoods, cachedProducts)
+            return (logged, customFoods + recipes, cachedProducts)
         }
-        let currentCustomFoods = Dictionary(uniqueKeysWithValues: customFoods.map { ($0.reference, $0) })
+        let currentUserFoods = Dictionary(uniqueKeysWithValues: userFoods.map { ($0.reference, $0) })
         let currentProducts = Dictionary(cachedProducts.map { ($0.reference, $0) }) { first, _ in first }
 
         var candidates: [HistoryCandidate] = []
         for row in logged {
             // Skip sources this version doesn't know (written by a newer app version).
             guard let reference = row.reference else { continue }
-            if reference.source == .custom {
-                // A Custom food is found by its current name; a deleted one leaves search
-                // while its Log entries still show what was eaten.
-                guard let food = currentCustomFoods[reference] else { continue }
+            if reference.source.isUserMade {
+                // Custom foods and Recipes are found by their current name; a deleted one
+                // leaves search while its Log entries still show what was eaten.
+                guard let food = currentUserFoods[reference] else { continue }
                 candidates.append(HistoryCandidate(name: food.name, uses: row.uses, match: .current(food)))
             } else if let product = currentProducts[reference] {
                 // The cached product keeps its serving and package Measures.
@@ -82,7 +85,7 @@ public struct FoodSearch: Sendable {
             }
         }
         let loggedReferences = Set(logged.compactMap(\.reference))
-        for food in customFoods where !loggedReferences.contains(food.reference) {
+        for food in userFoods where !loggedReferences.contains(food.reference) {
             candidates.append(HistoryCandidate(name: food.name, uses: 0, match: .current(food)))
         }
 
@@ -108,6 +111,11 @@ public struct FoodSearch: Sendable {
             }
         }
     }
+}
+
+private extension FoodSource {
+    /// Kept in the user database, where edits and deletes apply to search straight away.
+    var isUserMade: Bool { self == .custom || self == .recipe }
 }
 
 /// One Food in the history group, before ranking.

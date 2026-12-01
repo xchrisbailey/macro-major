@@ -9,7 +9,7 @@ struct FoodPickerSheet: View {
     let onPick: (SavedMeal.Item) -> Void
 
     @State private var query = ""
-    @State private var path: [Food] = []
+    @State private var path = NavigationPath()
     @State private var results = FoodSearchResults.empty
     /// The query `results` answer, so "no results" isn't shown for a query still being searched.
     @State private var resultsQuery = ""
@@ -55,6 +55,7 @@ struct FoodPickerSheet: View {
             .navigationDestination(for: Food.self) { food in
                 SavedMealPortionForm(food: food, onAdd: { pick($0, of: food) })
             }
+            .attributionDestinations()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark", role: .cancel, action: close)
@@ -86,7 +87,7 @@ struct FoodPickerSheet: View {
 
     /// Opens the new Custom food's Portion screen so it can be added straight away.
     private func customFoodCreated(_ customFood: CustomFood) {
-        path = [customFood.food]
+        path = NavigationPath([customFood.food])
     }
 
     /// Saved meal items keep only a FoodReference, so an Open Food Facts product chosen here is
