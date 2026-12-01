@@ -85,6 +85,21 @@ public struct RecipeIngredient: Hashable, Sendable {
         self.portion = portion
         self.nutrition = nutrition
     }
+
+    /// The ingredient's Food rebuilt from what it kept, offering the Measure it was added in,
+    /// so its Portion can be changed without the Food's database.
+    public var keptFood: Food {
+        var measures: [Measure] = []
+        if case .measure(let measure, _) = portion {
+            measures.append(measure)
+        }
+        return Food(
+            reference: food,
+            name: name,
+            nutritionPer100Grams: nutrition.scaled(by: 100 / portion.grams),
+            measures: measures
+        )
+    }
 }
 
 public enum RecipeError: Error, Hashable, Sendable {

@@ -20,9 +20,9 @@ struct FoodSearchEmptyState: View {
                 Label("Search foods", systemImage: "magnifyingglass")
             } description: {
                 if isGenericFoodsAvailable {
-                    Text("Foods you've logged and your Custom foods come first, then generic foods from USDA FoodData Central.")
+                    Text("Foods you've logged, your Custom foods and Recipes come first, then generic foods from USDA FoodData Central.")
                 } else {
-                    Text("Generic foods couldn't be loaded, so only foods you've logged and your Custom foods can be found.")
+                    Text("Generic foods couldn't be loaded, so only foods you've logged, your Custom foods and Recipes can be found.")
                 }
             }
         } else if isEmpty && resultsQuery == query {

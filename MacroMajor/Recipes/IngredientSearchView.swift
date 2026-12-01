@@ -1,0 +1,112 @@
+import Bedrock
+import MacroMajorKit
+import SwiftUI
+
+/// Finds a Food to add to a Recipe with the same search as logging, and can make a Custom
+/// food when nothing fits. Pushes the found Food's Portion screen.
+struct IngredientSearchView: View {
+    let search: FoodSearch
+    let logbook: Logbook
+    /// The Recipe being edited, which can't be its own ingredient.
+    let recipe: FoodReference?
+    let onCustomFoodCreated: (Food) -> Void
+
+    @State private var query = ""
+    @State private var results = FoodSearchResults.empty
+    /// The query `results` answer, so "no results" isn't shown for a query still being searched.
+    @State private var resultsQuery = ""
+    @State private var searchErrorMessage: String?
+    @State private var isCreatingCustomFood = false
+    @FocusState private var isSearchFocused: Bool
+
+    private var history: [Food] {
+        results.history.filter { $0.reference != recipe }
+    }
+
+    var body: some View {
+        List {
+            FoodSearchSection(title: "History", foods: history, destination: RecipeRoute.newIngredient)
+            FoodSearchSection(
+                title: "Generic foods",
+                foods: results.genericFoods,
+                credit: "Generic foods from USDA FoodData Central.",
+                destination: RecipeRoute.newIngredient
+            )
+        }
+        .scrollContentBackground(.hidden)
+        .background(Colors.bg)
+        .overlay {
+            FoodSearchEmptyState(
+                query: query,
+                resultsQuery: resultsQuery,
+                isEmpty: history.isEmpty && results.genericFoods.isEmpty,
+                isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                onCreateCustomFood: createCustomFood
+            )
+        }
+        .searchable(text: $query, prompt: Text("Search foods"))
+        .searchFocused($isSearchFocused)
+        .autocorrectionDisabled()
+        .navigationTitle("Add ingredient")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $isCreatingCustomFood) {
+            CustomFoodForm(logbook: logbook, name: query, onSaved: customFoodCreated)
+        }
+        .alert("Can't search", item: $searchErrorMessage) { _ in
+        } message: { message in
+            Text(message)
+        }
+        .task(id: query) { await runSearch() }
+        .onAppear(perform: focusSearch)
+    }
+
+    private func focusSearch() {
+        isSearchFocused = true
+        #if DEBUG
+        if let debugQuery = DebugLaunchOptions.ingredientQuery, query.isEmpty {
+            query = debugQuery
+        }
+        #endif
+    }
+
+    private func createCustomFood() {
+        isCreatingCustomFood = true
+    }
+
+    private func customFoodCreated(_ customFood: CustomFood) {
+        onCustomFoodCreated(customFood.food)
+    }
+
+    /// Searches after a short pause in typing; a new keystroke cancels the pending search.
+    private func runSearch() async {
+        let query = query
+        do {
+            try await Task.sleep(for: .milliseconds(120))
+            results = try await search.results(for: query)
+            resultsQuery = query
+        } catch is CancellationError {
+            // The user typed again.
+        } catch {
+            searchErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+#Preview("Light") {
+    let logbook = Logbook.preview()
+    NavigationStack {
+        IngredientSearchView(search: .preview(logbook: logbook), logbook: logbook, recipe: nil, onCustomFoodCreated: { _ in })
+    }
+    .tint(Colors.primary)
+    .bedrockFontSet(.katagami)
+}
+
+#Preview("Dark") {
+    let logbook = Logbook.preview()
+    NavigationStack {
+        IngredientSearchView(search: .preview(logbook: logbook), logbook: logbook, recipe: nil, onCustomFoodCreated: { _ in })
+    }
+    .tint(Colors.primary)
+    .bedrockFontSet(.katagami)
+    .preferredColorScheme(.dark)
+}

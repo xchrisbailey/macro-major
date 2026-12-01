@@ -140,6 +140,19 @@ struct RecipeTests {
         #expect(throws: RecipeError.notFound) { try logbook.deleteRecipe(id: recipe.id) }
     }
 
+    @Test func changingAnIngredientsPortionRescalesWhatItKept() throws {
+        let cups = RecipeIngredient(food: oats, portion: .measure(Measure(name: "cup", grams: 80), count: 2))
+
+        let kept = cups.keptFood
+        let threeCups = RecipeIngredient(food: kept, portion: .measure(Measure(name: "cup", grams: 80), count: 3))
+
+        #expect(kept.reference == oats.reference)
+        #expect(kept.name == "Oats")
+        #expect(kept.portionUnits == [.grams, .ounces, .measure(Measure(name: "cup", grams: 80))])
+        #expect(threeCups.nutrition.macros.calories.isClose(to: 912))
+        #expect(threeCups.nutrition.fiber?.isClose(to: 24) == true)
+    }
+
     @Test func namesAreTrimmed() throws {
         var recipe = porridge(yield: .servings(4))
         recipe.name = "  Porridge \n"

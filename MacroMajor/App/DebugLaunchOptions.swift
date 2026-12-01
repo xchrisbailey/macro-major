@@ -62,6 +62,23 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugEditCustomFood")
     }
 
+    /// Opens the New Recipe form from the Add food sheet: `-debugNewRecipe YES`.
+    static var opensNewRecipe: Bool {
+        UserDefaults.standard.bool(forKey: "debugNewRecipe")
+    }
+
+    /// Opens the Edit Recipe form from the Portion screen of a Recipe:
+    /// `-debugEditRecipe YES` (with `-debugOpenFirstFood YES`).
+    static var opensEditRecipe: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditRecipe")
+    }
+
+    /// Pushes ingredient search when the Recipe form opens and types this into it:
+    /// `-debugIngredientQuery oats` (with `-debugNewRecipe YES`).
+    static var ingredientQuery: String? {
+        UserDefaults.standard.string(forKey: "debugIngredientQuery")
+    }
+
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.
     static var portionUnitIndex: Int? {
         UserDefaults.standard.object(forKey: "debugPortionUnitIndex").flatMap { _ in
