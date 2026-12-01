@@ -70,6 +70,7 @@ public struct UserDatabase: Sendable {
                 t.column("fat", .double).notNull()
             }
         }
+        WeighInRow.registerMigration(in: &migrator)
         return migrator
     }
 }
