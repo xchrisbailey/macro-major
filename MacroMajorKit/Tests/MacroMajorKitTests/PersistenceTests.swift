@@ -46,6 +46,7 @@ struct PersistenceTests {
             try logbook.setTargets(Targets(calories: 2200, protein: 160, carbs: 220, fat: 70), from: logbook.today)
             entry = try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), to: .lunch, on: logbook.today)
             weighIn = try logbook.logWeighIn(Measurement(value: 80, unit: .kilograms), at: clock.now)
+            try logbook.markDay(logbook.today, as: .incomplete)
             customFood = try logbook.createCustomFood(CustomFood(
                 name: "Protein bar",
                 basis: .serving(Measure(name: "bar", grams: 60)),
@@ -64,12 +65,14 @@ struct PersistenceTests {
         #expect(try rawIDs(in: "logEntry", at: url) == [.init(type: "text", value: entry.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "weighIn", at: url) == [.init(type: "text", value: weighIn.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
-        let targetsIDs = try rawIDs(in: "targets", at: url)
-        #expect(!targetsIDs.isEmpty)
-        for id in targetsIDs {
-            #expect(id.type == "text")
-            #expect(id.value == id.value.lowercased())
-            #expect(UUID(uuidString: id.value) != nil)
+        for table in ["targets", "dayMark"] {
+            let ids = try rawIDs(in: table, at: url)
+            #expect(!ids.isEmpty, "\(table)")
+            for id in ids {
+                #expect(id.type == "text", "\(table)")
+                #expect(id.value == id.value.lowercased(), "\(table)")
+                #expect(UUID(uuidString: id.value) != nil, "\(table)")
+            }
         }
     }
 

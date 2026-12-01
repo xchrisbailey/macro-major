@@ -135,7 +135,7 @@ public final class Logbook: Sendable {
     }
 
     static func summary(for day: Day, in db: Database) throws -> DaySummary {
-        try DaySummary(day: day, targets: targets(on: day, in: db), entries: entries(on: day, in: db))
+        try DaySummary(day: day, targets: targets(on: day, in: db), entries: entries(on: day, in: db), mark: mark(on: day, in: db))
     }
 
     /// The Day's Log entries in the order they were logged.
