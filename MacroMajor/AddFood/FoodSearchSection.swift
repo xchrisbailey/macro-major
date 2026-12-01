@@ -36,6 +36,7 @@ struct FoodSearchSection: View {
     NavigationStack {
         List {
             FoodSearchSection(title: "Generic foods", foods: [.previewHummus, .previewBanana], credit: "Generic foods from USDA FoodData Central.")
+            FoodSearchSection(title: "Branded foods", foods: [.previewGreekYogurt], credit: "Branded foods from USDA FoodData Central.")
         }
     }
     .bedrockFontSet(.katagami)
@@ -45,6 +46,11 @@ struct FoodSearchSection: View {
     NavigationStack {
         List {
             FoodSearchSection(title: "History", foods: [.previewBanana])
+            FoodSearchSection(
+                title: "Branded foods",
+                foods: [.previewGreekYogurt, .previewPeanutButter],
+                credit: "Branded foods from USDA FoodData Central."
+            )
         }
     }
     .bedrockFontSet(.katagami)

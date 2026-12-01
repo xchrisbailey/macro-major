@@ -43,6 +43,11 @@ struct FoodSearchSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
+                FoodSearchSection(
+                    title: "Branded foods",
+                    foods: results.brandedFoods,
+                    credit: "Branded foods from USDA FoodData Central."
+                )
                 if !results.isEmpty {
                     // The toolbar is hidden while the search field is active, so offer it here too.
                     Section {
@@ -62,6 +67,7 @@ struct FoodSearchSheet: View {
                         resultsQuery: resultsQuery,
                         isEmpty: results.isEmpty,
                         isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                        isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
                         onCreateCustomFood: createCustomFood,
                         onScanBarcode: scanBarcode
                     )
@@ -94,7 +100,7 @@ struct FoodSearchSheet: View {
             }
             .sheet(isPresented: $isScanning) {
                 BarcodeScanSheet(
-                    lookup: BarcodeLookup(logbook: logbook, openFoodFacts: .app),
+                    lookup: BarcodeLookup(logbook: logbook, brandedFoods: search.brandedFoods, openFoodFacts: .app),
                     logbook: logbook,
                     day: day,
                     meal: meal,
@@ -223,7 +229,7 @@ struct FoodSearchSheet: View {
                 path.append(first)
             }
             if DebugLaunchOptions.opensFirstFood, path.isEmpty,
-               let first = found.history.first ?? found.genericFoods.first {
+               let first = found.history.first ?? found.genericFoods.first ?? found.brandedFoods.first {
                 path.append(first)
             }
             #endif

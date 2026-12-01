@@ -28,6 +28,11 @@ struct FoodPickerSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
+                FoodSearchSection(
+                    title: "Branded foods",
+                    foods: results.brandedFoods,
+                    credit: "Branded foods from USDA FoodData Central."
+                )
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
@@ -35,8 +40,9 @@ struct FoodPickerSheet: View {
                 FoodSearchEmptyState(
                     query: query,
                     resultsQuery: resultsQuery,
-                    isEmpty: results.history.isEmpty && results.genericFoods.isEmpty,
+                    isEmpty: results.history.isEmpty && results.genericFoods.isEmpty && results.brandedFoods.isEmpty,
                     isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                    isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
                     onCreateCustomFood: createCustomFood
                 )
             }

@@ -8,6 +8,7 @@ struct FoodSearchEmptyState: View {
     let resultsQuery: String
     let isEmpty: Bool
     let isGenericFoodsAvailable: Bool
+    var isBrandedFoodsAvailable = false
     let onCreateCustomFood: () -> Void
     var onScanBarcode: (() -> Void)?
 
@@ -20,7 +21,9 @@ struct FoodSearchEmptyState: View {
             ContentUnavailableView {
                 Label("Search foods", systemImage: "magnifyingglass")
             } description: {
-                if isGenericFoodsAvailable {
+                if isGenericFoodsAvailable, isBrandedFoodsAvailable {
+                    Text("Saved meals, foods you've logged and your Custom foods come first, then generic and branded foods from USDA FoodData Central.")
+                } else if isGenericFoodsAvailable {
                     Text("Saved meals, foods you've logged and your Custom foods come first, then generic foods from USDA FoodData Central.")
                 } else {
                     Text("Generic foods couldn't be loaded, so only foods you've logged and your Custom foods can be found.")
@@ -46,7 +49,7 @@ struct FoodSearchEmptyState: View {
 }
 
 #Preview("Light") {
-    FoodSearchEmptyState(query: "", resultsQuery: "", isEmpty: true, isGenericFoodsAvailable: true, onCreateCustomFood: {}, onScanBarcode: {})
+    FoodSearchEmptyState(query: "", resultsQuery: "", isEmpty: true, isGenericFoodsAvailable: true, isBrandedFoodsAvailable: true, onCreateCustomFood: {}, onScanBarcode: {})
         .background(Colors.bg)
         .bedrockFontSet(.katagami)
 }
