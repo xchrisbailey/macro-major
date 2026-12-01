@@ -1,0 +1,104 @@
+import Bedrock
+import MacroMajorKit
+import SwiftUI
+
+/// The one-column Today view: what's left of today's Targets, then the four Meals.
+struct TodayView: View {
+    let logbook: Logbook
+
+    @State private var day: Day
+    @State private var summary: DaySummary?
+    @State private var quickAddMeal: Meal?
+    @State private var isEditingTargets = false
+    @State private var loadErrorMessage: String?
+
+    init(logbook: Logbook) {
+        self.logbook = logbook
+        _day = State(initialValue: logbook.today)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    RemainingSummary(summary: summary, onSetTargets: editTargets)
+                }
+                .listRowBackground(Colors.bgSurface)
+
+                ForEach(Meal.allCases) { meal in
+                    MealSection(
+                        meal: meal,
+                        entries: summary?.entries(in: meal) ?? [],
+                        totals: summary?.totals(in: meal) ?? .zero,
+                        onQuickAdd: { quickAddMeal = meal }
+                    )
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Colors.bg)
+            .navigationTitle("Today")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Targets", systemImage: "target", action: editTargets)
+                }
+            }
+            .sheet(item: $quickAddMeal) { meal in
+                QuickAddForm(logbook: logbook, day: day, meal: meal)
+            }
+            .sheet(isPresented: $isEditingTargets) {
+                TargetsForm(logbook: logbook, day: day, current: summary?.targets)
+            }
+            .alert("Can't load today", item: $loadErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
+            .task(id: day) { await observeSummary() }
+            .task { await followMidnight() }
+        }
+    }
+
+    private func editTargets() {
+        isEditingTargets = true
+    }
+
+    /// Keeps the summary current as Log entries and Targets change, from any window.
+    private func observeSummary() async {
+        do {
+            for try await summary in logbook.summaryUpdates(for: day) {
+                self.summary = summary
+            }
+        } catch is CancellationError {
+            // The Day changed or the view went away.
+        } catch {
+            loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    /// Moves to the new Day at midnight, or when the clock or time zone changes; the system
+    /// delivers this on return from the background if the change happened while suspended.
+    private func followMidnight() async {
+        let changes = NotificationCenter.default.notifications(named: UIApplication.significantTimeChangeNotification)
+        for await _ in changes {
+            day = logbook.today
+        }
+    }
+}
+
+#Preview("Light") {
+    TodayView(logbook: .preview())
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+}
+
+#Preview("Dark") {
+    TodayView(logbook: .preview())
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("No Targets") {
+    TodayView(logbook: .preview(withTargets: false, withEntries: false))
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+}
