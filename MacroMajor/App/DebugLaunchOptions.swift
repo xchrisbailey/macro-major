@@ -9,6 +9,7 @@ import MacroMajorKit
 ///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES \
 ///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugDaysAgo 1 -debugEditFirstEntry YES
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugAddFoodMeal dinner -debugOpenFirstSavedMeal YES
 enum DebugLaunchOptions {
     /// Opens the log this many Days before today. (A negative launch-argument value would
     /// be read as another argument's name, so past Days are counted up.)
@@ -39,6 +40,36 @@ enum DebugLaunchOptions {
     /// Opens the first search result once results arrive.
     static var opensFirstFood: Bool {
         UserDefaults.standard.bool(forKey: "debugOpenFirstFood")
+    }
+
+    /// Opens the Saved meals list on launch: `-openSavedMeals YES`.
+    static var opensSavedMeals: Bool {
+        UserDefaults.standard.bool(forKey: "openSavedMeals")
+    }
+
+    /// Opens the editor for the first Saved meal once the Saved meals list loads.
+    static var editsFirstSavedMeal: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditFirstSavedMeal")
+    }
+
+    /// Opens "Save as Saved meal" for this Meal of the shown Day.
+    static var saveMeal: Meal? {
+        UserDefaults.standard.string(forKey: "debugSaveMeal").flatMap(Meal.init(rawValue:))
+    }
+
+    /// Opens the first Saved meal in the Add food sheet, ready to log.
+    static var opensFirstSavedMeal: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenFirstSavedMeal")
+    }
+
+    /// Removes the last item on the Log Saved meal screen, to show an adjusted log.
+    static var dropsLastSavedMealItem: Bool {
+        UserDefaults.standard.bool(forKey: "debugDropLastSavedMealItem")
+    }
+
+    /// Opens the Portion of the first item on the Log Saved meal screen.
+    static var adjustsFirstSavedMealItem: Bool {
+        UserDefaults.standard.bool(forKey: "debugAdjustFirstSavedMealItem")
     }
 
     /// Opens Settings on launch: `-openSettings YES`.

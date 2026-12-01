@@ -15,6 +15,8 @@ struct TodayView: View {
     @State private var addFoodMeal: Meal?
     @State private var editingEntry: LogEntry?
     @State private var copySource: CopySource?
+    @State private var savedMealDraft: SavedMealDraft?
+    @State private var isShowingSavedMeals = false
     @State private var isEditingTargets = false
     @State private var isShowingWeight: Bool
     @State private var loggedAgainCount = 0
@@ -41,7 +43,8 @@ struct TodayView: View {
             let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
             _firstLaunchSetup = State(initialValue: draft)
         } else if opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
-            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil {
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
+            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil {
             // Another screen was asked for; setup would cover it.
             _firstLaunchSetup = State(initialValue: nil)
         } else {
@@ -84,7 +87,8 @@ struct TodayView: View {
                         onEdit: { editingEntry = $0 },
                         onLogAgain: logAgain,
                         onDelete: delete,
-                        onCopy: { copySource = .meal(meal, day) }
+                        onCopy: { copySource = .meal(meal, day) },
+                        onSave: { saveAsSavedMeal(meal) }
                     )
                 }
             }
@@ -105,10 +109,16 @@ struct TodayView: View {
                     Button("Copy Day to another Day", systemImage: "doc.on.doc", action: copyDay)
                         .disabled(summary?.isEmpty ?? true)
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Saved meals", systemImage: "fork.knife", action: showSavedMeals)
+                }
                 DayNavigationToolbar(day: $day, today: today, calendar: logbook.calendar)
             }
             .navigationDestination(isPresented: $isShowingWeight) {
                 WeightView(logbook: logbook)
+            }
+            .navigationDestination(isPresented: $isShowingSavedMeals) {
+                SavedMealsView(logbook: logbook, search: search)
             }
             .sheet(item: $addFoodMeal) { meal in
                 FoodSearchSheet(search: search, logbook: logbook, day: day, meal: meal)
@@ -121,6 +131,9 @@ struct TodayView: View {
             }
             .sheet(item: $copySource) { source in
                 CopyToDayForm(logbook: logbook, source: source, entryCount: entryCount(of: source), onCopied: show)
+            }
+            .sheet(item: $savedMealDraft) { draft in
+                SavedMealEditor(logbook: logbook, search: search, draft: draft)
             }
             .sheet(isPresented: $isEditingTargets) {
                 TargetsForm(logbook: logbook, day: day, current: summary?.targets)
@@ -158,6 +171,15 @@ struct TodayView: View {
 
     private func copyDay() {
         copySource = .day(day)
+    }
+
+    private func showSavedMeals() {
+        isShowingSavedMeals = true
+    }
+
+    /// Opens a new Saved meal holding the Meal's Log entries, to name and adjust before saving.
+    private func saveAsSavedMeal(_ meal: Meal) {
+        savedMealDraft = .from(summary?.entries(in: meal) ?? [])
     }
 
     private func show(_ day: Day) {
@@ -198,6 +220,10 @@ struct TodayView: View {
         addFoodMeal = DebugLaunchOptions.addFoodMeal
         if let meal = DebugLaunchOptions.copyMeal {
             copySource = .meal(meal, day)
+        }
+        isShowingSavedMeals = DebugLaunchOptions.opensSavedMeals
+        if let meal = DebugLaunchOptions.saveMeal, savedMealDraft == nil {
+            savedMealDraft = .from((try? logbook.summary(for: day))?.entries(in: meal) ?? [])
         }
         if DebugLaunchOptions.editsFirstEntry, editingEntry == nil {
             Task {
