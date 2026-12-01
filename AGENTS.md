@@ -341,7 +341,7 @@ Apps on iOS 26 / macOS 26 or later use Liquid Glass for every floating control l
 Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notion "Spec: Macro Major (v1)". Read `GLOSSARY.md` and `docs/adr/` before planning, and use their terms.
 
 - Font: katagami. Bundle the release's font files, list them under `UIAppFonts`, and apply `.bedrockFontSet(.katagami)` at the app root.
-- Pricing: free while Chris tests. No StoreKit or paywall code until a price model is decided.
+- Pricing: free while Chris tests. No purchase, paywall or entitlement code until a price model is decided. StoreKit is allowed only for the asset-pack download extension (ADR 0001).
 - Platform: iPhone only. Minimum iOS 26, built with the iOS 27 SDK.
 - Layout follows the window's width, never fold state or device model: narrow window gets the one-column Today view, wide window gets the dashboard. Check every UI change on the iPhone Duo simulator (folded, unfolded, and a Split View half) and a regular iPhone simulator; Chris also tests on his own Duo. Use the `app-resizability` skill for layout work.
 - Structure: an Xcode app target (file-system-synchronized groups) that stays thin, plus a local Swift package `MacroMajorKit` holding the domain, storage and food-data code so it builds and tests with `swift test`.
