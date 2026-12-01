@@ -343,7 +343,7 @@ Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notio
 - Font: katagami. Bundle the release's font files, list them under `UIAppFonts`, and apply `.bedrockFontSet(.katagami)` at the app root.
 - Pricing: free while Chris tests. No StoreKit or paywall code until a price model is decided.
 - Platform: iPhone only. Minimum iOS 26, built with the iOS 27 SDK.
-- Layout follows the window's width, never fold state or device model: narrow window gets the one-column Today view, wide window gets the dashboard. Test the folded (squarer, shorter) screen and Split View halves. Use the `app-resizability` skill for layout work.
+- Layout follows the window's width, never fold state or device model: narrow window gets the one-column Today view, wide window gets the dashboard. Check every UI change on the iPhone Duo simulator (folded, unfolded, and a Split View half) and a regular iPhone simulator; Chris also tests on his own Duo. Use the `app-resizability` skill for layout work.
 - Structure: an Xcode app target (file-system-synchronized groups) that stays thin, plus a local Swift package `MacroMajorKit` holding the domain, storage and food-data code so it builds and tests with `swift test`.
 - Storage: SQLite via GRDB (ADR 0002). User database keyed by UUIDs so iCloud sync stays possible later.
 - Food data: bundled generic foods database (read-only, FTS5), branded foods index as an Apple-hosted asset pack (ADR 0001), Open Food Facts live for barcodes and "Search more". The food databases are built by a Swift executable in `MacroMajorKit`, not by hand.
