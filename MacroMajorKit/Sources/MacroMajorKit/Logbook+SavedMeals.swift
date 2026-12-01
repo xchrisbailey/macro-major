@@ -13,20 +13,6 @@ extension Logbook {
         return savedMeal
     }
 
-    /// Saves the Log entries in `meal` on `day`, in logged order, as a new Saved meal called
-    /// `name`. Each item keeps its entry's Food, Portion and nutrition; Quick adds come along
-    /// as Quick adds.
-    @discardableResult
-    public func saveMeal(_ meal: Meal, on day: Day, named name: String) throws -> SavedMeal {
-        let createdAt = now()
-        return try database.writer.write { db in
-            let entries = try Self.entries(on: day, in: db).filter { $0.meal == meal }
-            let savedMeal = try Self.validated(SavedMeal(name: name, items: entries.map(SavedMeal.Item.init)))
-            try SavedMealRow.save(savedMeal, createdAt: createdAt, in: db)
-            return savedMeal
-        }
-    }
-
     /// Replaces a Saved meal's name and items with `savedMeal`'s. Log entries already logged
     /// from it don't change.
     @discardableResult

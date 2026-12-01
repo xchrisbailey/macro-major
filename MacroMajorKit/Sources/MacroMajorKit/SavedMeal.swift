@@ -32,6 +32,11 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
             self.init(id: UUID(), food: food.reference, name: food.name, portion: portion, nutrition: food.nutrition(for: portion))
         }
 
+        /// A Quick add item: calories and Macros with no Food.
+        public init(quickAdd macros: Macros, name: String? = nil) {
+            self.init(id: UUID(), food: nil, name: name, portion: nil, nutrition: Nutrition(macros: macros))
+        }
+
         /// The item a Log entry would be saved as: its Food, Portion and kept nutrition.
         public init(_ entry: LogEntry) {
             self.init(id: UUID(), food: entry.food, name: entry.name, portion: entry.portion, nutrition: entry.nutrition)

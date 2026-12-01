@@ -19,7 +19,7 @@ struct FoodSearchEmptyState: View {
                 Label("Search foods", systemImage: "magnifyingglass")
             } description: {
                 if isGenericFoodsAvailable {
-                    Text("Foods you've logged come first, then generic foods from USDA FoodData Central.")
+                    Text("Saved meals and foods you've logged come first, then generic foods from USDA FoodData Central.")
                 } else {
                     Text("Generic foods couldn't be loaded, so only foods you've logged can be found.")
                 }

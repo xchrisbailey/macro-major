@@ -42,7 +42,9 @@ struct SavedMealTests {
         let quickAdd = try logbook.quickAdd(Macros(calories: 180, protein: 4, carbs: 22, fat: 9), name: "Pita", to: .lunch, on: today)
         try logbook.log(banana, portion: .grams(100), to: .snacks, on: today)
 
-        let saved = try logbook.saveMeal(.lunch, on: today, named: "Hummus plate")
+        let lunch = try logbook.summary(for: today).entries(in: .lunch)
+
+        let saved = try logbook.createSavedMeal(named: "Hummus plate", items: lunch.map(SavedMeal.Item.init))
 
         #expect(saved.items.map(\.food) == [hummus.reference, nil])
         #expect(saved.items.map(\.name) == [hummus.name, "Pita"])
@@ -51,9 +53,9 @@ struct SavedMealTests {
         #expect(try logbook.savedMeals() == [saved])
     }
 
-    @Test func savingAnEmptyMealIsRejected() throws {
+    @Test func savingWithoutANameOrEdibleItemsIsRejected() throws {
         #expect(throws: LogbookError.invalidSavedMeal) {
-            try logbook.saveMeal(.dinner, on: today, named: "Nothing")
+            try logbook.createSavedMeal(named: "Nothing", items: [])
         }
         #expect(throws: LogbookError.invalidSavedMeal) {
             try logbook.createSavedMeal(named: " ", items: [SavedMeal.Item(food: banana, portion: .grams(100))])
