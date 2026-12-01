@@ -6,6 +6,18 @@ public enum LogbookError: Error, Hashable, Sendable {
     case invalidQuickAdd
     /// Targets need calories above zero and no negative Macros.
     case invalidTargets
+    /// The setup calculator needs an age from 13 to 120, a height and weight above zero,
+    /// and a weekly rate above zero when losing or gaining.
+    case invalidSetupAnswers
+    /// Losing or gaining needs a weekly rate above zero.
+    case invalidGoal
+    /// A Macro split needs no negative values and a fat share under 100%.
+    case invalidMacroSplit
+    /// Targets can't follow the Goal without an Expenditure, which comes from the setup
+    /// calculator.
+    case expenditureUnknown
+    /// Protein and the fat floor need a Trend weight or a weight from setup.
+    case bodyWeightUnknown
     /// A Portion needs a weight above zero.
     case invalidPortion
 }
@@ -17,7 +29,7 @@ public enum LogbookError: Error, Hashable, Sendable {
 public final class Logbook: Sendable {
     let database: UserDatabase
     public let calendar: Calendar
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
 
     public init(
         database: UserDatabase,
@@ -77,13 +89,7 @@ public final class Logbook: Sendable {
     /// Sets the Targets that apply from `day` until the next change. Setting Targets again
     /// on the same Day replaces them; earlier Days keep theirs.
     public func setTargets(_ targets: Targets, from day: Day) throws {
-        guard targets.macros.isValidAmount, targets.macros.calories > 0 else {
-            throw LogbookError.invalidTargets
-        }
-        try database.writer.write { db in
-            try TargetsRow.filter(Column("effectiveFrom") == day.description).deleteAll(db)
-            try TargetsRow(id: UUID(), effectiveFrom: day, targets: targets).insert(db)
-        }
+        try database.writer.write { db in try Self.setTargets(targets, from: day, in: db) }
     }
 
     /// The Targets in effect on `day`, or `nil` before the user first set any.
@@ -102,6 +108,14 @@ public final class Logbook: Sendable {
             .tracking { db in try Self.summary(for: day, in: db) }
             .removeDuplicates()
             .values(in: database.writer)
+    }
+
+    static func setTargets(_ targets: Targets, from day: Day, in db: Database) throws {
+        guard targets.macros.isValidAmount, targets.macros.calories > 0 else {
+            throw LogbookError.invalidTargets
+        }
+        try TargetsRow.filter(Column("effectiveFrom") == day.description).deleteAll(db)
+        try TargetsRow(id: UUID(), effectiveFrom: day, targets: targets).insert(db)
     }
 
     static func targets(on day: Day, in db: Database) throws -> Targets? {
