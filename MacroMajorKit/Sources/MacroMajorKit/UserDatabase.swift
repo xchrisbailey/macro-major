@@ -71,6 +71,7 @@ public struct UserDatabase: Sendable {
             }
         }
         WeighInRow.registerMigration(in: &migrator)
+        SettingRow.registerMigration(in: &migrator)
         return migrator
     }
 }
