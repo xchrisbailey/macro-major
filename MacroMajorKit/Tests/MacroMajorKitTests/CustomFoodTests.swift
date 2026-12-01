@@ -172,6 +172,24 @@ struct CustomFoodTests {
         #expect(try await FoodSearch(logbook: logbook, genericFoods: nil).results(for: "protein").isEmpty)
     }
 
+    @Test func loggingACustomFoodAgainUsesItsCurrentValuesUntilItIsDeleted() async throws {
+        let bar = try logbook.createCustomFood(proteinBar)
+        let serving = Portion.measure(Measure(name: "bar", grams: 60), count: 1)
+        let past = try logbook.log(bar.food, portion: serving, to: .snacks, on: logbook.today)
+        var edited = bar
+        edited.nutrition.macros.calories = 200
+        try logbook.updateCustomFood(edited)
+        let search = FoodSearch(logbook: logbook, genericFoods: nil)
+
+        let again = try await logbook.logAgain(past, as: search.currentFood(for: past), to: .lunch, on: logbook.today)
+        #expect(again.nutrition.macros.calories.isClose(to: 200))
+
+        try logbook.deleteCustomFood(id: bar.id)
+        #expect(try await search.currentFood(for: past) == nil)
+        let afterDelete = try await logbook.logAgain(past, as: search.currentFood(for: past), to: .dinner, on: logbook.today)
+        #expect(afterDelete.nutrition == past.nutrition)
+    }
+
     @Test func aCustomFoodWithNoCaloriesIsAllowed() throws {
         let water = try logbook.createCustomFood(CustomFood(name: "Sparkling water", basis: .per100Grams, nutrition: Nutrition(macros: .zero)))
 
