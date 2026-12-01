@@ -351,6 +351,15 @@ Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notio
 - Dependencies beyond GRDB and Bedrock: ask first.
 - Open Food Facts requests must send the User-Agent `MacroMajor/<version> (<support email>)` and back off on 429/503. Never send user data to it beyond the barcode or search text.
 
+### Commands
+
+The A8 gate for this project, run from the repo root:
+
+- Kit tests: `swift test --package-path MacroMajorKit`
+- App build: `xcodebuild -project MacroMajor.xcodeproj -scheme MacroMajor -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/DerivedData -scmProvider system build`
+
+`-scmProvider system` lets Xcode fetch the private Bedrock repo through the git credential helper. Keep MacroMajorKit out of the project navigator as a folder reference: with one, Xcode writes the app's `Package.resolved` into `MacroMajorKit/` and it fights `swift test` over that file.
+
 ## Agent skills
 
 ### Issue tracker
