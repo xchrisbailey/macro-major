@@ -1,0 +1,117 @@
+import GRDB
+
+/// Search results in the order the app shows them: the user's history, then Generic foods.
+public struct FoodSearchResults: Hashable, Sendable {
+    public var history: [Food]
+    public var genericFoods: [Food]
+
+    public static let empty = FoodSearchResults(history: [], genericFoods: [])
+
+    public var isEmpty: Bool { history.isEmpty && genericFoods.isEmpty }
+}
+
+/// The one search box: the user's history first, then Generic foods. Works offline.
+///
+/// Within each group: exact name matches, then names starting with the query, then names
+/// containing every query word as a word prefix, shorter names first. History also ranks
+/// Foods logged more often higher within each of those tiers.
+public struct FoodSearch: Sendable {
+    let logbook: Logbook
+    let genericFoods: GenericFoodsDatabase?
+
+    /// `genericFoods` is `nil` when the bundled database couldn't be opened; history still works.
+    public init(logbook: Logbook, genericFoods: GenericFoodsDatabase?) {
+        self.logbook = logbook
+        self.genericFoods = genericFoods
+    }
+
+    public func results(for query: String, limit: Int = 25) async throws -> FoodSearchResults {
+        let query = SearchText(query)
+        guard !query.isEmpty else { return .empty }
+        let history = try await history(matching: query, limit: limit)
+        let inHistory = Set(history.map(\.reference))
+        // Ask for extra so Foods already shown in history don't leave the group short.
+        let generic = try await genericFoods?.search(query, limit: limit + inHistory.count) ?? []
+        return FoodSearchResults(
+            history: history,
+            genericFoods: Array(generic.filter { !inHistory.contains($0.reference) }.prefix(limit))
+        )
+    }
+
+    private func history(matching query: SearchText, limit: Int) async throws -> [Food] {
+        let logged = try await logbook.database.writer.read { db in
+            try HistoryRow.fetchAll(db, sql: HistoryRow.sql)
+        }
+        let ranked = logged
+            .compactMap { row -> (tier: MatchTier, row: HistoryRow)? in
+                // Skip sources this version doesn't know (written by a newer app version).
+                guard row.reference != nil, let tier = MatchTier(query: query, name: SearchText(row.name)) else { return nil }
+                return (tier, row)
+            }
+            .sorted { ($0.tier, -$0.row.uses, $0.row.name.count, $0.row.name) < ($1.tier, -$1.row.uses, $1.row.name.count, $1.row.name) }
+            .prefix(limit)
+            .map(\.row)
+
+        // Prefer the Food as it is now, so logging again picks up revised data; fall back to
+        // what the last Log entry kept when the Food is no longer available.
+        let genericIDs = ranked.compactMap(\.genericID)
+        let current = try await genericFoods?.foods(withIDs: genericIDs) ?? [:]
+        return ranked.compactMap { row in
+            row.genericID.flatMap { current[$0] } ?? row.lastLoggedFood
+        }
+    }
+}
+
+/// Each Food the user has logged, with how often and the values from its latest Log entry.
+private struct HistoryRow: Decodable, FetchableRecord {
+    // SQLite takes bare columns from the row holding MAX(loggedAt): the latest Log entry.
+    static let sql = """
+        SELECT foodSource, foodIdentifier, name, portionKind, portionAmount,
+               calories, protein, carbs, fat, fiber, sugar, sodium, saturatedFat,
+               COUNT(*) AS uses, MAX(loggedAt) AS lastLoggedAt
+        FROM \(LogEntryRow.databaseTableName)
+        WHERE foodSource IS NOT NULL AND foodIdentifier IS NOT NULL AND name IS NOT NULL
+        GROUP BY foodSource, foodIdentifier
+        """
+
+    var foodSource: String
+    var foodIdentifier: String
+    var name: String
+    var portionKind: String?
+    var portionAmount: Double?
+    var calories: Double
+    var protein: Double
+    var carbs: Double
+    var fat: Double
+    var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
+    var saturatedFat: Double?
+    var uses: Int
+
+    /// `nil` for a source this version of the app doesn't know.
+    var reference: FoodReference? {
+        FoodSource(rawValue: foodSource).map { FoodReference(source: $0, identifier: foodIdentifier) }
+    }
+
+    var genericID: Int64? {
+        reference?.source == .generic ? Int64(foodIdentifier) : nil
+    }
+
+    /// The Food rebuilt from the latest Log entry's kept nutrition and Portion.
+    var lastLoggedFood: Food? {
+        guard let reference,
+              let portionKind, let portionAmount,
+              let portion = PortionColumns.portion(kind: portionKind, amount: portionAmount),
+              portion.isValidAmount
+        else { return nil }
+        let nutrition = Nutrition(
+            macros: Macros(calories: calories, protein: protein, carbs: carbs, fat: fat),
+            fiber: fiber,
+            sugar: sugar,
+            sodium: sodium,
+            saturatedFat: saturatedFat
+        )
+        return Food(reference: reference, name: name, nutritionPer100Grams: nutrition.scaled(by: 100 / portion.grams))
+    }
+}

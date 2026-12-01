@@ -70,6 +70,12 @@ public struct UserDatabase: Sendable {
                 t.column("fat", .double).notNull()
             }
         }
+        migrator.registerMigration("logEntryPortion") { db in
+            try db.alter(table: LogEntryRow.databaseTableName) { t in
+                t.add(column: "portionKind", .text)
+                t.add(column: "portionAmount", .double)
+            }
+        }
         return migrator
     }
 }
@@ -90,6 +96,8 @@ struct LogEntryRow: Codable, FetchableRecord, PersistableRecord {
     var meal: String
     var foodSource: String?
     var foodIdentifier: String?
+    var portionKind: String?
+    var portionAmount: Double?
     var name: String?
     var calories: Double
     var protein: Double
@@ -107,6 +115,9 @@ struct LogEntryRow: Codable, FetchableRecord, PersistableRecord {
         meal = entry.meal.rawValue
         foodSource = entry.food?.source.rawValue
         foodIdentifier = entry.food?.identifier
+        let portion = entry.portion.map(PortionColumns.columns(for:))
+        portionKind = portion?.kind
+        portionAmount = portion?.amount
         name = entry.name
         calories = entry.nutrition.macros.calories
         protein = entry.nutrition.macros.protein
@@ -130,11 +141,19 @@ struct LogEntryRow: Codable, FetchableRecord, PersistableRecord {
             }
             food = FoodReference(source: source, identifier: foodIdentifier)
         }
+        var portion: Portion?
+        if let portionKind, let portionAmount {
+            guard let stored = PortionColumns.portion(kind: portionKind, amount: portionAmount) else {
+                throw CorruptRowError(table: Self.databaseTableName, id: id)
+            }
+            portion = stored
+        }
         return LogEntry(
             id: id,
             day: day,
             meal: meal,
             food: food,
+            portion: portion,
             name: name,
             nutrition: Nutrition(
                 macros: Macros(calories: calories, protein: protein, carbs: carbs, fat: fat),
@@ -145,6 +164,23 @@ struct LogEntryRow: Codable, FetchableRecord, PersistableRecord {
             ),
             loggedAt: loggedAt
         )
+    }
+}
+
+/// How a Portion is stored: a kind and an amount in that kind's unit.
+enum PortionColumns {
+    // Kinds are stored in the user database; never rename them.
+    static func columns(for portion: Portion) -> (kind: String, amount: Double) {
+        switch portion {
+        case .grams(let grams): ("grams", grams)
+        }
+    }
+
+    static func portion(kind: String, amount: Double) -> Portion? {
+        switch kind {
+        case "grams": .grams(amount)
+        default: nil
+        }
     }
 }
 

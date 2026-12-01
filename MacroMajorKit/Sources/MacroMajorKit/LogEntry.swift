@@ -29,6 +29,8 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
     public var day: Day
     public var meal: Meal
     public var food: FoodReference?
+    /// How much was eaten; `nil` for a Quick add.
+    public var portion: Portion?
     /// What the user called it; for a Quick add this is optional.
     public var name: String?
     public var nutrition: Nutrition
