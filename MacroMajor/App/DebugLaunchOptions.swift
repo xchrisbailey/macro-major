@@ -8,9 +8,26 @@ import MacroMajorKit
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
 ///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES \
 ///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugDaysAgo 1 -debugEditFirstEntry YES
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
 ///       -debugCannedTextLog YES -debugTextLog "2 eggs and toast" -debugTextLogEntry 2
 enum DebugLaunchOptions {
+    /// Opens the log this many Days before today. (A negative launch-argument value would
+    /// be read as another argument's name, so past Days are counted up.)
+    static var daysAgo: Int {
+        UserDefaults.standard.integer(forKey: "debugDaysAgo")
+    }
+
+    /// Opens the Edit sheet for the shown Day's first Log entry.
+    static var editsFirstEntry: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditFirstEntry")
+    }
+
+    /// Opens the Copy sheet for this Meal of the shown Day.
+    static var copyMeal: Meal? {
+        UserDefaults.standard.string(forKey: "debugCopyMeal").flatMap(Meal.init(rawValue:))
+    }
+
     /// Opens the Add food sheet for this Meal on launch.
     static var addFoodMeal: Meal? {
         UserDefaults.standard.string(forKey: "debugAddFoodMeal").flatMap(Meal.init(rawValue:))
@@ -24,6 +41,16 @@ enum DebugLaunchOptions {
     /// Opens the first search result once results arrive.
     static var opensFirstFood: Bool {
         UserDefaults.standard.bool(forKey: "debugOpenFirstFood")
+    }
+
+    /// Opens Settings on launch: `-openSettings YES`.
+    static var opensSettings: Bool {
+        UserDefaults.standard.bool(forKey: "openSettings")
+    }
+
+    /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.
+    static var runsSetup: Bool {
+        UserDefaults.standard.bool(forKey: "runSetup")
     }
 
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.

@@ -16,6 +16,14 @@ public enum UnitSystem: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Centimetres or inches; imperial heights read as feet and inches.
+    public var heightUnit: UnitLength {
+        switch self {
+        case .metric: .centimeters
+        case .imperial: .inches
+        }
+    }
+
     /// A starting guess before the user chooses: imperial where the locale measures in
     /// pounds and feet (the US and UK), metric elsewhere.
     public init(locale: Locale) {

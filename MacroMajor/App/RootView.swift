@@ -6,11 +6,17 @@ import SwiftUI
 struct RootView: View {
     let logbook: Result<Logbook, any Error>
     let genericFoods: GenericFoodsDatabase?
+    @Environment(\.locale) private var locale
 
     var body: some View {
         switch logbook {
         case .success(let logbook):
-            TodayView(logbook: logbook, genericFoods: genericFoods)
+            // The units a new user's setup starts in: their earlier choice, or the locale's.
+            TodayView(
+                logbook: logbook,
+                genericFoods: genericFoods,
+                setupUnits: (try? logbook.unitSystem()) ?? UnitSystem(locale: locale)
+            )
         case .failure(let error):
             ContentUnavailableView {
                 Label("Can't open your log", systemImage: "exclamationmark.triangle")

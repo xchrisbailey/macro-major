@@ -2,30 +2,69 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// The one-column Today view: what's left of today's Targets, then the four Meals.
+/// The one-column log view: what's left of the chosen Day's Targets, then its four Meals.
+/// Opens on today; the bottom bar moves between Days.
 struct TodayView: View {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
 
+    @State private var today: Day
     @State private var day: Day
     @State private var summary: DaySummary?
     @State private var quickAddMeal: Meal?
     @State private var addFoodMeal: Meal?
+    @State private var editingEntry: LogEntry?
+    @State private var copySource: CopySource?
     @State private var isEditingTargets = false
     @State private var isShowingTextLog = false
     @State private var isShowingWeight: Bool
+    @State private var loggedAgainCount = 0
+    @State private var isShowingSettings: Bool
+    @State private var firstLaunchSetup: SetupDraft?
+    /// Set when setup is skipped, so the Targets form opens once the calculator has gone.
+    @State private var wantsManualTargets = false
     @State private var loadErrorMessage: String?
+    @State private var changeErrorMessage: String?
 
-    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, setupUnits: UnitSystem) {
         self.logbook = logbook
         self.genericFoods = genericFoods
-        _day = State(initialValue: logbook.today)
+        let today = logbook.today
+        _today = State(initialValue: today)
+        // Read once when the window opens: a new user goes straight into setup.
+        let isSetupPending = (try? logbook.isSetupPending()) ?? false
         #if DEBUG
+        _day = State(initialValue: today.adding(days: -DebugLaunchOptions.daysAgo, calendar: logbook.calendar))
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
-        _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
+        // Settings and setup have their own options in DebugLaunchOptions.
+        let opensWeight = UserDefaults.standard.bool(forKey: "openWeight")
+        if DebugLaunchOptions.runsSetup {
+            let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
+            _firstLaunchSetup = State(initialValue: draft)
+        } else if opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
+            || DebugLaunchOptions.textLogSentence != nil {
+            // Another screen was asked for; setup would cover it.
+            _firstLaunchSetup = State(initialValue: nil)
+        } else {
+            _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
+        }
+        _isShowingWeight = State(initialValue: opensWeight)
+        _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings)
         #else
+        _day = State(initialValue: today)
+        _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         _isShowingWeight = State(initialValue: false)
+        _isShowingSettings = State(initialValue: false)
         #endif
+    }
+
+    private var search: FoodSearch {
+        FoodSearch(logbook: logbook, genericFoods: genericFoods)
+    }
+
+    private var logAgainTitle: LocalizedStringResource {
+        day == today ? "Log again" : "Log again today"
     }
 
     var body: some View {
@@ -41,14 +80,19 @@ struct TodayView: View {
                         meal: meal,
                         entries: summary?.entries(in: meal) ?? [],
                         totals: summary?.totals(in: meal) ?? .zero,
+                        logAgainTitle: logAgainTitle,
                         onAddFood: { addFoodMeal = meal },
-                        onQuickAdd: { quickAddMeal = meal }
+                        onQuickAdd: { quickAddMeal = meal },
+                        onEdit: { editingEntry = $0 },
+                        onLogAgain: logAgain,
+                        onDelete: delete,
+                        onCopy: { copySource = .meal(meal, day) }
                     )
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
-            .navigationTitle("Today")
+            .navigationTitle(day.title(relativeTo: today, calendar: logbook.calendar))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Targets", systemImage: "target", action: editTargets)
@@ -56,8 +100,18 @@ struct TodayView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Weight", systemImage: "scalemass", action: showWeight)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape", action: showSettings)
+                }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Copy Day to another Day", systemImage: "doc.on.doc", action: copyDay)
+                        .disabled(summary?.isEmpty ?? true)
+                }
+                DayNavigationToolbar(day: $day, today: today, calendar: logbook.calendar)
                 // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
                 if TextLogAvailability.isAvailable {
+                    // Day navigation adds its own flexible spacer before Today when it shows it.
+                    ToolbarSpacer(day == today ? .flexible : .fixed, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         Button("Text Log", systemImage: "text.bubble", action: showTextLog)
                     }
@@ -67,19 +121,20 @@ struct TodayView: View {
                 WeightView(logbook: logbook)
             }
             .sheet(item: $addFoodMeal) { meal in
-                FoodSearchSheet(
-                    search: FoodSearch(logbook: logbook, genericFoods: genericFoods),
-                    logbook: logbook,
-                    day: day,
-                    meal: meal
-                )
+                FoodSearchSheet(search: search, logbook: logbook, day: day, meal: meal)
             }
             .sheet(item: $quickAddMeal) { meal in
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
             }
+            .sheet(item: $editingEntry) { entry in
+                EditLogEntryForm(entry: entry, logbook: logbook, search: search)
+            }
+            .sheet(item: $copySource) { source in
+                CopyToDayForm(logbook: logbook, source: source, entryCount: entryCount(of: source), onCopied: show)
+            }
             .sheet(isPresented: $isShowingTextLog) {
                 TextLogSheet(
-                    textLog: .onDevice(search: FoodSearch(logbook: logbook, genericFoods: genericFoods)),
+                    textLog: .onDevice(search: search),
                     logbook: logbook,
                     day: day,
                     meal: .suggested(at: .now, calendar: logbook.calendar)
@@ -88,16 +143,24 @@ struct TodayView: View {
             .sheet(isPresented: $isEditingTargets) {
                 TargetsForm(logbook: logbook, day: day, current: summary?.targets)
             }
-            .alert("Can't load today", item: $loadErrorMessage) { _ in
+            .sheet(isPresented: $isShowingSettings) {
+                SettingsView(logbook: logbook)
+            }
+            .fullScreenCover(item: $firstLaunchSetup, onDismiss: setupDismissed) { draft in
+                SetupView(logbook: logbook, draft: draft, onSkip: skipSetup)
+            }
+            .alert("Can't load this Day", item: $loadErrorMessage) { _ in
             } message: { message in
                 Text(message)
             }
+            .alert("Can't change the log", item: $changeErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
+            .sensoryFeedback(.success, trigger: loggedAgainCount)
             .task(id: day) { await observeSummary() }
             #if DEBUG
-            .onAppear {
-                addFoodMeal = DebugLaunchOptions.addFoodMeal
-                TextLogAvailability.logAvailability()
-            }
+            .onAppear(perform: applyDebugLaunchOptions)
             .task { await openDebugTextLog() }
             #endif
             .task { await followMidnight() }
@@ -125,6 +188,78 @@ struct TodayView: View {
         isShowingWeight = true
     }
 
+    private func copyDay() {
+        copySource = .day(day)
+    }
+
+    private func show(_ day: Day) {
+        self.day = day
+    }
+
+    private func entryCount(of source: CopySource) -> Int {
+        switch source {
+        case .meal(let meal, _): summary?.entries(in: meal).count ?? 0
+        case .day: summary?.entryCount ?? 0
+        }
+    }
+
+    /// Logs the entry again into the same Meal today, using the Food as it is now when it
+    /// can still be found (ADR 0003 keeps the old entry as it was).
+    private func logAgain(_ entry: LogEntry) {
+        Task {
+            do {
+                let food = try await search.currentFood(for: entry)
+                try logbook.logAgain(entry, as: food, to: entry.meal, on: logbook.today)
+                loggedAgainCount += 1
+            } catch {
+                changeErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func delete(_ entry: LogEntry) {
+        do {
+            try logbook.deleteLogEntry(id: entry.id)
+        } catch {
+            changeErrorMessage = error.localizedDescription
+        }
+    }
+
+    #if DEBUG
+    private func applyDebugLaunchOptions() {
+        addFoodMeal = DebugLaunchOptions.addFoodMeal
+        TextLogAvailability.logAvailability()
+        if let meal = DebugLaunchOptions.copyMeal {
+            copySource = .meal(meal, day)
+        }
+        if DebugLaunchOptions.editsFirstEntry, editingEntry == nil {
+            Task {
+                let summary = try? logbook.summary(for: day)
+                editingEntry = Meal.allCases.lazy.compactMap { summary?.entries(in: $0).first }.first
+            }
+        }
+    }
+    #endif
+    private func showSettings() {
+        isShowingSettings = true
+    }
+
+    private func skipSetup() {
+        do {
+            try logbook.skipSetup()
+            wantsManualTargets = true
+            firstLaunchSetup = nil
+        } catch {
+            loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func setupDismissed() {
+        guard wantsManualTargets else { return }
+        wantsManualTargets = false
+        isEditingTargets = true
+    }
+
     /// Keeps the summary current as Log entries and Targets change, from any window.
     private func observeSummary() async {
         do {
@@ -138,31 +273,36 @@ struct TodayView: View {
         }
     }
 
-    /// Moves to the new Day at midnight, or when the clock or time zone changes; the system
-    /// delivers this on return from the background if the change happened while suspended.
+    /// Moves to the new Day at midnight, or when the clock or time zone changes, if the user
+    /// was looking at today; the system delivers this on return from the background if the
+    /// change happened while suspended.
     private func followMidnight() async {
         let changes = NotificationCenter.default.notifications(named: UIApplication.significantTimeChangeNotification)
         for await _ in changes {
-            day = logbook.today
+            let wasShowingToday = day == today
+            today = logbook.today
+            if wasShowingToday {
+                day = today
+            }
         }
     }
 }
 
 #Preview("Light") {
-    TodayView(logbook: .preview(), genericFoods: .bundled())
+    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    TodayView(logbook: .preview(), genericFoods: .bundled())
+    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)
 }
 
 #Preview("No Targets") {
-    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled())
+    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
