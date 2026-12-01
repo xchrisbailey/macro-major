@@ -114,6 +114,21 @@ enum DebugLaunchOptions {
         }
     }
 
+    /// Turns Health sync on at launch, as the Settings toggle does: `-debugTurnOnHealthSync YES`.
+    static var turnsOnHealthSync: Bool {
+        UserDefaults.standard.bool(forKey: "debugTurnOnHealthSync")
+    }
+
+    /// Writes a plain body-mass reading of this many kilograms to Health at launch, the way
+    /// a smart scale's app would (no sync identifier). Install a second copy under another
+    /// bundle id (`PRODUCT_BUNDLE_IDENTIFIER=…Scale`) so Health sees it as another app:
+    /// `-debugScaleReadingKilograms 81.3`.
+    static var scaleReadingKilograms: Double? {
+        UserDefaults.standard.object(forKey: "debugScaleReadingKilograms").flatMap { _ in
+            UserDefaults.standard.double(forKey: "debugScaleReadingKilograms")
+        }
+    }
+
     /// Types this amount on the Portion screen.
     static var portionAmount: Double? {
         UserDefaults.standard.object(forKey: "debugPortionAmount").flatMap { _ in
