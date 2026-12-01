@@ -2,7 +2,7 @@ import Foundation
 import MacroMajorKit
 
 extension Logbook {
-    /// A throwaway Logbook with a typical day's Targets and Quick adds, for previews.
+    /// A throwaway Logbook with a typical day's Targets, Quick adds and a Food, for previews.
     static func preview(withTargets: Bool = true, withEntries: Bool = true) -> Logbook {
         do {
             let logbook = Logbook(database: try .inMemory())
@@ -13,6 +13,7 @@ extension Logbook {
                 try logbook.quickAdd(Macros(calories: 420, protein: 32, carbs: 48, fat: 11), name: "Oats and whey", to: .breakfast, on: logbook.today)
                 try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), name: "Burrito bowl", to: .lunch, on: logbook.today)
                 try logbook.quickAdd(Macros(calories: 180, protein: 4, carbs: 22, fat: 9.5), to: .lunch, on: logbook.today)
+                try logbook.log(.previewHummus, portion: .grams(150), to: .dinner, on: logbook.today)
             }
             return logbook
         } catch {

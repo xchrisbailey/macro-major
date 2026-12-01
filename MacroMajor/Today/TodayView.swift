@@ -2,29 +2,46 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// The one-column Today view: what's left of today's Targets, then the four Meals.
+/// The one-column log view: what's left of the chosen Day's Targets, then its four Meals.
+/// Opens on today; the bottom bar moves between Days.
 struct TodayView: View {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
 
+    @State private var today: Day
     @State private var day: Day
     @State private var summary: DaySummary?
     @State private var quickAddMeal: Meal?
     @State private var addFoodMeal: Meal?
+    @State private var editingEntry: LogEntry?
+    @State private var copySource: CopySource?
     @State private var isEditingTargets = false
     @State private var isShowingWeight: Bool
+    @State private var loggedAgainCount = 0
     @State private var loadErrorMessage: String?
+    @State private var changeErrorMessage: String?
 
     init(logbook: Logbook, genericFoods: GenericFoodsDatabase?) {
         self.logbook = logbook
         self.genericFoods = genericFoods
-        _day = State(initialValue: logbook.today)
+        let today = logbook.today
+        _today = State(initialValue: today)
         #if DEBUG
+        _day = State(initialValue: today.adding(days: -DebugLaunchOptions.daysAgo, calendar: logbook.calendar))
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
         _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
         #else
+        _day = State(initialValue: today)
         _isShowingWeight = State(initialValue: false)
         #endif
+    }
+
+    private var search: FoodSearch {
+        FoodSearch(logbook: logbook, genericFoods: genericFoods)
+    }
+
+    private var logAgainTitle: LocalizedStringResource {
+        day == today ? "Log again" : "Log again today"
     }
 
     var body: some View {
@@ -40,14 +57,19 @@ struct TodayView: View {
                         meal: meal,
                         entries: summary?.entries(in: meal) ?? [],
                         totals: summary?.totals(in: meal) ?? .zero,
+                        logAgainTitle: logAgainTitle,
                         onAddFood: { addFoodMeal = meal },
-                        onQuickAdd: { quickAddMeal = meal }
+                        onQuickAdd: { quickAddMeal = meal },
+                        onEdit: { editingEntry = $0 },
+                        onLogAgain: logAgain,
+                        onDelete: delete,
+                        onCopy: { copySource = .meal(meal, day) }
                     )
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
-            .navigationTitle("Today")
+            .navigationTitle(day.title(relativeTo: today, calendar: logbook.calendar))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Targets", systemImage: "target", action: editTargets)
@@ -55,31 +77,42 @@ struct TodayView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Weight", systemImage: "scalemass", action: showWeight)
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Copy Day to another Day", systemImage: "doc.on.doc", action: copyDay)
+                        .disabled(summary?.isEmpty ?? true)
+                }
+                DayNavigationToolbar(day: $day, today: today, calendar: logbook.calendar)
             }
             .navigationDestination(isPresented: $isShowingWeight) {
                 WeightView(logbook: logbook)
             }
             .sheet(item: $addFoodMeal) { meal in
-                FoodSearchSheet(
-                    search: FoodSearch(logbook: logbook, genericFoods: genericFoods),
-                    logbook: logbook,
-                    day: day,
-                    meal: meal
-                )
+                FoodSearchSheet(search: search, logbook: logbook, day: day, meal: meal)
             }
             .sheet(item: $quickAddMeal) { meal in
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
             }
+            .sheet(item: $editingEntry) { entry in
+                EditLogEntryForm(entry: entry, logbook: logbook)
+            }
+            .sheet(item: $copySource) { source in
+                CopyToDayForm(logbook: logbook, source: source, entryCount: entryCount(of: source), onCopied: show)
+            }
             .sheet(isPresented: $isEditingTargets) {
                 TargetsForm(logbook: logbook, day: day, current: summary?.targets)
             }
-            .alert("Can't load today", item: $loadErrorMessage) { _ in
+            .alert("Can't load this Day", item: $loadErrorMessage) { _ in
             } message: { message in
                 Text(message)
             }
+            .alert("Can't change the log", item: $changeErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
+            .sensoryFeedback(.success, trigger: loggedAgainCount)
             .task(id: day) { await observeSummary() }
             #if DEBUG
-            .onAppear { addFoodMeal = DebugLaunchOptions.addFoodMeal }
+            .onAppear(perform: applyDebugLaunchOptions)
             #endif
             .task { await followMidnight() }
         }
@@ -92,6 +125,58 @@ struct TodayView: View {
     private func showWeight() {
         isShowingWeight = true
     }
+
+    private func copyDay() {
+        copySource = .day(day)
+    }
+
+    private func show(_ day: Day) {
+        self.day = day
+    }
+
+    private func entryCount(of source: CopySource) -> Int {
+        switch source {
+        case .meal(let meal, _): summary?.entries(in: meal).count ?? 0
+        case .day: summary?.entryCount ?? 0
+        }
+    }
+
+    /// Logs the entry again into the same Meal today, using the Food as it is now when it
+    /// can still be found (ADR 0003 keeps the old entry as it was).
+    private func logAgain(_ entry: LogEntry) {
+        Task {
+            do {
+                let food = try await search.currentFood(for: entry)
+                try logbook.logAgain(entry, as: food, to: entry.meal, on: logbook.today)
+                loggedAgainCount += 1
+            } catch {
+                changeErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func delete(_ entry: LogEntry) {
+        do {
+            try logbook.deleteLogEntry(id: entry.id)
+        } catch {
+            changeErrorMessage = error.localizedDescription
+        }
+    }
+
+    #if DEBUG
+    private func applyDebugLaunchOptions() {
+        addFoodMeal = DebugLaunchOptions.addFoodMeal
+        if let meal = DebugLaunchOptions.copyMeal {
+            copySource = .meal(meal, day)
+        }
+        if DebugLaunchOptions.editsFirstEntry, editingEntry == nil {
+            Task {
+                let summary = try? logbook.summary(for: day)
+                editingEntry = Meal.allCases.lazy.compactMap { summary?.entries(in: $0).first }.first
+            }
+        }
+    }
+    #endif
 
     /// Keeps the summary current as Log entries and Targets change, from any window.
     private func observeSummary() async {
@@ -106,12 +191,17 @@ struct TodayView: View {
         }
     }
 
-    /// Moves to the new Day at midnight, or when the clock or time zone changes; the system
-    /// delivers this on return from the background if the change happened while suspended.
+    /// Moves to the new Day at midnight, or when the clock or time zone changes, if the user
+    /// was looking at today; the system delivers this on return from the background if the
+    /// change happened while suspended.
     private func followMidnight() async {
         let changes = NotificationCenter.default.notifications(named: UIApplication.significantTimeChangeNotification)
         for await _ in changes {
-            day = logbook.today
+            let wasShowingToday = day == today
+            today = logbook.today
+            if wasShowingToday {
+                day = today
+            }
         }
     }
 }
