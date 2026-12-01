@@ -121,7 +121,9 @@ extension FoodSearch {
             return try logbook.customFood(for: reference)?.food
         case .openFoodFacts:
             return try logbook.cachedProduct(for: reference)
-        case .branded, .recipe:
+        case .branded:
+            return try await brandedFoods?.food(for: reference)
+        case .recipe:
             // Later tickets resolve these; until then the entry's own nutrition is used.
             return nil
         }

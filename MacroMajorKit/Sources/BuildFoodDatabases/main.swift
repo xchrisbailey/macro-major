@@ -2,11 +2,12 @@ import FoodDatabaseBuilder
 import Foundation
 
 // Builds Macro Major's read-only food databases from USDA FoodData Central CSV downloads.
-// See scripts/build-generic-foods.sh for the download step.
+// See scripts/build-generic-foods.sh and scripts/build-branded-foods.sh for the download step.
 
 let usage = """
     Usage:
       build-food-databases generic --foundation <dir> --sr-legacy <dir> --output <file.sqlite>
+      build-food-databases branded --release <dir> --output <file.sqlite>
 
     <dir> is an unzipped USDA FoodData Central CSV release (the folder holding food.csv).
     """
@@ -21,23 +22,42 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
+func size(of url: URL) -> String {
+    let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+    return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
-guard arguments.first == "generic" else { fail(usage) }
-guard let foundation = value(of: "--foundation", in: arguments),
-      let srLegacy = value(of: "--sr-legacy", in: arguments),
-      let output = value(of: "--output", in: arguments)
-else { fail(usage) }
+guard let output = value(of: "--output", in: arguments) else { fail(usage) }
 
 do {
-    let report = try GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy).build(to: output)
-    let bytes = (try? output.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-    print("""
-        Wrote \(output.path)
-          foods: \(report.foods), measures: \(report.measures)
-          foods with SR Legacy Measures: \(report.foodsWithBorrowedMeasures)
-          dropped incomplete: \(report.droppedIncomplete), dropped duplicates: \(report.droppedDuplicates)
-          size: \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
-        """)
+    switch arguments.first {
+    case "generic":
+        guard let foundation = value(of: "--foundation", in: arguments),
+              let srLegacy = value(of: "--sr-legacy", in: arguments)
+        else { fail(usage) }
+        let report = try GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy).build(to: output)
+        print("""
+            Wrote \(output.path)
+              foods: \(report.foods), measures: \(report.measures)
+              foods with SR Legacy Measures: \(report.foodsWithBorrowedMeasures)
+              dropped incomplete: \(report.droppedIncomplete), dropped duplicates: \(report.droppedDuplicates)
+              size: \(size(of: output))
+            """)
+    case "branded":
+        guard let release = value(of: "--release", in: arguments) else { fail(usage) }
+        let report = try BrandedFoodsBuilder(release: release).build(to: output)
+        print("""
+            Wrote \(output.path)
+              foods: \(report.foods), barcodes: \(report.barcodes)
+              collapsed package sizes: \(report.collapsedPackageSizes)
+              dropped older records: \(report.droppedOlderRecords), discontinued: \(report.droppedDiscontinued)
+              dropped incomplete: \(report.droppedIncomplete), invalid barcodes: \(report.droppedInvalidBarcodes)
+              size: \(size(of: output))
+            """)
+    default:
+        fail(usage)
+    }
 } catch {
     fail("Build failed: \(error)")
 }

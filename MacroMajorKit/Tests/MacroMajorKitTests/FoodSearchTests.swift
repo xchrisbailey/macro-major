@@ -35,18 +35,33 @@ struct FoodSearchTests {
         ])
     }
 
-    @Test func historyRanksPrefixMatchesFirstThenShorterNames() async throws {
-        for id in [100005, 100002, 100006, 2000001] {
+    @Test func historyRanksPrefixMatchesFirstWholeWordsFirstThenShorterNames() async throws {
+        for id in [100005, 100002, 100006, 2000001, 100003] {
             try await log(id)
         }
 
         let history = try await search.results(for: "banana").history
 
         #expect(history.map(\.name) == [
-            "Bananas, raw",
+            // "banana" is a whole word of the first name but only the start of "Bananas".
             "Banana chips, dried",
+            "Bananas, raw",
             "Pie, banana cream",
             "Bread, banana, prepared from recipe, made with margarine",
+            "Babyfood, fruit, bananas with tapioca",
+        ])
+    }
+
+    @Test func genericFoodsRankWholeWordsAboveWordPrefixesInEachTier() async throws {
+        let generic = try await search.results(for: "banana").genericFoods
+
+        #expect(generic.map(\.name) == [
+            "Banana chips, dried",
+            "Bananas, raw",
+            "Bananas, raw, ripe",
+            "Pie, banana cream",
+            "Bread, banana, prepared from recipe, made with margarine",
+            "Babyfood, fruit, bananas with tapioca",
         ])
     }
 
@@ -63,7 +78,7 @@ struct FoodSearchTests {
         try await log(2000001)
         try await log(100002, times: 3)
 
-        let history = try await search.results(for: "banana").history
+        let history = try await search.results(for: "banan").history
 
         #expect(history.map(\.name) == ["Banana chips, dried", "Bananas, raw"])
     }
@@ -94,5 +109,48 @@ struct FoodSearchTests {
         #expect(results.history.map(\.name) == ["Hummus, commercial"])
         #expect(results.history.first?.nutritionPer100Grams.macros.calories == 229)
         #expect(results.genericFoods.isEmpty)
+    }
+}
+
+struct BrandedFoodSearchTests {
+    let logbook: Logbook
+    let branded: BrandedFoodsIndex
+    let search: FoodSearch
+
+    init() throws {
+        logbook = try .fixture(now: "2026-12-01T12:00:00-05:00")
+        branded = try BrandedFoodsFixture.build()
+        search = try FoodSearch(logbook: logbook, genericFoods: GenericFoodsFixture.build(), brandedFoods: branded)
+    }
+
+    @Test func brandedFoodsComeAfterHistoryAndGenericFoods() async throws {
+        let generic = try #require(await search.results(for: "hummus").genericFoods.first)
+        try logbook.log(generic, portion: .grams(30), to: .lunch, on: logbook.today)
+
+        let results = try await search.results(for: "humm")
+
+        #expect(results.history.map(\.name) == ["Hummus, commercial"])
+        #expect(results.genericFoods.isEmpty)
+        #expect(results.brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
+    }
+
+    @Test func aLoggedBrandedFoodMovesToHistoryAsItIsNow() async throws {
+        let yogurt = try #require(await branded.food(for: .branded("0818290010001")))
+        try logbook.log(yogurt, portion: .measure(yogurt.measures[0], count: 1), to: .breakfast, on: logbook.today)
+
+        let results = try await search.results(for: "greek")
+
+        #expect(results.history == [yogurt])
+        #expect(results.brandedFoods.isEmpty)
+        let entry = try #require(logbook.summary(for: logbook.today).entries(in: .breakfast).first)
+        #expect(try await search.currentFood(for: entry) == yogurt)
+    }
+
+    @Test func searchSkipsBrandedFoodsWithoutTheIndex() async throws {
+        let withoutIndex = try FoodSearch(logbook: logbook, genericFoods: GenericFoodsFixture.build())
+
+        #expect(!withoutIndex.isBrandedFoodsAvailable)
+        #expect(try await withoutIndex.results(for: "humm").brandedFoods.isEmpty)
+        #expect(try await withoutIndex.results(for: "humm").genericFoods.map(\.name) == ["Hummus, commercial"])
     }
 }

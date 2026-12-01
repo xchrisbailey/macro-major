@@ -3,31 +3,37 @@ import GRDB
 
 /// What a scanned barcode turned out to be.
 public enum BarcodeLookupResult: Hashable, Sendable {
-    /// A Custom food or Open Food Facts product with the barcode, and the label's serving
-    /// when it has one.
+    /// A Branded food, Custom food or Open Food Facts product with the barcode, and the
+    /// label's serving when it has one.
     case found(Food, serving: Measure?)
     /// Nothing has the barcode. `productName` is Open Food Facts' name for a product it knows
     /// but has no nutrition for, to start a Custom food from.
     case notFound(productName: String?)
 }
 
-/// Finds the Food for a scanned barcode: the user's Custom foods and cached Open Food Facts
-/// products first, then Open Food Facts itself. A product found there is kept on the phone,
-/// so scanning it again is instant and works offline.
+/// Finds the Food for a scanned barcode: the branded foods index first, then the user's
+/// Custom foods and cached Open Food Facts products, then Open Food Facts itself. A product
+/// found there is kept on the phone, so scanning it again is instant and works offline.
 public struct BarcodeLookup: Sendable {
     let logbook: Logbook
+    let brandedFoods: BrandedFoodsIndex?
     let openFoodFacts: OpenFoodFactsClient
 
-    public init(logbook: Logbook, openFoodFacts: OpenFoodFactsClient) {
+    /// `brandedFoods` is `nil` while the index isn't on the phone; lookups then start with
+    /// Custom foods.
+    public init(logbook: Logbook, brandedFoods: BrandedFoodsIndex? = nil, openFoodFacts: OpenFoodFactsClient) {
         self.logbook = logbook
+        self.brandedFoods = brandedFoods
         self.openFoodFacts = openFoodFacts
     }
 
     /// Throws `OpenFoodFactsError` or `URLError` only when the barcode isn't on the phone and
     /// Open Food Facts couldn't be asked.
     public func food(for barcode: Barcode) async throws -> BarcodeLookupResult {
+        if let branded = try await brandedFoods?.food(for: barcode) {
+            return .found(branded.food, serving: branded.serving)
+        }
         if let stored = try logbook.storedFood(for: barcode) { return stored }
-        // The branded foods index slots in here, before going online.
         switch try await openFoodFacts.product(for: barcode) {
         case .found(let product):
             try logbook.cache(product)
