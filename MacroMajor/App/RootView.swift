@@ -22,6 +22,11 @@ struct RootView: View {
             .task {
                 await health?.sync.writeChangesAsTheyHappen()
             }
+            #if DEBUG
+            .task {
+                await health?.applyDebugLaunchOptions()
+            }
+            #endif
             .task(id: scenePhase) {
                 // Weigh-ins from other apps are read on launch and each return to the app.
                 guard scenePhase == .active else { return }

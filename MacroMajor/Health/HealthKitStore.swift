@@ -19,8 +19,10 @@ nonisolated final class HealthKitStore: HealthStore {
     }
 
     /// Whether the user turned off writing in Health's settings. Health only reveals this
-    /// for writing; whether reading is allowed is never said.
-    var isWritingDenied: Bool {
+    /// for writing; whether reading is allowed is never said. The status check is a
+    /// synchronous call to the Health daemon, so it runs off the main actor.
+    @concurrent
+    func isWritingDenied() async -> Bool {
         store.authorizationStatus(for: HKQuantityType(.dietaryEnergyConsumed)) == .sharingDenied
     }
 

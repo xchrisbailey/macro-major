@@ -59,7 +59,7 @@ struct HealthSettingsSection: View {
         defer { isTurningOn = false }
         do {
             try await health.sync.turnOn()
-            isWritingDenied = health.store.isWritingDenied
+            isWritingDenied = await health.store.isWritingDenied()
         } catch {
             isOn = storedIsOn
             errorMessage = error.localizedDescription
@@ -73,7 +73,7 @@ struct HealthSettingsSection: View {
             for try await stored in logbook.healthSyncOnUpdates() {
                 storedIsOn = stored
                 isOn = stored
-                isWritingDenied = health.store.isWritingDenied
+                isWritingDenied = await health.store.isWritingDenied()
             }
         } catch is CancellationError {
             // The view went away.
