@@ -151,7 +151,9 @@ extension Logbook {
 }
 
 extension SetupAnswers {
-    var isValid: Bool {
+    /// Whether setup can use these answers: an age from 13 to 120 (the formula is for
+    /// adults and teenagers), a height and weight above zero, and a valid Goal.
+    public var isValid: Bool {
         let centimeters = height.converted(to: .centimeters).value
         let kilograms = weight.converted(to: .kilograms).value
         return (13...120).contains(age)

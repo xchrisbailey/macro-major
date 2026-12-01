@@ -1,0 +1,50 @@
+import Bedrock
+import MacroMajorKit
+import SwiftUI
+
+/// The Goal, which sets Targets from the current Expenditure as soon as it changes.
+struct GoalSettingsSection: View {
+    @Binding var goal: Goal
+    let expenditure: Double?
+    let units: UnitSystem
+
+    var body: some View {
+        Section {
+            if expenditure != nil {
+                GoalPickers(goal: $goal, units: units)
+            } else {
+                Text("Run the setup calculator to estimate your Expenditure. Your Goal then sets your Targets from it.")
+                    .bedrockType(.body)
+                    .foregroundStyle(Colors.textMuted)
+            }
+        } header: {
+            Text("Goal")
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
+        } footer: {
+            if let expenditure {
+                Text("Changing your Goal sets Targets from today, from your Expenditure of \(expenditure.kilocalories, format: .kilocalories) a day.")
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
+            }
+        }
+        .listRowBackground(Colors.bgSurface)
+    }
+}
+
+#Preview("Light") {
+    @Previewable @State var goal = Goal(.lose, weeklyRate: Measurement(value: 0.5, unit: .kilograms))
+    Form {
+        GoalSettingsSection(goal: $goal, expenditure: 2759, units: .metric)
+    }
+    .bedrockFontSet(.katagami)
+}
+
+#Preview("Dark") {
+    @Previewable @State var goal = Goal.maintain
+    Form {
+        GoalSettingsSection(goal: $goal, expenditure: nil, units: .imperial)
+    }
+    .bedrockFontSet(.katagami)
+    .preferredColorScheme(.dark)
+}
