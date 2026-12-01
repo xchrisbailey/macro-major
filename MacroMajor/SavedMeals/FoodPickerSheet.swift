@@ -15,6 +15,8 @@ struct FoodPickerSheet: View {
     @State private var resultsQuery = ""
     @State private var searchErrorMessage: String?
     @State private var isCreatingCustomFood = false
+    @State private var searchMore = SearchMore()
+    @State private var keepErrorMessage: String?
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -28,6 +30,9 @@ struct FoodPickerSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
+                if showsSearchMore {
+                    SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
@@ -35,18 +40,20 @@ struct FoodPickerSheet: View {
                 FoodSearchEmptyState(
                     query: query,
                     resultsQuery: resultsQuery,
-                    isEmpty: results.history.isEmpty && results.genericFoods.isEmpty,
+                    isEmpty: isLocallyEmpty && searchMorePhase == nil,
                     isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                    onCreateCustomFood: createCustomFood
+                    onCreateCustomFood: createCustomFood,
+                    onSearchMore: searchOpenFoodFacts
                 )
             }
             .searchable(text: $query, prompt: Text("Search foods"))
             .searchFocused($isSearchFocused)
+            .onSubmit(of: .search, searchOpenFoodFacts)
             .autocorrectionDisabled()
             .navigationTitle("Add to Saved meal")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Food.self) { food in
-                SavedMealPortionForm(food: food, onAdd: onPick)
+                SavedMealPortionForm(food: food, onAdd: { pick($0, of: food) })
             }
             .attributionDestinations()
             .toolbar {
@@ -58,6 +65,10 @@ struct FoodPickerSheet: View {
                 CustomFoodForm(logbook: logbook, name: query, onSaved: customFoodCreated)
             }
             .alert("Can't search", item: $searchErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
+            .alert("Can't keep this product", item: $keepErrorMessage) { _ in
             } message: { message in
                 Text(message)
             }
@@ -77,6 +88,39 @@ struct FoodPickerSheet: View {
     /// Opens the new Custom food's Portion screen so it can be added straight away.
     private func customFoodCreated(_ customFood: CustomFood) {
         path = NavigationPath([customFood.food])
+    }
+
+    /// Saved meal items keep only a FoodReference, so an Open Food Facts product chosen here is
+    /// kept on the phone now, for its Log entries to find later.
+    private func pick(_ item: SavedMeal.Item, of food: Food) {
+        do {
+            try logbook.keepOpenFoodFactsProduct(food)
+            onPick(item)
+        } catch {
+            keepErrorMessage = error.localizedDescription
+        }
+    }
+
+    private var isLocallyEmpty: Bool {
+        results.history.isEmpty && results.genericFoods.isEmpty
+    }
+
+    private var searchMorePhase: SearchMorePhase? {
+        searchMore.phase(for: query)
+    }
+
+    /// Below the local results once they answer the typed text. With no local results, the
+    /// empty state offers the search until it has been asked for.
+    private var showsSearchMore: Bool {
+        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && resultsQuery == query
+            && (!isLocallyEmpty || searchMorePhase != nil)
+    }
+
+    /// Runs only on press, never as the user types: Open Food Facts allows a few searches a minute.
+    private func searchOpenFoodFacts() {
+        let query = query
+        Task { await searchMore.search(query) }
     }
 
     private func close() {

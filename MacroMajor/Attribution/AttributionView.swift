@@ -19,10 +19,10 @@ struct AttributionView: View {
             .listRowBackground(Colors.bgSurface)
 
             Section {
-                Text("Products found by barcode come from Open Food Facts, a free database of food products that anyone can edit. Its values can be wrong, so check them against the package.")
+                Text("Products found by barcode or with Search more come from Open Food Facts, a free database of food products that anyone can edit. Its values can be wrong, so check them against the package.")
                     .bedrockType(.body)
                     .foregroundStyle(Colors.text)
-                Text("The Open Food Facts database is available under the Open Database License (ODbL) 1.0, and its individual contents under the Database Contents License (DbCL) 1.0. Products you scan stay on your phone, and exports of your log carry this notice.")
+                Text("The Open Food Facts database is available under the Open Database License (ODbL) 1.0, and its individual contents under the Database Contents License (DbCL) 1.0. Products you scan or choose stay on your phone, and exports of your log carry this notice.")
                     .bedrockType(.body)
                     .foregroundStyle(Colors.text)
                 Link("openfoodfacts.org", destination: Self.openFoodFactsURL)

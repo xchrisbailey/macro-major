@@ -24,6 +24,7 @@ struct FoodSearchSheet: View {
     @State private var isCreatingCustomFood = false
     @State private var isCreatingRecipe = false
     @State private var isScanning = false
+    @State private var searchMore = SearchMore()
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -45,7 +46,10 @@ struct FoodSearchSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
-                if !results.isEmpty {
+                if showsSearchMore {
+                    SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
+                }
+                if !results.isEmpty || searchMorePhase != nil {
                     // The toolbar is hidden while the search field is active, so offer it here too.
                     Section {
                         Button("New Custom food", systemImage: "plus", action: createCustomFood)
@@ -63,15 +67,17 @@ struct FoodSearchSheet: View {
                     FoodSearchEmptyState(
                         query: query,
                         resultsQuery: resultsQuery,
-                        isEmpty: results.isEmpty,
+                        isEmpty: results.isEmpty && searchMorePhase == nil,
                         isGenericFoodsAvailable: search.isGenericFoodsAvailable,
                         onCreateCustomFood: createCustomFood,
-                        onScanBarcode: scanBarcode
+                        onScanBarcode: scanBarcode,
+                        onSearchMore: searchOpenFoodFacts
                     )
                 }
             }
             .searchable(text: $query, prompt: Text("Search foods"))
             .searchFocused($isSearchFocused)
+            .onSubmit(of: .search, searchOpenFoodFacts)
             .autocorrectionDisabled()
             .navigationTitle("Add to \(meal.title)")
             .navigationBarTitleDisplayMode(.inline)
@@ -191,6 +197,22 @@ struct FoodSearchSheet: View {
         path = NavigationPath([customFood.food])
     }
 
+    private var searchMorePhase: SearchMorePhase? {
+        searchMore.phase(for: query)
+    }
+
+    /// Below the local results once they answer the typed text. With no local results, the
+    /// empty state offers the search until it has been asked for.
+    private var showsSearchMore: Bool {
+        !isQueryBlank && resultsQuery == query && (!results.isEmpty || searchMorePhase != nil)
+    }
+
+    /// Runs only on press, never as the user types: Open Food Facts allows a few searches a minute.
+    private func searchOpenFoodFacts() {
+        let query = query
+        Task { await searchMore.search(query) }
+    }
+
     private var isQueryBlank: Bool {
         query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -246,6 +268,11 @@ struct FoodSearchSheet: View {
             if DebugLaunchOptions.opensFirstFood, path.isEmpty,
                let first = found.history.first ?? found.genericFoods.first {
                 path.append(first)
+            }
+            if DebugLaunchOptions.searchesMore, query == DebugLaunchOptions.foodQuery {
+                // As if the keyboard's Search key was pressed, which also puts the keyboard away.
+                isSearchFocused = false
+                searchOpenFoodFacts()
             }
             #endif
         } catch is CancellationError {
