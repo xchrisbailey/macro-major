@@ -69,7 +69,7 @@ public struct FoodSearch: Sendable {
 private struct HistoryRow: Decodable, FetchableRecord {
     // SQLite takes bare columns from the row holding MAX(loggedAt): the latest Log entry.
     static let sql = """
-        SELECT foodSource, foodIdentifier, name, portionKind, portionAmount,
+        SELECT foodSource, foodIdentifier, name, portionKind, portionAmount, portionMeasureName, portionMeasureGrams,
                calories, protein, carbs, fat, fiber, sugar, sodium, saturatedFat,
                COUNT(*) AS uses, MAX(loggedAt) AS lastLoggedAt
         FROM \(LogEntryRow.databaseTableName)
@@ -82,6 +82,8 @@ private struct HistoryRow: Decodable, FetchableRecord {
     var name: String
     var portionKind: String?
     var portionAmount: Double?
+    var portionMeasureName: String?
+    var portionMeasureGrams: Double?
     var calories: Double
     var protein: Double
     var carbs: Double
@@ -101,11 +103,17 @@ private struct HistoryRow: Decodable, FetchableRecord {
         reference?.source == .generic ? Int64(foodIdentifier) : nil
     }
 
-    /// The Food rebuilt from the latest Log entry's kept nutrition and Portion.
+    private var measure: Measure? {
+        guard let portionMeasureName, let portionMeasureGrams else { return nil }
+        return Measure(name: portionMeasureName, grams: portionMeasureGrams)
+    }
+
+    /// The Food rebuilt from the latest Log entry's kept nutrition and Portion, with the
+    /// Measure it was logged in, if any.
     var lastLoggedFood: Food? {
         guard let reference,
               let portionKind, let portionAmount,
-              let portion = PortionColumns.portion(kind: portionKind, amount: portionAmount),
+              let portion = PortionColumns(kind: portionKind, amount: portionAmount, measure: measure).portion,
               portion.isValidAmount
         else { return nil }
         let nutrition = Nutrition(
@@ -115,6 +123,11 @@ private struct HistoryRow: Decodable, FetchableRecord {
             sodium: sodium,
             saturatedFat: saturatedFat
         )
-        return Food(reference: reference, name: name, nutritionPer100Grams: nutrition.scaled(by: 100 / portion.grams))
+        return Food(
+            reference: reference,
+            name: name,
+            nutritionPer100Grams: nutrition.scaled(by: 100 / portion.grams),
+            measures: measure.map { [$0] } ?? []
+        )
     }
 }

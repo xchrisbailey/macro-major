@@ -6,7 +6,8 @@ import MacroMajorKit
 /// command line (the Simulator can't be tapped headlessly). Debug builds only:
 ///
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
-///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES
+///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES \
+///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
 enum DebugLaunchOptions {
     /// Opens the Add food sheet for this Meal on launch.
     static var addFoodMeal: Meal? {
@@ -31,6 +32,20 @@ enum DebugLaunchOptions {
     /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.
     static var runsSetup: Bool {
         UserDefaults.standard.bool(forKey: "runSetup")
+    }
+
+    /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.
+    static var portionUnitIndex: Int? {
+        UserDefaults.standard.object(forKey: "debugPortionUnitIndex").flatMap { _ in
+            UserDefaults.standard.integer(forKey: "debugPortionUnitIndex")
+        }
+    }
+
+    /// Types this amount on the Portion screen.
+    static var portionAmount: Double? {
+        UserDefaults.standard.object(forKey: "debugPortionAmount").flatMap { _ in
+            UserDefaults.standard.double(forKey: "debugPortionAmount")
+        }
     }
 }
 #endif
