@@ -1,0 +1,102 @@
+import Foundation
+import GRDB
+
+public enum LogbookError: Error, Hashable, Sendable {
+    /// A Quick add needs some calories or Macros, none negative.
+    case invalidQuickAdd
+    /// Targets need calories above zero and no negative Macros.
+    case invalidTargets
+}
+
+/// The app's way into the user's log: logging, Day summaries and Targets.
+///
+/// The clock and calendar are injected so Day boundaries are decided in one place and
+/// tests can pin them.
+public final class Logbook: Sendable {
+    let database: UserDatabase
+    public let calendar: Calendar
+    private let now: @Sendable () -> Date
+
+    public init(
+        database: UserDatabase,
+        calendar: Calendar = .autoupdatingCurrent,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.database = database
+        self.calendar = calendar
+        self.now = now
+    }
+
+    /// The Day it is now, in the user's time zone.
+    public var today: Day { Day(now(), calendar: calendar) }
+
+    /// Logs calories and Macros typed in directly, with no Food, into `meal` on `day`.
+    @discardableResult
+    public func quickAdd(_ macros: Macros, name: String? = nil, to meal: Meal, on day: Day) throws -> LogEntry {
+        guard macros.isValidAmount, macros != .zero else { throw LogbookError.invalidQuickAdd }
+        let trimmedName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entry = LogEntry(
+            id: UUID(),
+            day: day,
+            meal: meal,
+            food: nil,
+            name: trimmedName?.isEmpty == false ? trimmedName : nil,
+            nutrition: Nutrition(macros: macros),
+            loggedAt: now()
+        )
+        try database.writer.write { db in
+            try LogEntryRow(entry).insert(db)
+        }
+        return entry
+    }
+
+    /// Sets the Targets that apply from `day` until the next change. Setting Targets again
+    /// on the same Day replaces them; earlier Days keep theirs.
+    public func setTargets(_ targets: Targets, from day: Day) throws {
+        guard targets.macros.isValidAmount, targets.macros.calories > 0 else {
+            throw LogbookError.invalidTargets
+        }
+        try database.writer.write { db in
+            try TargetsRow.filter(Column("effectiveFrom") == day.description).deleteAll(db)
+            try TargetsRow(id: UUID(), effectiveFrom: day, targets: targets).insert(db)
+        }
+    }
+
+    /// The Targets in effect on `day`, or `nil` before the user first set any.
+    public func targets(on day: Day) throws -> Targets? {
+        try database.writer.read { db in try Self.targets(on: day, in: db) }
+    }
+
+    public func summary(for day: Day) throws -> DaySummary {
+        try database.writer.read { db in try Self.summary(for: day, in: db) }
+    }
+
+    /// The Day's summary now, then again whenever its Log entries or Targets change,
+    /// whoever changed them.
+    public func summaryUpdates(for day: Day) -> some AsyncSequence<DaySummary, any Error> & Sendable {
+        ValueObservation
+            .tracking { db in try Self.summary(for: day, in: db) }
+            .removeDuplicates()
+            .values(in: database.writer)
+    }
+
+    static func targets(on day: Day, in db: Database) throws -> Targets? {
+        try TargetsRow
+            .filter(Column("effectiveFrom") <= day.description)
+            .order(Column("effectiveFrom").desc)
+            .fetchOne(db)?
+            .targets
+    }
+
+    static func summary(for day: Day, in db: Database) throws -> DaySummary {
+        let rows = try LogEntryRow
+            .filter(Column("day") == day.description)
+            .order(Column("loggedAt"), Column.rowID)
+            .fetchAll(db)
+        return try DaySummary(
+            day: day,
+            targets: targets(on: day, in: db),
+            entries: rows.map { try $0.logEntry() }
+        )
+    }
+}
