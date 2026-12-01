@@ -1,0 +1,111 @@
+import Bedrock
+import MacroMajorKit
+import SwiftUI
+
+/// The one search box: finds a Food as the user types, then opens it to log a Portion.
+struct FoodSearchSheet: View {
+    let search: FoodSearch
+    let logbook: Logbook
+    let day: Day
+    let meal: Meal
+
+    @State private var query = ""
+    @State private var path: [Food] = []
+    @State private var results = FoodSearchResults.empty
+    /// The query `results` answer, so "no results" isn't shown for a query still being searched.
+    @State private var resultsQuery = ""
+    @State private var searchErrorMessage: String?
+    @FocusState private var isSearchFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                FoodSearchSection(title: "History", foods: results.history)
+                FoodSearchSection(
+                    title: "Generic foods",
+                    foods: results.genericFoods,
+                    credit: "Generic foods from USDA FoodData Central."
+                )
+            }
+            .scrollContentBackground(.hidden)
+            .background(Colors.bg)
+            .overlay {
+                FoodSearchEmptyState(
+                    query: query,
+                    resultsQuery: resultsQuery,
+                    isEmpty: results.isEmpty,
+                    isGenericFoodsAvailable: search.isGenericFoodsAvailable
+                )
+            }
+            .searchable(text: $query, prompt: Text("Search foods"))
+            .searchFocused($isSearchFocused)
+            .autocorrectionDisabled()
+            .navigationTitle("Add to \(meal.title)")
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: Food.self) { food in
+                LogFoodForm(food: food, logbook: logbook, day: day, meal: meal, onLogged: close)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", systemImage: "xmark", role: .cancel, action: close)
+                }
+            }
+            .alert("Can't search", item: $searchErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
+            .task(id: query) { await runSearch() }
+            .onAppear(perform: focusSearch)
+        }
+    }
+
+    private func focusSearch() {
+        isSearchFocused = true
+        #if DEBUG
+        if let debugQuery = DebugLaunchOptions.foodQuery, query.isEmpty {
+            query = debugQuery
+        }
+        #endif
+    }
+
+    private func close() {
+        dismiss()
+    }
+
+    /// Searches after a short pause in typing; a new keystroke cancels the pending search.
+    private func runSearch() async {
+        let query = query
+        do {
+            try await Task.sleep(for: .milliseconds(120))
+            let found = try await search.results(for: query)
+            results = found
+            resultsQuery = query
+            #if DEBUG
+            if DebugLaunchOptions.opensFirstFood, path.isEmpty,
+               let first = found.history.first ?? found.genericFoods.first {
+                path = [first]
+            }
+            #endif
+        } catch is CancellationError {
+            // The user typed again.
+        } catch {
+            searchErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+#Preview("Light") {
+    let logbook = Logbook.preview()
+    FoodSearchSheet(search: .preview(logbook: logbook), logbook: logbook, day: logbook.today, meal: .lunch)
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+}
+
+#Preview("Dark") {
+    let logbook = Logbook.preview()
+    FoodSearchSheet(search: .preview(logbook: logbook), logbook: logbook, day: logbook.today, meal: .snacks)
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+        .preferredColorScheme(.dark)
+}

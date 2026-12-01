@@ -25,6 +25,9 @@ public struct FoodSearch: Sendable {
         self.genericFoods = genericFoods
     }
 
+    /// Whether Generic foods are searched; `false` when the bundled database couldn't be opened.
+    public var isGenericFoodsAvailable: Bool { genericFoods != nil }
+
     public func results(for query: String, limit: Int = 25) async throws -> FoodSearchResults {
         let query = SearchText(query)
         guard !query.isEmpty else { return .empty }
