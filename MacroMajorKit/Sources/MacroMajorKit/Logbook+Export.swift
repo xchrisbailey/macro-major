@@ -56,9 +56,9 @@ enum ExportCredit: CaseIterable {
     var text: String {
         switch self {
         case .usda:
-            "Generic and branded food data from USDA FoodData Central (fdc.nal.usda.gov), in the public domain under CC0 1.0."
+            "Generic and branded food data: U.S. Department of Agriculture, Agricultural Research Service. FoodData Central. https://fdc.nal.usda.gov (public domain, CC0 1.0)."
         case .openFoodFacts:
-            "Contains information from Open Food Facts (openfoodfacts.org), which is made available here under the Open Database License (ODbL)."
+            "Contains information from Open Food Facts (https://openfoodfacts.org), which is made available here under the Open Database License (ODbL)."
         }
     }
 }
