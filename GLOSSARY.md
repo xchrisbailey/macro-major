@@ -68,7 +68,7 @@ Logging by describing food in a sentence, which the app turns into proposed **Lo
 _Avoid_: AI log, natural-language entry
 
 **Logged day**:
-A **Day** with at least one **Log entry** that the user hasn't marked incomplete. Only logged days count toward **Expenditure**.
+A **Day** that counts toward **Expenditure**: one with at least one **Log entry** that the user hasn't marked incomplete, or one with no entries that the user marked complete (a fasting day).
 _Avoid_: Complete day, tracked day
 
 ### Body and targets
