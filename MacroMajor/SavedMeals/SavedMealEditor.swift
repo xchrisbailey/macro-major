@@ -79,7 +79,7 @@ struct SavedMealEditor: View {
                 }
             }
             .sheet(isPresented: $isAddingFood) {
-                FoodPickerSheet(search: search, onPick: append)
+                FoodPickerSheet(search: search, logbook: logbook, onPick: append)
             }
             .alert("Can't save this Saved meal", item: $saveErrorMessage) { _ in
             } message: { message in

@@ -5,6 +5,7 @@ import SwiftUI
 /// Finds a Food and picks a Portion of it for a Saved meal, without logging anything.
 struct FoodPickerSheet: View {
     let search: FoodSearch
+    let logbook: Logbook
     let onPick: (SavedMeal.Item) -> Void
 
     @State private var query = ""
@@ -13,6 +14,7 @@ struct FoodPickerSheet: View {
     /// The query `results` answer, so "no results" isn't shown for a query still being searched.
     @State private var resultsQuery = ""
     @State private var searchErrorMessage: String?
+    @State private var isCreatingCustomFood = false
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -34,7 +36,8 @@ struct FoodPickerSheet: View {
                     query: query,
                     resultsQuery: resultsQuery,
                     isEmpty: results.history.isEmpty && results.genericFoods.isEmpty,
-                    isGenericFoodsAvailable: search.isGenericFoodsAvailable
+                    isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                    onCreateCustomFood: createCustomFood
                 )
             }
             .searchable(text: $query, prompt: Text("Search foods"))
@@ -50,6 +53,9 @@ struct FoodPickerSheet: View {
                     Button("Cancel", systemImage: "xmark", role: .cancel, action: close)
                 }
             }
+            .sheet(isPresented: $isCreatingCustomFood) {
+                CustomFoodForm(logbook: logbook, name: query, onSaved: customFoodCreated)
+            }
             .alert("Can't search", item: $searchErrorMessage) { _ in
             } message: { message in
                 Text(message)
@@ -61,6 +67,15 @@ struct FoodPickerSheet: View {
 
     private func focusSearch() {
         isSearchFocused = true
+    }
+
+    private func createCustomFood() {
+        isCreatingCustomFood = true
+    }
+
+    /// Opens the new Custom food's Portion screen so it can be added straight away.
+    private func customFoodCreated(_ customFood: CustomFood) {
+        path = [customFood.food]
     }
 
     private func close() {
@@ -83,13 +98,15 @@ struct FoodPickerSheet: View {
 }
 
 #Preview("Light") {
-    FoodPickerSheet(search: .preview(logbook: .preview()), onPick: { _ in })
+    let logbook = Logbook.preview()
+    FoodPickerSheet(search: .preview(logbook: logbook), logbook: logbook, onPick: { _ in })
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    FoodPickerSheet(search: .preview(logbook: .preview()), onPick: { _ in })
+    let logbook = Logbook.preview()
+    FoodPickerSheet(search: .preview(logbook: logbook), logbook: logbook, onPick: { _ in })
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)

@@ -17,6 +17,13 @@ extension PortionUnit {
         }
     }
 
+    /// The unit the Portion screen starts in: a Custom food's serving or first Measure, since
+    /// the user described it that way; grams for everything else.
+    static func starting(for food: Food) -> PortionUnit {
+        guard food.source == .custom, let measure = food.measures.first else { return .grams }
+        return .measure(measure)
+    }
+
     /// The amount the Portion screen starts at for this unit.
     var defaultAmount: Double {
         switch self {
