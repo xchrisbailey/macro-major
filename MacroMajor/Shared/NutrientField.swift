@@ -6,11 +6,13 @@ struct NutrientField: View {
     let title: LocalizedStringResource
     let unit: LocalizedStringResource
     @Binding var value: Double?
+    /// Shown while empty; "Optional" for values that may stay unknown.
+    var prompt = Text(verbatim: "0")
 
     var body: some View {
         LabeledContent {
             HStack(spacing: Space.s1) {
-                TextField(title, value: $value, format: .number, prompt: Text(verbatim: "0"))
+                TextField(title, value: $value, format: .number, prompt: prompt)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .bedrockType(.body.numeric)

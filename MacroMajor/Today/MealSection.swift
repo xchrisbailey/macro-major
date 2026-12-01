@@ -2,7 +2,7 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// One Meal's Log entries, its calories, and ways to add to it, change it or copy it.
+/// One Meal's Log entries, its calories, and ways to add to it, change it, copy it or save it as a Saved meal.
 struct MealSection: View {
     let meal: Meal
     let entries: [LogEntry]
@@ -15,6 +15,7 @@ struct MealSection: View {
     let onLogAgain: (LogEntry) -> Void
     let onDelete: (LogEntry) -> Void
     let onCopy: () -> Void
+    let onSave: () -> Void
 
     var body: some View {
         Section {
@@ -58,6 +59,9 @@ struct MealSection: View {
                 Button("Copy to another Day", systemImage: "doc.on.doc", action: onCopy)
                     .bedrockType(.body)
                     .accessibilityLabel(Text("Copy \(meal.title) to another Day"))
+                Button("Save as Saved meal", systemImage: "fork.knife", action: onSave)
+                    .bedrockType(.body)
+                    .accessibilityLabel(Text("Save \(meal.title) as a Saved meal"))
             }
         } header: {
             MealSectionHeader(meal: meal, calories: entries.isEmpty ? nil : totals.calories)
@@ -70,8 +74,8 @@ struct MealSection: View {
     let logbook = Logbook.preview()
     let summary = try? logbook.summary(for: logbook.today)
     List {
-        MealSection(meal: .lunch, entries: summary?.entries(in: .lunch) ?? [], totals: summary?.totals(in: .lunch) ?? .zero, logAgainTitle: "Log again", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {})
-        MealSection(meal: .dinner, entries: [], totals: .zero, logAgainTitle: "Log again", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {})
+        MealSection(meal: .lunch, entries: summary?.entries(in: .lunch) ?? [], totals: summary?.totals(in: .lunch) ?? .zero, logAgainTitle: "Log again", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {}, onSave: {})
+        MealSection(meal: .dinner, entries: [], totals: .zero, logAgainTitle: "Log again", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {}, onSave: {})
     }
     .bedrockFontSet(.katagami)
 }
@@ -80,8 +84,8 @@ struct MealSection: View {
     let logbook = Logbook.preview()
     let summary = try? logbook.summary(for: logbook.today)
     List {
-        MealSection(meal: .lunch, entries: summary?.entries(in: .lunch) ?? [], totals: summary?.totals(in: .lunch) ?? .zero, logAgainTitle: "Log again today", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {})
-        MealSection(meal: .dinner, entries: [], totals: .zero, logAgainTitle: "Log again", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {})
+        MealSection(meal: .lunch, entries: summary?.entries(in: .lunch) ?? [], totals: summary?.totals(in: .lunch) ?? .zero, logAgainTitle: "Log again today", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {}, onSave: {})
+        MealSection(meal: .dinner, entries: [], totals: .zero, logAgainTitle: "Log again", onAddFood: {}, onQuickAdd: {}, onEdit: { _ in }, onLogAgain: { _ in }, onDelete: { _ in }, onCopy: {}, onSave: {})
     }
     .bedrockFontSet(.katagami)
     .preferredColorScheme(.dark)

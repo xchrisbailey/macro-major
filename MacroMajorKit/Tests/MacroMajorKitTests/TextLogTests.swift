@@ -115,7 +115,7 @@ struct TextLogTests {
 
     @Test func aFoodFromHistoryWinsATie() async throws {
         let mine = Food(
-            reference: FoodReference(source: .custom, identifier: UUID().uuidString),
+            reference: FoodReference(source: .branded, identifier: "00012345678905"),
             name: "Banana, raw",
             nutritionPer100Grams: Nutrition(macros: Macros(calories: 90, protein: 1, carbs: 23, fat: 0.3))
         )

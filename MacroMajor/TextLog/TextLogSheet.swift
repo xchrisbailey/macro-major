@@ -89,7 +89,7 @@ struct TextLogSheet: View {
             }
         case .chooseFood(let id):
             if let entry = proposal.first(where: { $0.id == id }) {
-                TextLogFoodPicker(search: textLog.search, query: entry.item.name) { food in
+                TextLogFoodPicker(search: textLog.search, logbook: logbook, query: entry.item.name) { food in
                     choose(food, for: id)
                 }
             }
