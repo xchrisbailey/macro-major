@@ -5,13 +5,22 @@ public struct DaySummary: Hashable, Sendable {
     public let targets: Targets?
     /// The sum of every Log entry on the Day.
     public let totals: Macros
+    /// What the user marked the Day as, if anything.
+    public let mark: DayMark?
     private let entriesByMeal: [Meal: [LogEntry]]
 
-    init(day: Day, targets: Targets?, entries: [LogEntry]) {
+    init(day: Day, targets: Targets?, entries: [LogEntry], mark: DayMark?) {
         self.day = day
         self.targets = targets
+        self.mark = mark
         entriesByMeal = Dictionary(grouping: entries, by: \.meal)
         totals = entries.reduce(.zero) { $0 + $1.nutrition.macros }
+    }
+
+    /// Whether the Day counts toward Expenditure: it has Log entries and isn't marked
+    /// incomplete, or it has none and is marked complete (a fasting day).
+    public var isLoggedDay: Bool {
+        isEmpty ? mark == .complete : mark != .incomplete
     }
 
     /// How many Log entries the Day has, across every Meal.

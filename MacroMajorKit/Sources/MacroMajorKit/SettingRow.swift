@@ -17,6 +17,7 @@ struct SettingRow: Codable, FetchableRecord, PersistableRecord {
     static let expenditureKey = "expenditure"
     static let healthSyncKey = "healthSync"
     static let healthBodyMassAnchorKey = "healthBodyMassAnchor"
+    static let checkInWeekdayKey = "checkInWeekday"
 
     static func registerMigration(in migrator: inout DatabaseMigrator) {
         migrator.registerMigration("settings") { db in

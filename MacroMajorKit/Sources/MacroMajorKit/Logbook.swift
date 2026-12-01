@@ -28,6 +28,12 @@ public enum LogbookError: Error, Hashable, Sendable {
     case invalidSavedMeal
     /// The Saved meal was deleted, possibly from another window.
     case savedMealNotFound
+    /// Check-ins fall on a weekday from 1 (Sunday) to 7 (Saturday).
+    case invalidCheckInWeekday
+    /// The Check-in, or a later one, was already answered, possibly from another window.
+    case checkInAlreadyAnswered
+    /// A held Check-in has no Targets to accept.
+    case checkInHasNoProposal
 }
 
 /// The app's way into the user's log: logging, Day summaries and Targets.
@@ -138,7 +144,7 @@ public final class Logbook: Sendable {
     }
 
     static func summary(for day: Day, in db: Database) throws -> DaySummary {
-        try DaySummary(day: day, targets: targets(on: day, in: db), entries: entries(on: day, in: db))
+        try DaySummary(day: day, targets: targets(on: day, in: db), entries: entries(on: day, in: db), mark: mark(on: day, in: db))
     }
 
     /// The Day's Log entries in the order they were logged.

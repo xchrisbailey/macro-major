@@ -18,6 +18,9 @@ struct SettingsView: View {
     @State private var storedUnits: UnitSystem?
     @State private var units = UnitSystem.metric
     @State private var setupDraft: SetupDraft?
+    @State private var checkInWeekday: Int?
+    /// The weekday as last saved; picks that differ from it are saved.
+    @State private var savedCheckInWeekday: Int?
     @State private var errorMessage: String?
     @State private var path = NavigationPath()
     #if DEBUG
@@ -32,6 +35,8 @@ struct SettingsView: View {
         NavigationStack(path: $path) {
             Form {
                 GoalSettingsSection(goal: $goal, expenditure: expenditure, calorieTarget: calorieTarget, units: units)
+
+                CheckInSettingsSection(logbook: logbook, weekday: $checkInWeekday)
 
                 Section {
                     NavigationLink(value: SettingsDestination.macroSplit) {
@@ -85,6 +90,9 @@ struct SettingsView: View {
             .onChange(of: units) { _, newValue in
                 saveUnits(newValue)
             }
+            .onChange(of: checkInWeekday) { _, newValue in
+                saveCheckInWeekday(newValue)
+            }
             .task { await observeUnits() }
             #if DEBUG
             .onAppear(perform: runDebugOptions)
@@ -128,6 +136,8 @@ struct SettingsView: View {
             macroSplit = try logbook.macroSplit()
             lastSetup = try logbook.lastSetupAnswers()
             setupDay = try logbook.setupDay()
+            savedCheckInWeekday = try logbook.checkInWeekday()
+            checkInWeekday = savedCheckInWeekday
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -141,6 +151,17 @@ struct SettingsView: View {
             try logbook.setGoal(newValue)
             savedGoal = newValue
             calorieTarget = try logbook.calorieTarget(for: newValue)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Saves a weekday the user picked; the value loaded on appear isn't saved again.
+    private func saveCheckInWeekday(_ newValue: Int?) {
+        guard let newValue, newValue != savedCheckInWeekday else { return }
+        do {
+            try logbook.setCheckInWeekday(newValue)
+            savedCheckInWeekday = newValue
         } catch {
             errorMessage = error.localizedDescription
         }

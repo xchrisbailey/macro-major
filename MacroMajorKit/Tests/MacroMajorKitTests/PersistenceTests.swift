@@ -47,6 +47,17 @@ struct PersistenceTests {
             try logbook.setTargets(Targets(calories: 2200, protein: 160, carbs: 220, fat: 70), from: logbook.today)
             entry = try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), to: .lunch, on: logbook.today)
             weighIn = try logbook.logWeighIn(Measurement(value: 80, unit: .kilograms), at: clock.now)
+            try logbook.markDay(logbook.today, as: .incomplete)
+            // Set up two weeks back (after the Weigh-in, so setup doesn't add one) and
+            // answer today's Check-in, which is held for lack of data.
+            clock.set("2026-11-17T12:00:00-05:00")
+            try logbook.completeSetup(.worked)
+            clock.set("2026-12-01T12:00:00-05:00")
+            guard case .due(let checkIn) = try logbook.checkInStatus() else {
+                Issue.record("Expected a Check-in due")
+                return
+            }
+            try logbook.decline(checkIn)
             customFood = try logbook.createCustomFood(CustomFood(
                 name: "Protein bar",
                 basis: .serving(Measure(name: "bar", grams: 60)),
@@ -76,12 +87,14 @@ struct PersistenceTests {
         #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "recipe", at: url) == [.init(type: "text", value: recipe.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "recipeIngredient", column: "recipeId", at: url) == [.init(type: "text", value: recipe.id.uuidString.lowercased())])
-        let targetsIDs = try rawIDs(in: "targets", at: url)
-        #expect(!targetsIDs.isEmpty)
-        for id in targetsIDs {
-            #expect(id.type == "text")
-            #expect(id.value == id.value.lowercased())
-            #expect(UUID(uuidString: id.value) != nil)
+        for table in ["targets", "dayMark", "checkIn"] {
+            let ids = try rawIDs(in: table, at: url)
+            #expect(!ids.isEmpty, "\(table)")
+            for id in ids {
+                #expect(id.type == "text", "\(table)")
+                #expect(id.value == id.value.lowercased(), "\(table)")
+                #expect(UUID(uuidString: id.value) != nil, "\(table)")
+            }
         }
     }
 
