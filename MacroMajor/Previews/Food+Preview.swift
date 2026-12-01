@@ -23,6 +23,7 @@ extension Food {
             fiber: 1.7,
             sugar: 15.8,
             sodium: 1
-        )
+        ),
+        measures: [Measure(name: "medium (7\" to 7-7/8\" long)", grams: 118)]
     )
 }

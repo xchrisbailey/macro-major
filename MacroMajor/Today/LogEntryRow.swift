@@ -16,7 +16,7 @@ struct LogEntryRow: View {
                     .foregroundStyle(Colors.text)
                 Group {
                     if let portion = entry.portion {
-                        Text("\(portion.grams.grams, format: .grams) · Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
+                        Text("\(portion, format: .portion) · Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
                     } else {
                         Text("Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
                     }
