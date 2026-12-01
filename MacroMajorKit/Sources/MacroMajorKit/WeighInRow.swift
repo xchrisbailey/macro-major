@@ -3,7 +3,9 @@ import GRDB
 
 struct WeighInRow: Codable, FetchableRecord, PersistableRecord, Identifiable {
     static let databaseTableName = "weighIn"
-    static let databaseUUIDEncodingStrategy = DatabaseUUIDEncodingStrategy.lowercaseString
+    static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy {
+        .lowercaseString
+    }
 
     var id: UUID
     var day: String
