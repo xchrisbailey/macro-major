@@ -276,7 +276,15 @@ struct TodayView: View {
 
     #if DEBUG
     private func applyDebugLaunchOptions() {
-        addFoodMeal = DebugLaunchOptions.addFoodMeal
+        if DebugLaunchOptions.addFoodDelay > 0 {
+            // A resizable-window session can only start while no sheet is up.
+            Task {
+                try? await Task.sleep(for: .seconds(DebugLaunchOptions.addFoodDelay))
+                addFoodMeal = DebugLaunchOptions.addFoodMeal
+            }
+        } else {
+            addFoodMeal = DebugLaunchOptions.addFoodMeal
+        }
         TextLogAvailability.logAvailability()
         if let meal = DebugLaunchOptions.copyMeal {
             copySource = .meal(meal, day)

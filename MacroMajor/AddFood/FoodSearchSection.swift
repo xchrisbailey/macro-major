@@ -69,6 +69,7 @@ extension FoodSearchSection where Destination == Food {
                 credit: "Branded foods from USDA FoodData Central."
             )
         }
+        .attributionDestinations()
     }
     .bedrockFontSet(.katagami)
     .preferredColorScheme(.dark)
