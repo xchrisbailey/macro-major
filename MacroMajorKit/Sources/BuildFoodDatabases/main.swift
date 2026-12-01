@@ -34,6 +34,7 @@ do {
     print("""
         Wrote \(output.path)
           foods: \(report.foods), measures: \(report.measures)
+          foods with SR Legacy Measures: \(report.foodsWithBorrowedMeasures)
           dropped incomplete: \(report.droppedIncomplete), dropped duplicates: \(report.droppedDuplicates)
           size: \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
         """)

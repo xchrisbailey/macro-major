@@ -116,7 +116,12 @@ extension FoodSearch {
         switch reference.source {
         case .generic:
             return try await genericFoods?.food(for: reference)
-        case .branded, .openFoodFacts, .custom, .recipe:
+        case .custom:
+            // `nil` once deleted, so the entry's kept nutrition is used.
+            return try logbook.customFood(for: reference)?.food
+        case .openFoodFacts:
+            return try logbook.cachedProduct(for: reference)
+        case .branded, .recipe:
             // Later tickets resolve these; until then the entry's own nutrition is used.
             return nil
         }

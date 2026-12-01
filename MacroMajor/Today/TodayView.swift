@@ -15,7 +15,10 @@ struct TodayView: View {
     @State private var addFoodMeal: Meal?
     @State private var editingEntry: LogEntry?
     @State private var copySource: CopySource?
+    @State private var savedMealDraft: SavedMealDraft?
+    @State private var isShowingSavedMeals = false
     @State private var isEditingTargets = false
+    @State private var isShowingTextLog = false
     @State private var isShowingWeight: Bool
     @State private var loggedAgainCount = 0
     @State private var isShowingSettings: Bool
@@ -24,6 +27,9 @@ struct TodayView: View {
     @State private var wantsManualTargets = false
     @State private var loadErrorMessage: String?
     @State private var changeErrorMessage: String?
+    /// Whether the window is wide enough for the dashboard. The log keeps its place in both
+    /// layouts, so crossing the threshold keeps the Day, scroll position and any open sheet.
+    @State private var isWide = false
 
     init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, setupUnits: UnitSystem) {
         self.logbook = logbook
@@ -41,7 +47,9 @@ struct TodayView: View {
             let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
             _firstLaunchSetup = State(initialValue: draft)
         } else if opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
-            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil {
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
+            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
+            || DebugLaunchOptions.textLogSentence != nil {
             // Another screen was asked for; setup would cover it.
             _firstLaunchSetup = State(initialValue: nil)
         } else {
@@ -84,12 +92,16 @@ struct TodayView: View {
                         onEdit: { editingEntry = $0 },
                         onLogAgain: logAgain,
                         onDelete: delete,
-                        onCopy: { copySource = .meal(meal, day) }
+                        onCopy: { copySource = .meal(meal, day) },
+                        onSave: { saveAsSavedMeal(meal) }
                     )
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
+            .dashboard(isWide: isWide) {
+                DashboardPanel(logbook: logbook, day: day, summary: summary)
+            }
             .navigationTitle(day.title(relativeTo: today, calendar: logbook.calendar))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -105,10 +117,24 @@ struct TodayView: View {
                     Button("Copy Day to another Day", systemImage: "doc.on.doc", action: copyDay)
                         .disabled(summary?.isEmpty ?? true)
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Saved meals", systemImage: "fork.knife", action: showSavedMeals)
+                }
                 DayNavigationToolbar(day: $day, today: today, calendar: logbook.calendar)
+                // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
+                if TextLogAvailability.isAvailable {
+                    // Day navigation adds its own flexible spacer before Today when it shows it.
+                    ToolbarSpacer(day == today ? .flexible : .fixed, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Text Log", systemImage: "text.bubble", action: showTextLog)
+                    }
+                }
             }
             .navigationDestination(isPresented: $isShowingWeight) {
                 WeightView(logbook: logbook)
+            }
+            .navigationDestination(isPresented: $isShowingSavedMeals) {
+                SavedMealsView(logbook: logbook, search: search)
             }
             .sheet(item: $addFoodMeal) { meal in
                 FoodSearchSheet(search: search, logbook: logbook, day: day, meal: meal)
@@ -121,6 +147,17 @@ struct TodayView: View {
             }
             .sheet(item: $copySource) { source in
                 CopyToDayForm(logbook: logbook, source: source, entryCount: entryCount(of: source), onCopied: show)
+            }
+            .sheet(item: $savedMealDraft) { draft in
+                SavedMealEditor(logbook: logbook, search: search, draft: draft)
+            }
+            .sheet(isPresented: $isShowingTextLog) {
+                TextLogSheet(
+                    textLog: .onDevice(search: search),
+                    logbook: logbook,
+                    day: day,
+                    meal: .suggested(at: .now, calendar: logbook.calendar)
+                )
             }
             .sheet(isPresented: $isEditingTargets) {
                 TargetsForm(logbook: logbook, day: day, current: summary?.targets)
@@ -143,14 +180,29 @@ struct TodayView: View {
             .task(id: day) { await observeSummary() }
             #if DEBUG
             .onAppear(perform: applyDebugLaunchOptions)
+            .task { await openDebugTextLog() }
             #endif
             .task { await followMidnight() }
         }
+        .onDashboardWidthChange { isWide = $0 }
     }
 
     private func editTargets() {
         isEditingTargets = true
     }
+
+    private func showTextLog() {
+        isShowingTextLog = true
+    }
+
+    #if DEBUG
+    private func openDebugTextLog() async {
+        guard DebugLaunchOptions.textLogSentence != nil else { return }
+        // A resizable-window session can only start while no sheet is up.
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.textLogDelay))
+        isShowingTextLog = true
+    }
+    #endif
 
     private func showWeight() {
         isShowingWeight = true
@@ -158,6 +210,15 @@ struct TodayView: View {
 
     private func copyDay() {
         copySource = .day(day)
+    }
+
+    private func showSavedMeals() {
+        isShowingSavedMeals = true
+    }
+
+    /// Opens a new Saved meal holding the Meal's Log entries, to name and adjust before saving.
+    private func saveAsSavedMeal(_ meal: Meal) {
+        savedMealDraft = .from(summary?.entries(in: meal) ?? [])
     }
 
     private func show(_ day: Day) {
@@ -196,8 +257,13 @@ struct TodayView: View {
     #if DEBUG
     private func applyDebugLaunchOptions() {
         addFoodMeal = DebugLaunchOptions.addFoodMeal
+        TextLogAvailability.logAvailability()
         if let meal = DebugLaunchOptions.copyMeal {
             copySource = .meal(meal, day)
+        }
+        isShowingSavedMeals = DebugLaunchOptions.opensSavedMeals
+        if let meal = DebugLaunchOptions.saveMeal, savedMealDraft == nil {
+            savedMealDraft = .from((try? logbook.summary(for: day))?.entries(in: meal) ?? [])
         }
         if DebugLaunchOptions.editsFirstEntry, editingEntry == nil {
             Task {

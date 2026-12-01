@@ -274,6 +274,7 @@
 				INFOPLIST_FILE = MacroMajor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Macro Major";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Macro Major uses the camera to scan food barcodes.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Macro Major reads body weight from Apple Health, such as readings from a smart scale, as Weigh-ins.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Macro Major writes what you log (calories, protein, carbs, fat, fiber, sugar and sodium) and your Weigh-ins to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -311,6 +312,7 @@
 				INFOPLIST_FILE = MacroMajor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Macro Major";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Macro Major uses the camera to scan food barcodes.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Macro Major reads body weight from Apple Health, such as readings from a smart scale, as Weigh-ins.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Macro Major writes what you log (calories, protein, carbs, fat, fiber, sugar and sodium) and your Weigh-ins to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
