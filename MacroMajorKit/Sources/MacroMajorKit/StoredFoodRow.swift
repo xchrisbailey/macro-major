@@ -1,9 +1,9 @@
 import Foundation
 import GRDB
 
-/// A Food kept in the user database. Custom foods now; the table is shaped so cached Open
-/// Food Facts products can sit alongside them (another `source`, found by `barcode`), and so
-/// Recipes can point at either through a FoodReference.
+/// A Food kept in the user database: Custom foods and cached Open Food Facts products
+/// (`source`), both found by `barcode` when scanned. Recipes can point at either through a
+/// FoodReference.
 ///
 /// The nutrient columns hold the values as entered: per 100 g when `servingName` is `NULL`,
 /// otherwise per one serving of `servingGrams`. Rows are soft-deleted (`deletedAt`) so a
@@ -64,6 +64,53 @@ struct StoredFoodRow: Codable, FetchableRecord, PersistableRecord {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         deletedAt = nil
+    }
+
+    /// A cached Open Food Facts product: values per 100 g as Open Food Facts gives them, with
+    /// the label's serving and the package as Measures.
+    init(_ product: OpenFoodFactsProduct, id: UUID, createdAt: Date) {
+        self.id = id
+        source = FoodSource.openFoodFacts.rawValue
+        name = product.name
+        searchName = SearchText(product.name).normalized
+        barcode = product.barcode.digits
+        servingName = nil
+        servingGrams = nil
+        let nutrition = product.nutritionPer100Grams
+        calories = nutrition.macros.calories
+        protein = nutrition.macros.protein
+        carbs = nutrition.macros.carbs
+        fat = nutrition.macros.fat
+        fiber = nutrition.fiber
+        sugar = nutrition.sugar
+        sodium = nutrition.sodium
+        saturatedFat = nutrition.saturatedFat
+        self.createdAt = createdAt
+        updatedAt = createdAt
+        deletedAt = nil
+    }
+
+    func openFoodFactsProduct(measures: [StoredFoodMeasureRow]) throws -> OpenFoodFactsProduct {
+        guard source == FoodSource.openFoodFacts.rawValue,
+              servingName == nil, servingGrams == nil,
+              let barcode = barcode.flatMap(Barcode.init)
+        else {
+            throw CorruptRowError(table: Self.databaseTableName, id: id)
+        }
+        let measures = measures.map { Measure(name: $0.name, grams: $0.grams) }
+        return OpenFoodFactsProduct(
+            barcode: barcode,
+            name: name,
+            nutritionPer100Grams: Nutrition(
+                macros: Macros(calories: calories, protein: protein, carbs: carbs, fat: fat),
+                fiber: fiber,
+                sugar: sugar,
+                sodium: sodium,
+                saturatedFat: saturatedFat
+            ),
+            serving: measures.first { $0.name == OpenFoodFactsProduct.servingName },
+            package: measures.first { $0.name == OpenFoodFactsProduct.packageName }
+        )
     }
 
     func customFood(measures: [StoredFoodMeasureRow]) throws -> CustomFood {
@@ -147,5 +194,9 @@ struct StoredFoodInfo: Decodable, FetchableRecord {
 
     func customFood() throws -> CustomFood {
         try storedFood.customFood(measures: measures)
+    }
+
+    func openFoodFactsProduct() throws -> OpenFoodFactsProduct {
+        try storedFood.openFoodFactsProduct(measures: measures)
     }
 }

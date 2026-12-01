@@ -13,6 +13,8 @@ extension CustomFoodError {
             String(localized: "Give each Measure a name and a weight above zero.")
         case .notFound:
             String(localized: "This Custom food was deleted.")
+        case .invalidBarcode:
+            String(localized: "A barcode is 8 to 14 digits.")
         }
     }
 }

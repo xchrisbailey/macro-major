@@ -17,7 +17,8 @@ public struct CustomFood: Identifiable, Hashable, Sendable {
     public var nutrition: Nutrition
     /// Measures besides the serving, such as "slice".
     public var measures: [Measure]
-    /// The barcode the Custom food was saved for, when made from an unknown scan.
+    /// The barcode the Custom food was saved for, when made from an unknown scan. Saved in
+    /// `Barcode`'s canonical form.
     public var barcode: String?
 
     public init(
@@ -38,6 +39,11 @@ public struct CustomFood: Identifiable, Hashable, Sendable {
 
     public var reference: FoodReference {
         FoodReference(source: .custom, identifier: id.uuidString.lowercased())
+    }
+
+    /// The label's serving, when the user typed values for one.
+    public var serving: Measure? {
+        if case .serving(let serving) = basis { serving } else { nil }
     }
 
     /// The Custom food as something to search and log.
@@ -69,6 +75,8 @@ public enum CustomFoodError: Error, Hashable, Sendable {
     case invalidMeasure
     /// No Custom food with that id, or it was deleted.
     case notFound
+    /// A barcode must be an 8 to 14 digit retail code.
+    case invalidBarcode
 }
 
 extension CustomFood {
@@ -82,8 +90,12 @@ extension CustomFood {
         if case .serving(let serving) = basis {
             food.basis = .serving(try serving.validated())
         }
-        food.barcode = barcode?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if food.barcode?.isEmpty == true { food.barcode = nil }
+        if let barcode, !barcode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let normalized = Barcode(barcode) else { throw CustomFoodError.invalidBarcode }
+            food.barcode = normalized.digits
+        } else {
+            food.barcode = nil
+        }
         return food
     }
 }

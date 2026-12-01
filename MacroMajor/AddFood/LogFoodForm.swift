@@ -20,13 +20,21 @@ struct LogFoodForm: View {
     @FocusState private var isAmountFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(food: Food, logbook: Logbook, day: Day, meal: Meal, onLogged: @escaping () -> Void) {
+    /// `startingUnit` overrides the unit the screen starts in, such as a scanned label's serving.
+    init(
+        food: Food,
+        logbook: Logbook,
+        day: Day,
+        meal: Meal,
+        startingUnit: PortionUnit? = nil,
+        onLogged: @escaping () -> Void
+    ) {
         self.logbook = logbook
         self.day = day
         self.onLogged = onLogged
         _food = State(initialValue: food)
         _meal = State(initialValue: meal)
-        let unit = PortionUnit.starting(for: food)
+        let unit = startingUnit ?? PortionUnit.starting(for: food)
         _unit = State(initialValue: unit)
         _amount = State(initialValue: unit.defaultAmount)
     }

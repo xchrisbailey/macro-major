@@ -12,17 +12,21 @@ struct CustomFoodForm: View {
     var onDeleted: () -> Void = {}
     /// The id a new Custom food is saved under, or the edited one's.
     private let id: UUID
+    /// The unknown scanned barcode a new Custom food is saved for.
+    private let scannedBarcode: Barcode?
 
     @State private var draft: CustomFoodDraft
     @State private var saveErrorMessage: String?
     @FocusState private var isNameFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    /// Creates a Custom food, starting from `name` (usually the search text).
-    init(logbook: Logbook, name: String, onSaved: @escaping (CustomFood) -> Void) {
+    /// Creates a Custom food, starting from `name` (usually the search text). With a
+    /// `barcode`, the next scan of it finds this Custom food.
+    init(logbook: Logbook, name: String, barcode: Barcode? = nil, onSaved: @escaping (CustomFood) -> Void) {
         self.logbook = logbook
         original = nil
         id = UUID()
+        scannedBarcode = barcode
         self.onSaved = onSaved
         _draft = State(initialValue: CustomFoodDraft(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
@@ -36,13 +40,14 @@ struct CustomFoodForm: View {
         self.logbook = logbook
         original = customFood
         id = customFood.id
+        scannedBarcode = nil
         self.onSaved = onSaved
         self.onDeleted = onDeleted
         _draft = State(initialValue: CustomFoodDraft(customFood))
     }
 
     private var customFood: CustomFood? {
-        draft.customFood(id: id, barcode: original?.barcode)
+        draft.customFood(id: id, barcode: original?.barcode ?? scannedBarcode?.digits)
     }
 
     var body: some View {
@@ -54,6 +59,10 @@ struct CustomFoodForm: View {
                         .focused($isNameFocused)
                 }
                 .listRowBackground(Colors.bgSurface)
+
+                if let barcode = scannedBarcode {
+                    ScannedBarcodeSection(barcode: barcode)
+                }
 
                 CustomFoodBasisSection(draft: $draft)
                 CustomFoodMacrosSection(draft: $draft)
@@ -128,6 +137,13 @@ struct CustomFoodForm: View {
     CustomFoodForm(logbook: .preview(), name: "Protein bar", onSaved: { _ in })
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
+}
+
+#Preview("Unknown barcode, dark") {
+    CustomFoodForm(logbook: .preview(), name: "", barcode: Barcode("0012345678905"), onSaved: { _ in })
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Edit, dark") {

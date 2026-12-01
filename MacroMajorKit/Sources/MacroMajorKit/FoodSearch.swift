@@ -48,16 +48,22 @@ public struct FoodSearch: Sendable {
 
     /// Foods the user has logged plus their Custom foods, logged or not.
     private func history(matching query: SearchText, limit: Int) async throws -> [Food] {
-        let (logged, customFoods) = try await logbook.database.writer.read { db in
+        let (logged, customFoods, cachedProducts) = try await logbook.database.writer.read { db in
             let logged = try HistoryRow.fetchAll(db, sql: HistoryRow.sql)
             let customFoods = try Logbook.liveCustomFoods
                 .including(all: StoredFoodRow.measures)
                 .asRequest(of: StoredFoodInfo.self)
                 .fetchAll(db)
                 .map { try $0.customFood().food }
-            return (logged, customFoods)
+            let cachedProducts = try Logbook.cachedProducts
+                .including(all: StoredFoodRow.measures)
+                .asRequest(of: StoredFoodInfo.self)
+                .fetchAll(db)
+                .map { try $0.openFoodFactsProduct().food }
+            return (logged, customFoods, cachedProducts)
         }
         let currentCustomFoods = Dictionary(uniqueKeysWithValues: customFoods.map { ($0.reference, $0) })
+        let currentProducts = Dictionary(cachedProducts.map { ($0.reference, $0) }) { first, _ in first }
 
         var candidates: [HistoryCandidate] = []
         for row in logged {
@@ -68,6 +74,9 @@ public struct FoodSearch: Sendable {
                 // while its Log entries still show what was eaten.
                 guard let food = currentCustomFoods[reference] else { continue }
                 candidates.append(HistoryCandidate(name: food.name, uses: row.uses, match: .current(food)))
+            } else if let product = currentProducts[reference] {
+                // The cached product keeps its serving and package Measures.
+                candidates.append(HistoryCandidate(name: product.name, uses: row.uses, match: .current(product)))
             } else {
                 candidates.append(HistoryCandidate(name: row.name, uses: row.uses, match: .logged(row)))
             }
