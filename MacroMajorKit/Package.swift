@@ -8,6 +8,7 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "MacroMajorKit", targets: ["MacroMajorKit"]),
+        .executable(name: "build-food-databases", targets: ["BuildFoodDatabases"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift", from: "7.12.1"),
@@ -17,9 +18,19 @@ let package = Package(
             name: "MacroMajorKit",
             dependencies: [.product(name: "GRDB", package: "GRDB.swift")]
         ),
+        // Turns USDA CSV downloads into the read-only food databases. Never linked into the app.
+        .target(
+            name: "FoodDatabaseBuilder",
+            dependencies: ["MacroMajorKit", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
+        .executableTarget(
+            name: "BuildFoodDatabases",
+            dependencies: ["FoodDatabaseBuilder"]
+        ),
         .testTarget(
             name: "MacroMajorKitTests",
-            dependencies: ["MacroMajorKit"]
+            dependencies: ["MacroMajorKit", "FoodDatabaseBuilder"],
+            resources: [.copy("USDAFixtures")]
         ),
     ]
 )

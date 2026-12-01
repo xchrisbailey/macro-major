@@ -18,6 +18,8 @@ public enum LogbookError: Error, Hashable, Sendable {
     case expenditureUnknown
     /// Protein and the fat floor need a Trend weight or a weight from setup.
     case bodyWeightUnknown
+    /// A Portion needs a weight above zero.
+    case invalidPortion
 }
 
 /// The app's way into the user's log: logging, Day summaries and Targets.
@@ -52,8 +54,30 @@ public final class Logbook: Sendable {
             day: day,
             meal: meal,
             food: nil,
+            portion: nil,
             name: trimmedName?.isEmpty == false ? trimmedName : nil,
             nutrition: Nutrition(macros: macros),
+            loggedAt: now()
+        )
+        try database.writer.write { db in
+            try LogEntryRow(entry).insert(db)
+        }
+        return entry
+    }
+
+    /// Logs `portion` of `food` into `meal` on `day`. The entry keeps a copy of the Portion's
+    /// nutrition (ADR 0003), so later changes to the Food never rewrite it.
+    @discardableResult
+    public func log(_ food: Food, portion: Portion, to meal: Meal, on day: Day) throws -> LogEntry {
+        guard portion.isValidAmount else { throw LogbookError.invalidPortion }
+        let entry = LogEntry(
+            id: UUID(),
+            day: day,
+            meal: meal,
+            food: food.reference,
+            portion: portion,
+            name: food.name,
+            nutrition: food.nutrition(for: portion),
             loggedAt: now()
         )
         try database.writer.write { db in

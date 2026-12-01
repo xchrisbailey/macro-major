@@ -5,10 +5,12 @@ import SwiftUI
 /// The one-column Today view: what's left of today's Targets, then the four Meals.
 struct TodayView: View {
     let logbook: Logbook
+    let genericFoods: GenericFoodsDatabase?
 
     @State private var day: Day
     @State private var summary: DaySummary?
     @State private var quickAddMeal: Meal?
+    @State private var addFoodMeal: Meal?
     @State private var isEditingTargets = false
     @State private var isShowingWeight: Bool
     @State private var isShowingSettings: Bool
@@ -17,22 +19,27 @@ struct TodayView: View {
     @State private var wantsManualTargets = false
     @State private var loadErrorMessage: String?
 
-    init(logbook: Logbook, setupUnits: UnitSystem) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, setupUnits: UnitSystem) {
         self.logbook = logbook
+        self.genericFoods = genericFoods
         _day = State(initialValue: logbook.today)
         // Read once when the window opens: a new user goes straight into setup.
         let isSetupPending = (try? logbook.isSetupPending()) ?? false
         #if DEBUG
-        // Lets simulator checks open straight to a screen: `simctl launch <udid> <bundle id> -openWeight YES`,
-        // `-openSettings YES`, or `-runSetup YES` (setup filled in from the last run).
-        if UserDefaults.standard.bool(forKey: "runSetup") {
+        // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
+        // Settings and setup have their own options in DebugLaunchOptions.
+        let opensWeight = UserDefaults.standard.bool(forKey: "openWeight")
+        if DebugLaunchOptions.runsSetup {
             let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
             _firstLaunchSetup = State(initialValue: draft)
+        } else if opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil {
+            // Another screen was asked for; setup would cover it.
+            _firstLaunchSetup = State(initialValue: nil)
         } else {
             _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         }
-        _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
-        _isShowingSettings = State(initialValue: UserDefaults.standard.bool(forKey: "openSettings"))
+        _isShowingWeight = State(initialValue: opensWeight)
+        _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings)
         #else
         _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         _isShowingWeight = State(initialValue: false)
@@ -53,6 +60,7 @@ struct TodayView: View {
                         meal: meal,
                         entries: summary?.entries(in: meal) ?? [],
                         totals: summary?.totals(in: meal) ?? .zero,
+                        onAddFood: { addFoodMeal = meal },
                         onQuickAdd: { quickAddMeal = meal }
                     )
                 }
@@ -74,6 +82,14 @@ struct TodayView: View {
             .navigationDestination(isPresented: $isShowingWeight) {
                 WeightView(logbook: logbook)
             }
+            .sheet(item: $addFoodMeal) { meal in
+                FoodSearchSheet(
+                    search: FoodSearch(logbook: logbook, genericFoods: genericFoods),
+                    logbook: logbook,
+                    day: day,
+                    meal: meal
+                )
+            }
             .sheet(item: $quickAddMeal) { meal in
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
             }
@@ -91,6 +107,9 @@ struct TodayView: View {
                 Text(message)
             }
             .task(id: day) { await observeSummary() }
+            #if DEBUG
+            .onAppear { addFoodMeal = DebugLaunchOptions.addFoodMeal }
+            #endif
             .task { await followMidnight() }
         }
     }
@@ -147,20 +166,20 @@ struct TodayView: View {
 }
 
 #Preview("Light") {
-    TodayView(logbook: .preview(), setupUnits: .metric)
+    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    TodayView(logbook: .preview(), setupUnits: .metric)
+    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)
 }
 
 #Preview("No Targets") {
-    TodayView(logbook: .preview(withTargets: false, withEntries: false), setupUnits: .metric)
+    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
