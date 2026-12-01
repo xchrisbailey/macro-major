@@ -18,21 +18,42 @@ struct TodayView: View {
     @State private var isEditingTargets = false
     @State private var isShowingWeight: Bool
     @State private var loggedAgainCount = 0
+    @State private var isShowingSettings: Bool
+    @State private var firstLaunchSetup: SetupDraft?
+    /// Set when setup is skipped, so the Targets form opens once the calculator has gone.
+    @State private var wantsManualTargets = false
     @State private var loadErrorMessage: String?
     @State private var changeErrorMessage: String?
 
-    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, setupUnits: UnitSystem) {
         self.logbook = logbook
         self.genericFoods = genericFoods
         let today = logbook.today
         _today = State(initialValue: today)
+        // Read once when the window opens: a new user goes straight into setup.
+        let isSetupPending = (try? logbook.isSetupPending()) ?? false
         #if DEBUG
         _day = State(initialValue: today.adding(days: -DebugLaunchOptions.daysAgo, calendar: logbook.calendar))
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
-        _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
+        // Settings and setup have their own options in DebugLaunchOptions.
+        let opensWeight = UserDefaults.standard.bool(forKey: "openWeight")
+        if DebugLaunchOptions.runsSetup {
+            let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
+            _firstLaunchSetup = State(initialValue: draft)
+        } else if opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil {
+            // Another screen was asked for; setup would cover it.
+            _firstLaunchSetup = State(initialValue: nil)
+        } else {
+            _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
+        }
+        _isShowingWeight = State(initialValue: opensWeight)
+        _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings)
         #else
         _day = State(initialValue: today)
+        _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
         _isShowingWeight = State(initialValue: false)
+        _isShowingSettings = State(initialValue: false)
         #endif
     }
 
@@ -77,6 +98,9 @@ struct TodayView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Weight", systemImage: "scalemass", action: showWeight)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape", action: showSettings)
+                }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Copy Day to another Day", systemImage: "doc.on.doc", action: copyDay)
                         .disabled(summary?.isEmpty ?? true)
@@ -100,6 +124,12 @@ struct TodayView: View {
             }
             .sheet(isPresented: $isEditingTargets) {
                 TargetsForm(logbook: logbook, day: day, current: summary?.targets)
+            }
+            .sheet(isPresented: $isShowingSettings) {
+                SettingsView(logbook: logbook)
+            }
+            .fullScreenCover(item: $firstLaunchSetup, onDismiss: setupDismissed) { draft in
+                SetupView(logbook: logbook, draft: draft, onSkip: skipSetup)
             }
             .alert("Can't load this Day", item: $loadErrorMessage) { _ in
             } message: { message in
@@ -177,6 +207,25 @@ struct TodayView: View {
         }
     }
     #endif
+    private func showSettings() {
+        isShowingSettings = true
+    }
+
+    private func skipSetup() {
+        do {
+            try logbook.skipSetup()
+            wantsManualTargets = true
+            firstLaunchSetup = nil
+        } catch {
+            loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func setupDismissed() {
+        guard wantsManualTargets else { return }
+        wantsManualTargets = false
+        isEditingTargets = true
+    }
 
     /// Keeps the summary current as Log entries and Targets change, from any window.
     private func observeSummary() async {
@@ -207,20 +256,20 @@ struct TodayView: View {
 }
 
 #Preview("Light") {
-    TodayView(logbook: .preview(), genericFoods: .bundled())
+    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    TodayView(logbook: .preview(), genericFoods: .bundled())
+    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)
 }
 
 #Preview("No Targets") {
-    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled())
+    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled(), setupUnits: .metric)
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }

@@ -41,6 +41,16 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugOpenFirstFood")
     }
 
+    /// Opens Settings on launch: `-openSettings YES`.
+    static var opensSettings: Bool {
+        UserDefaults.standard.bool(forKey: "openSettings")
+    }
+
+    /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.
+    static var runsSetup: Bool {
+        UserDefaults.standard.bool(forKey: "runSetup")
+    }
+
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.
     static var portionUnitIndex: Int? {
         UserDefaults.standard.object(forKey: "debugPortionUnitIndex").flatMap { _ in
