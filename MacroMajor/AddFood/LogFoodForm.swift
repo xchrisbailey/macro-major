@@ -3,25 +3,32 @@ import MacroMajorKit
 import SwiftUI
 
 /// The Portion screen: logs an amount of a Food in grams, ounces or one of its Measures,
-/// showing the Portion's nutrition as the amount or unit changes.
+/// showing the Portion's nutrition as the amount or unit changes. A Custom food can be edited
+/// or deleted from here.
 struct LogFoodForm: View {
-    let food: Food
     let logbook: Logbook
     let day: Day
     let onLogged: () -> Void
 
+    /// The Food as shown; replaced when the user edits a Custom food here.
+    @State private var food: Food
     @State private var meal: Meal
-    @State private var unit = PortionUnit.grams
-    @State private var amount: Double? = PortionUnit.grams.defaultAmount
+    @State private var unit: PortionUnit
+    @State private var amount: Double?
+    @State private var editingCustomFood: CustomFood?
     @State private var saveErrorMessage: String?
     @FocusState private var isAmountFocused: Bool
+    @Environment(\.dismiss) private var dismiss
 
     init(food: Food, logbook: Logbook, day: Day, meal: Meal, onLogged: @escaping () -> Void) {
-        self.food = food
         self.logbook = logbook
         self.day = day
         self.onLogged = onLogged
+        _food = State(initialValue: food)
         _meal = State(initialValue: meal)
+        let unit = PortionUnit.starting(for: food)
+        _unit = State(initialValue: unit)
+        _amount = State(initialValue: unit.defaultAmount)
     }
 
     private var portion: Portion? {
@@ -61,10 +68,18 @@ struct LogFoodForm: View {
         .navigationTitle("Log food")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if food.source == .custom {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Edit Custom food", systemImage: "pencil", action: editCustomFood)
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add", systemImage: "checkmark", role: .confirm, action: add)
                     .disabled(portion == nil)
             }
+        }
+        .sheet(item: $editingCustomFood) { customFood in
+            CustomFoodForm(logbook: logbook, editing: customFood, onSaved: customFoodSaved, onDeleted: customFoodDeleted)
         }
         .alert("Can't log this", item: $saveErrorMessage) { _ in
         } message: { message in
@@ -75,6 +90,9 @@ struct LogFoodForm: View {
             isAmountFocused = true
             #if DEBUG
             applyDebugPortion()
+            if DebugLaunchOptions.opensEditCustomFood, food.source == .custom {
+                editCustomFood()
+            }
             #endif
         }
     }
@@ -100,6 +118,32 @@ struct LogFoodForm: View {
     }
     #endif
 
+    private func editCustomFood() {
+        do {
+            guard let customFood = try logbook.customFood(for: food.reference) else {
+                saveErrorMessage = CustomFoodError.notFound.message
+                return
+            }
+            editingCustomFood = customFood
+        } catch {
+            saveErrorMessage = error.localizedDescription
+        }
+    }
+
+    /// Shows the edited Custom food, keeping the Portion unless its Measure was removed.
+    private func customFoodSaved(_ customFood: CustomFood) {
+        food = customFood.food
+        if !food.portionUnits.contains(unit) {
+            unit = .starting(for: food)
+            amount = unit.defaultAmount
+        }
+    }
+
+    /// The Food no longer exists to log, so go back to search.
+    private func customFoodDeleted() {
+        dismiss()
+    }
+
     private func add() {
         guard let portion else { return }
         do {
@@ -117,6 +161,15 @@ struct LogFoodForm: View {
     let logbook = Logbook.preview()
     NavigationStack {
         LogFoodForm(food: .previewHummus, logbook: logbook, day: logbook.today, meal: .lunch, onLogged: {})
+    }
+    .tint(Colors.primary)
+    .bedrockFontSet(.katagami)
+}
+
+#Preview("Custom food, light") {
+    let logbook = Logbook.preview()
+    NavigationStack {
+        LogFoodForm(food: CustomFood.previewProteinBar.food, logbook: logbook, day: logbook.today, meal: .snacks, onLogged: {})
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)

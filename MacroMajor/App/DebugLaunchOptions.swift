@@ -8,7 +8,27 @@ import MacroMajorKit
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
 ///       -debugAddFoodMeal lunch -debugFoodQuery banana -debugOpenFirstFood YES \
 ///       -debugPortionUnitIndex 2 -debugPortionAmount 1.5
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugDaysAgo 1 -debugEditFirstEntry YES
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugAddFoodMeal dinner -debugOpenFirstSavedMeal YES
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
+///       -debugCannedTextLog YES -debugTextLog "2 eggs and toast" -debugTextLogEntry 2
 enum DebugLaunchOptions {
+    /// Opens the log this many Days before today. (A negative launch-argument value would
+    /// be read as another argument's name, so past Days are counted up.)
+    static var daysAgo: Int {
+        UserDefaults.standard.integer(forKey: "debugDaysAgo")
+    }
+
+    /// Opens the Edit sheet for the shown Day's first Log entry.
+    static var editsFirstEntry: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditFirstEntry")
+    }
+
+    /// Opens the Copy sheet for this Meal of the shown Day.
+    static var copyMeal: Meal? {
+        UserDefaults.standard.string(forKey: "debugCopyMeal").flatMap(Meal.init(rawValue:))
+    }
+
     /// Opens the Add food sheet for this Meal on launch.
     static var addFoodMeal: Meal? {
         UserDefaults.standard.string(forKey: "debugAddFoodMeal").flatMap(Meal.init(rawValue:))
@@ -24,6 +44,36 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugOpenFirstFood")
     }
 
+    /// Opens the Saved meals list on launch: `-openSavedMeals YES`.
+    static var opensSavedMeals: Bool {
+        UserDefaults.standard.bool(forKey: "openSavedMeals")
+    }
+
+    /// Opens the editor for the first Saved meal once the Saved meals list loads.
+    static var editsFirstSavedMeal: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditFirstSavedMeal")
+    }
+
+    /// Opens "Save as Saved meal" for this Meal of the shown Day.
+    static var saveMeal: Meal? {
+        UserDefaults.standard.string(forKey: "debugSaveMeal").flatMap(Meal.init(rawValue:))
+    }
+
+    /// Opens the first Saved meal in the Add food sheet, ready to log.
+    static var opensFirstSavedMeal: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenFirstSavedMeal")
+    }
+
+    /// Removes the last item on the Log Saved meal screen, to show an adjusted log.
+    static var dropsLastSavedMealItem: Bool {
+        UserDefaults.standard.bool(forKey: "debugDropLastSavedMealItem")
+    }
+
+    /// Opens the Portion of the first item on the Log Saved meal screen.
+    static var adjustsFirstSavedMealItem: Bool {
+        UserDefaults.standard.bool(forKey: "debugAdjustFirstSavedMealItem")
+    }
+
     /// Opens Settings on launch: `-openSettings YES`.
     static var opensSettings: Bool {
         UserDefaults.standard.bool(forKey: "openSettings")
@@ -32,6 +82,17 @@ enum DebugLaunchOptions {
     /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.
     static var runsSetup: Bool {
         UserDefaults.standard.bool(forKey: "runSetup")
+    }
+
+    /// Opens the New Custom food form from the Add food sheet: `-debugNewCustomFood YES`.
+    static var opensNewCustomFood: Bool {
+        UserDefaults.standard.bool(forKey: "debugNewCustomFood")
+    }
+
+    /// Opens the Edit Custom food form from the Portion screen of a Custom food:
+    /// `-debugEditCustomFood YES` (with `-debugOpenFirstFood YES`).
+    static var opensEditCustomFood: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditCustomFood")
     }
 
     /// Picks this unit on the Portion screen, by position: 0 grams, 1 ounces, then Measures.
@@ -46,6 +107,35 @@ enum DebugLaunchOptions {
         UserDefaults.standard.object(forKey: "debugPortionAmount").flatMap { _ in
             UserDefaults.standard.double(forKey: "debugPortionAmount")
         }
+    }
+
+    /// Opens Text log on launch, types this sentence and finds its foods.
+    static var textLogSentence: String? {
+        UserDefaults.standard.string(forKey: "debugTextLog")
+    }
+
+    /// Uses fixed Text log items instead of the on-device model, and offers Text log even
+    /// where the model isn't available (the Simulator, usually).
+    static var usesCannedTextLog: Bool {
+        UserDefaults.standard.bool(forKey: "debugCannedTextLog")
+    }
+
+    /// Opens this proposed entry, by position, once the proposal arrives.
+    static var textLogEntryIndex: Int? {
+        UserDefaults.standard.object(forKey: "debugTextLogEntry").flatMap { _ in
+            UserDefaults.standard.integer(forKey: "debugTextLogEntry")
+        }
+    }
+
+    /// Seconds to wait before opening Text log, so `devicectl device appResize start` can
+    /// begin first (it refuses while a sheet is up).
+    static var textLogDelay: Double {
+        UserDefaults.standard.double(forKey: "debugTextLogDelay")
+    }
+
+    /// Also opens Choose Food for that entry.
+    static var opensTextLogFoodPicker: Bool {
+        UserDefaults.standard.bool(forKey: "debugTextLogChooseFood")
     }
 }
 #endif

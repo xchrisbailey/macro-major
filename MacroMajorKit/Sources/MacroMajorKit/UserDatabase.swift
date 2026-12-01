@@ -86,6 +86,8 @@ public struct UserDatabase: Sendable {
                 t.add(column: "portionMeasureGrams", .double)
             }
         }
+        StoredFoodRow.registerMigration(in: &migrator)
+        SavedMealRow.registerMigration(in: &migrator)
         return migrator
     }
 }
@@ -97,9 +99,11 @@ struct CorruptRowError: Error {
     let id: UUID
 }
 
-struct LogEntryRow: Codable, FetchableRecord, PersistableRecord {
+struct LogEntryRow: Codable, Identifiable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "logEntry"
-    static let databaseUUIDEncodingStrategy = DatabaseUUIDEncodingStrategy.lowercaseString
+    static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy {
+        .lowercaseString
+    }
 
     var id: UUID
     var day: String
@@ -219,7 +223,9 @@ struct PortionColumns {
 
 struct TargetsRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "targets"
-    static let databaseUUIDEncodingStrategy = DatabaseUUIDEncodingStrategy.lowercaseString
+    static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy {
+        .lowercaseString
+    }
 
     var id: UUID
     var effectiveFrom: String
