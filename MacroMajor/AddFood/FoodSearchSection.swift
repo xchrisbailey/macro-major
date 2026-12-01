@@ -6,6 +6,8 @@ import SwiftUI
 struct FoodSearchSection: View {
     let title: LocalizedStringResource
     let foods: [Food]
+    /// Where the group's data comes from, with a link to the Sources and Licenses screen;
+    /// the stack must register `attributionDestinations()`.
     var credit: LocalizedStringResource?
 
     var body: some View {
@@ -22,9 +24,15 @@ struct FoodSearchSection: View {
                     .foregroundStyle(Colors.textMuted)
             } footer: {
                 if let credit {
-                    Text(credit)
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
+                    VStack(alignment: .leading, spacing: Space.s0) {
+                        Text(credit)
+                            .foregroundStyle(Colors.textMuted)
+                        // Caption text alone is far shorter than the 44 pt minimum tap target.
+                        NavigationLink("Sources and Licenses", value: AttributionRoute.sources)
+                            .frame(minHeight: Space.s12)
+                            .contentShape(.rect)
+                    }
+                    .bedrockType(.caption)
                 }
             }
             .listRowBackground(Colors.bgSurface)
@@ -37,6 +45,7 @@ struct FoodSearchSection: View {
         List {
             FoodSearchSection(title: "Generic foods", foods: [.previewHummus, .previewBanana], credit: "Generic foods from USDA FoodData Central.")
         }
+        .attributionDestinations()
     }
     .bedrockFontSet(.katagami)
 }
