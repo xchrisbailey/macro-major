@@ -7,7 +7,7 @@ import Foundation
 /// last 21 days (from setup, if that's more recent) and the change in Trend weight over the
 /// same Days. It only proposes Targets with enough recent data; otherwise it holds them
 /// and says why.
-public struct CheckIn: Hashable, Sendable {
+public struct CheckIn: Hashable, Identifiable, Sendable {
     /// Days the first Check-in waits after setup, so early noise doesn't drive Targets.
     public static let firstCheckInWait = 14
     /// Days of intake and Trend weight change a Check-in estimates Expenditure from.
@@ -39,6 +39,9 @@ public struct CheckIn: Hashable, Sendable {
     public let recentWeighInDays: Int
     public let outcome: Outcome
 
+    /// There's at most one Check-in per Day.
+    public var id: Day { day }
+
     public enum Outcome: Hashable, Sendable {
         case proposal(Proposal)
         /// Too little data to move Targets; they stay as they are.
@@ -56,6 +59,8 @@ public struct CheckIn: Hashable, Sendable {
     public struct Proposal: Hashable, Sendable {
         /// First and last Day the Expenditure estimate looked at.
         public let window: ClosedRange<Day>
+        /// Days in the window: 21, or fewer while setup is more recent.
+        public let windowDays: Int
         /// Logged days in the window.
         public let loggedDays: Int
         /// Mean calories a Logged day in the window, counting fasting days as zero.

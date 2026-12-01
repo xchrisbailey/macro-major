@@ -172,6 +172,7 @@ extension Logbook {
         )
         let proposal = CheckIn.Proposal(
             window: windowStart...end,
+            windowDays: windowStart.days(until: end, calendar: calendar) + 1,
             loggedDays: windowIntake.count,
             averageIntake: averageIntake,
             trendChange: trendChange,

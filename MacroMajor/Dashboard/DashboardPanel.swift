@@ -2,7 +2,8 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// The right-hand side of the dashboard: Macro rings and the Trend weight chart for the selected Day.
+/// The right-hand side of the dashboard: Macro rings and the Trend weight chart for the
+/// selected Day, and the week's Check-in.
 struct DashboardPanel: View {
     let logbook: Logbook
     let day: Day
@@ -16,6 +17,9 @@ struct DashboardPanel: View {
                 }
                 DashboardCard(title: "Weight") {
                     TrendWeight(logbook: logbook, day: day)
+                }
+                DashboardCard(title: "Check-in") {
+                    CheckInOverview(logbook: logbook)
                 }
             }
             .padding(Space.s4)

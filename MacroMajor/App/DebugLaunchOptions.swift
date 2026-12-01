@@ -145,6 +145,12 @@ enum DebugLaunchOptions {
         UserDefaults.standard.double(forKey: "debugTextLogDelay")
     }
 
+    /// Seconds to wait before offering a due Check-in on launch: `-debugCheckInDelay 20`,
+    /// so `devicectl device appResize start` can begin first.
+    static var checkInDelay: Double {
+        UserDefaults.standard.double(forKey: "debugCheckInDelay")
+    }
+
     /// Also opens Choose Food for that entry.
     static var opensTextLogFoodPicker: Bool {
         UserDefaults.standard.bool(forKey: "debugTextLogChooseFood")

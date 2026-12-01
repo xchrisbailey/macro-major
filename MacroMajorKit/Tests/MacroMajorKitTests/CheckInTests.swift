@@ -76,6 +76,8 @@ struct CheckInTests {
 
         // 14 Logged days (1–14 Nov, the 21-day window starts at setup) averaging 2259 kcal,
         // Trend weight unchanged: this window alone says 2259 kcal a day.
+        #expect(proposal.window == setupDay...november(14))
+        #expect(proposal.windowDays == 14)
         #expect(proposal.loggedDays == 14)
         #expect(proposal.averageIntake == 2259)
         #expect(proposal.trendChange.value == 0)
@@ -184,6 +186,7 @@ struct CheckInTests {
         // 2384 − 550 = 1834 kcal, 175 under 2009. Fat 25% of 1834 ÷ 9 = 50.9 → 51 g;
         // carbs (1834 − 640 − 459) ÷ 4 = 183.75 → 184 g.
         #expect(proposal.window == november(1)...november(21))
+        #expect(proposal.windowDays == 21)
         #expect(proposal.previousExpenditure == 2509)
         #expect(proposal.expenditure == 2384)
         #expect(proposal.currentTargets?.macros.calories == 2009)
