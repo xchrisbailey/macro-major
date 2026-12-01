@@ -11,16 +11,28 @@ struct DayMarkButton: View {
         if let summary {
             if summary.isEmpty {
                 if summary.mark == .complete {
-                    Button("Unmark Fasting Day", systemImage: "xmark.circle") { onMark(nil) }
+                    Button("Unmark Fasting Day", systemImage: "xmark.circle", action: clearMark)
                 } else {
-                    Button("Mark as Fasting Day", systemImage: "checkmark.circle") { onMark(.complete) }
+                    Button("Mark as Fasting Day", systemImage: "checkmark.circle", action: markComplete)
                 }
             } else if summary.mark == .incomplete {
-                Button("Mark Day Complete", systemImage: "checkmark.circle") { onMark(nil) }
+                Button("Mark Day Complete", systemImage: "checkmark.circle", action: clearMark)
             } else {
-                Button("Mark Day Incomplete", systemImage: "circle.dashed") { onMark(.incomplete) }
+                Button("Mark Day Incomplete", systemImage: "circle.dashed", action: markIncomplete)
             }
         }
+    }
+
+    private func clearMark() {
+        onMark(nil)
+    }
+
+    private func markComplete() {
+        onMark(.complete)
+    }
+
+    private func markIncomplete() {
+        onMark(.incomplete)
     }
 }
 

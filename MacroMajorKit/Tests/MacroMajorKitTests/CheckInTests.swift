@@ -331,5 +331,20 @@ struct CheckInTests {
         }
         #expect(next == november(24))
     }
-}
 
+    @Test func statusUpdatesFollowTheAnswer() async throws {
+        let (logbook, clock) = try setUpLogbook()
+        try logbook.logSteadyDays(1...14, calories: 2259, kilograms: 80)
+        clock.set("2026-11-15T09:00:00-05:00")
+        var updates = logbook.checkInStatusUpdates().makeAsyncIterator()
+
+        let checkIn = try #require(try await updates.next()?.dueCheckIn)
+        try logbook.accept(checkIn)
+
+        guard case .upToDate(let last, _) = try await updates.next() else {
+            Issue.record("Expected the status to follow the answer")
+            return
+        }
+        #expect(last.decision == .accepted)
+    }
+}

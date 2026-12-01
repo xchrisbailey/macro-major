@@ -12,28 +12,23 @@ struct CheckInStatusSummary: View {
     var body: some View {
         // One container whichever branch runs, so the card keeps a stable shape.
         VStack(alignment: .leading, spacing: Space.s3) {
-            content
-        }
-    }
-
-    @ContentBuilder
-    private var content: some View {
-        switch status {
-        case .needsSetup:
-            message("Check-ins start once you've run the setup calculator in Settings.")
-        case .waiting(let first):
-            message("Your first Check-in is \(title(of: first)). It waits for 14 days of data so early noise doesn't move your Targets.")
-        case .due(let checkIn):
-            message(dueMessage(for: checkIn))
-            Button("Review Check-in", systemImage: "chart.line.text.clipboard") {
-                onOpen(checkIn)
+            switch status {
+            case .needsSetup:
+                message("Check-ins start once you've run the setup calculator in Settings.")
+            case .waiting(let first):
+                message("First Check-in: \(title(of: first)). It waits for 14 days of data so early noise doesn't move your Targets.")
+            case .due(let checkIn):
+                message(dueMessage(for: checkIn))
+                Button("Review Check-in", systemImage: "chart.line.text.clipboard") {
+                    onOpen(checkIn)
+                }
+                .buttonStyle(.borderedProminent)
+            case .upToDate(let last, let next):
+                message(lastMessage(for: last))
+                Text("Next Check-in: \(title(of: next))")
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
             }
-            .buttonStyle(.borderedProminent)
-        case .upToDate(let last, let next):
-            message(lastMessage(for: last))
-            Text("Next Check-in: \(title(of: next))")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
         }
     }
 
