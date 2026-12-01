@@ -6,27 +6,40 @@ import SwiftUI
 struct EditLogEntryForm: View {
     let entry: LogEntry
     let logbook: Logbook
+    let search: FoodSearch
 
-    @State private var grams: Double?
+    @State private var units: [PortionUnit]
+    @State private var unit: PortionUnit
+    @State private var amount: Double?
     @State private var meal: Meal
     @State private var date: Date
     @State private var isConfirmingDelete = false
     @State private var saveErrorMessage: String?
+    @FocusState private var isAmountFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(entry: LogEntry, logbook: Logbook) {
+    init(entry: LogEntry, logbook: Logbook, search: FoodSearch) {
         self.entry = entry
         self.logbook = logbook
-        _grams = State(initialValue: entry.portion?.grams)
+        self.search = search
+        let unit = entry.portion?.unit ?? .grams
+        _units = State(initialValue: Self.units(including: unit, from: [.grams, .ounces]))
+        _unit = State(initialValue: unit)
+        _amount = State(initialValue: entry.portion?.amount)
         _meal = State(initialValue: entry.meal)
         _date = State(initialValue: entry.day.startDate(in: logbook.calendar))
     }
 
-    /// The Portion in the field, `nil` while it isn't a weight anyone could have eaten.
-    /// Edits are in grams until a Food's Measures can be picked here.
+    /// The Portion in the fields, `nil` while it isn't an amount anyone could have eaten.
     private var portion: Portion? {
-        guard let grams, grams.isFinite, grams > 0 else { return nil }
-        return .grams(grams)
+        guard let amount, amount.isFinite, amount > 0 else { return nil }
+        return unit.portion(amount)
+    }
+
+    /// `units` with `unit` in it, so the entry's own Measure stays pickable even if the Food
+    /// no longer lists it.
+    private static func units(including unit: PortionUnit, from units: [PortionUnit]) -> [PortionUnit] {
+        units.contains(unit) ? units : units + [unit]
     }
 
     var body: some View {
@@ -37,7 +50,7 @@ struct EditLogEntryForm: View {
                         .bedrockType(.title3)
                         .foregroundStyle(Colors.text)
                     if entry.portion != nil {
-                        NutrientField(title: "Weight", unit: "g", value: $grams)
+                        PortionFields(units: units, unit: $unit, amount: $amount, isAmountFocused: $isAmountFocused)
                     }
                     Picker("Meal", selection: $meal) {
                         ForEach(Meal.allCases) { meal in
@@ -84,7 +97,23 @@ struct EditLogEntryForm: View {
             } message: { message in
                 Text(message)
             }
+            .onChange(of: unit, unitChanged)
+            .task { await loadFoodUnits() }
         }
+    }
+
+    /// Converts the amount so switching units keeps the same weight: 150 g becomes 5.29 oz.
+    private func unitChanged(from oldUnit: PortionUnit, to newUnit: PortionUnit) {
+        guard let amount, amount.isFinite, amount > 0 else { return }
+        let gramsPerUnit = newUnit.portion(1).grams
+        guard gramsPerUnit > 0 else { return }
+        self.amount = (oldUnit.portion(amount).grams / gramsPerUnit * 100).rounded() / 100
+    }
+
+    /// Offers the Food's current Measures too, when the Food can still be found.
+    private func loadFoodUnits() async {
+        guard entry.portion != nil, let food = try? await search.currentFood(for: entry) else { return }
+        units = Self.units(including: unit, from: food.portionUnits)
     }
 
     private func cancel() {
@@ -97,7 +126,7 @@ struct EditLogEntryForm: View {
 
     private func save() {
         do {
-            // Only a changed weight is passed on, so moving an entry never rescales its
+            // Only a changed Portion is passed on, so moving an entry never rescales its
             // nutrition through a rounded field value.
             let changedPortion = portion == entry.portion ? nil : portion
             try logbook.updateLogEntry(
@@ -108,7 +137,7 @@ struct EditLogEntryForm: View {
             )
             dismiss()
         } catch LogbookError.invalidPortion {
-            saveErrorMessage = String(localized: "Enter a weight above zero.")
+            saveErrorMessage = String(localized: "Enter an amount above zero.")
         } catch LogbookError.logEntryNotFound {
             saveErrorMessage = String(localized: "This Log entry was deleted in another window.")
         } catch {
@@ -128,9 +157,9 @@ struct EditLogEntryForm: View {
 
 #Preview("Light") {
     let logbook = Logbook.preview()
-    let entry = (try? logbook.summary(for: logbook.today))?.entries(in: .dinner).first
+    let entry = (try? logbook.summary(for: logbook.today))?.entries(in: .snacks).first
     if let entry {
-        EditLogEntryForm(entry: entry, logbook: logbook)
+        EditLogEntryForm(entry: entry, logbook: logbook, search: .preview(logbook: logbook))
             .tint(Colors.primary)
             .bedrockFontSet(.katagami)
     }
@@ -140,7 +169,7 @@ struct EditLogEntryForm: View {
     let logbook = Logbook.preview()
     let entry = (try? logbook.summary(for: logbook.today))?.entries(in: .lunch).first
     if let entry {
-        EditLogEntryForm(entry: entry, logbook: logbook)
+        EditLogEntryForm(entry: entry, logbook: logbook, search: .preview(logbook: logbook))
             .tint(Colors.primary)
             .bedrockFontSet(.katagami)
             .preferredColorScheme(.dark)

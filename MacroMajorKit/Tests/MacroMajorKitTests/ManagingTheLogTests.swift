@@ -42,6 +42,17 @@ struct ManagingTheLogTests {
         #expect(try logbook.summary(for: today).totals.calories.isClose(to: 114.5))
     }
 
+    @Test func editingCanSwitchAMeasurePortionToOunces() throws {
+        let tablespoon = Measure(name: "tablespoon", grams: 15)
+        let logged = try logbook.log(hummus, portion: .measure(tablespoon, count: 2), to: .lunch, on: today)
+
+        let edited = try logbook.updateLogEntry(logged.id, portion: .ounces(2))
+
+        #expect(edited.portion == .ounces(2))
+        // 229 kcal per 100 g × 2 oz (56.7 g).
+        #expect(edited.nutrition.macros.calories.isClose(to: 2.29 * 2 * Portion.gramsPerOunce))
+    }
+
     @Test func changingTheMealMovesTheEntry() throws {
         let logged = try logbook.log(hummus, portion: .grams(150), to: .lunch, on: today)
 

@@ -93,7 +93,7 @@ struct TodayView: View {
                 QuickAddForm(logbook: logbook, day: day, meal: meal)
             }
             .sheet(item: $editingEntry) { entry in
-                EditLogEntryForm(entry: entry, logbook: logbook)
+                EditLogEntryForm(entry: entry, logbook: logbook, search: search)
             }
             .sheet(item: $copySource) { source in
                 CopyToDayForm(logbook: logbook, source: source, entryCount: entryCount(of: source), onCopied: show)
