@@ -86,6 +86,7 @@ public struct UserDatabase: Sendable {
                 t.add(column: "portionMeasureGrams", .double)
             }
         }
+        SavedMealRow.registerMigration(in: &migrator)
         return migrator
     }
 }

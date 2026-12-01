@@ -24,6 +24,10 @@ public enum LogbookError: Error, Hashable, Sendable {
     case quickAddHasNoPortion
     /// The Log entry was deleted, possibly from another window.
     case logEntryNotFound
+    /// A Saved meal needs a name and at least one item, each one something a person could eat.
+    case invalidSavedMeal
+    /// The Saved meal was deleted, possibly from another window.
+    case savedMealNotFound
 }
 
 /// The app's way into the user's log: logging, Day summaries and Targets.
