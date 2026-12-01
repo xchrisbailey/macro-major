@@ -17,7 +17,7 @@ public enum LogbookError: Error, Hashable, Sendable {
 public final class Logbook: Sendable {
     let database: UserDatabase
     public let calendar: Calendar
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
 
     public init(
         database: UserDatabase,
