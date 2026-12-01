@@ -2,7 +2,8 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// The one search box: finds a Food as the user types, then opens it to log a Portion.
+/// The one search box: finds a Saved meal or a Food as the user types, then opens it to log.
+/// Before anything is typed it lists the Saved meals.
 struct FoodSearchSheet: View {
     let search: FoodSearch
     let logbook: Logbook
@@ -10,11 +11,13 @@ struct FoodSearchSheet: View {
     let meal: Meal
 
     @State private var query = ""
-    @State private var path: [Food] = []
+    @State private var path = NavigationPath()
+    @State private var savedMeals: [SavedMeal] = []
     @State private var results = FoodSearchResults.empty
     /// The query `results` answer, so "no results" isn't shown for a query still being searched.
     @State private var resultsQuery = ""
     @State private var searchErrorMessage: String?
+    @State private var logErrorMessage: String?
     /// Bumped to search again for the same text after a Custom food or Recipe was created,
     /// edited or deleted.
     @State private var searchGeneration = 0
@@ -26,6 +29,7 @@ struct FoodSearchSheet: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                SavedMealSearchSection(savedMeals: shownSavedMeals, meal: meal, onLog: log)
                 FoodSearchSection(title: "History", foods: results.history)
                 FoodSearchSection(
                     title: "Generic foods",
@@ -44,13 +48,16 @@ struct FoodSearchSheet: View {
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
             .overlay {
-                FoodSearchEmptyState(
-                    query: query,
-                    resultsQuery: resultsQuery,
-                    isEmpty: results.isEmpty,
-                    isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                    onCreateCustomFood: createCustomFood
-                )
+                // Before typing, the Saved meals list takes the empty state's place.
+                if !isQueryBlank || savedMeals.isEmpty {
+                    FoodSearchEmptyState(
+                        query: query,
+                        resultsQuery: resultsQuery,
+                        isEmpty: results.isEmpty,
+                        isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                        onCreateCustomFood: createCustomFood
+                    )
+                }
             }
             .searchable(text: $query, prompt: Text("Search foods"))
             .searchFocused($isSearchFocused)
@@ -59,6 +66,9 @@ struct FoodSearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Food.self) { food in
                 LogFoodForm(food: food, logbook: logbook, search: search, day: day, meal: meal, onLogged: close)
+            }
+            .navigationDestination(for: SavedMeal.self) { savedMeal in
+                LogSavedMealForm(savedMeal: savedMeal, logbook: logbook, day: day, meal: meal, onLogged: close)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -81,7 +91,12 @@ struct FoodSearchSheet: View {
             } message: { message in
                 Text(message)
             }
+            .alert("Can't log this Saved meal", item: $logErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
             .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
+            .task { await observeSavedMeals() }
             .onChange(of: path.isEmpty, pathEmptinessChanged)
             .onAppear(perform: focusSearch)
             #if DEBUG
@@ -125,17 +140,53 @@ struct FoodSearchSheet: View {
     /// Opens the new Recipe's Portion screen so it can be logged straight away.
     private func recipeCreated(_ recipe: Recipe) {
         searchGeneration += 1
-        path = [recipe.food]
+        path = NavigationPath([recipe.food])
     }
 
     /// Opens the new Custom food's Portion screen so it can be logged straight away.
     private func customFoodCreated(_ customFood: CustomFood) {
         searchGeneration += 1
-        path = [customFood.food]
+        path = NavigationPath([customFood.food])
+    }
+
+    private var isQueryBlank: Bool {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Every Saved meal before anything is typed, then the ones matching the query.
+    private var shownSavedMeals: [SavedMeal] {
+        isQueryBlank ? savedMeals : results.savedMeals
     }
 
     private func close() {
         dismiss()
+    }
+
+    /// Logs the Saved meal as it is, from the row's swipe or context menu.
+    private func log(_ savedMeal: SavedMeal) {
+        do {
+            try logbook.log(savedMeal, to: meal, on: day)
+            close()
+        } catch {
+            logErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func observeSavedMeals() async {
+        do {
+            for try await savedMeals in logbook.savedMealsUpdates() {
+                self.savedMeals = savedMeals
+                #if DEBUG
+                if DebugLaunchOptions.opensFirstSavedMeal, isQueryBlank, path.isEmpty, let first = savedMeals.first {
+                    path.append(first)
+                }
+                #endif
+            }
+        } catch is CancellationError {
+            // The sheet closed.
+        } catch {
+            searchErrorMessage = error.localizedDescription
+        }
     }
 
     /// Searches after a short pause in typing; a new keystroke cancels the pending search.
@@ -147,9 +198,12 @@ struct FoodSearchSheet: View {
             results = found
             resultsQuery = query
             #if DEBUG
+            if DebugLaunchOptions.opensFirstSavedMeal, path.isEmpty, let first = found.savedMeals.first {
+                path.append(first)
+            }
             if DebugLaunchOptions.opensFirstFood, path.isEmpty,
                let first = found.history.first ?? found.genericFoods.first {
-                path = [first]
+                path.append(first)
             }
             #endif
         } catch is CancellationError {

@@ -15,6 +15,11 @@ package struct SearchText: Hashable, Sendable {
             .map(String.init)
     }
 
+    /// Words that are already lowercased and folded, such as another SearchText's.
+    package init(words: [String]) {
+        self.words = words
+    }
+
     /// The words joined by single spaces; what's stored for ranking in the food databases.
     package var normalized: String { words.joined(separator: " ") }
 

@@ -71,6 +71,25 @@ struct GenericFoodsBuilderTests {
         #expect(chips.measures == [Measure(name: "oz", grams: 28.35), Measure(name: "cup", grams: 75)])
     }
 
+    @Test func foundationFoodsWithoutMeasuresBorrowTheReplacedSRLegacyMeasures() async throws {
+        let output = GenericFoodsFixture.temporaryURL()
+        let report = try GenericFoodsBuilder(foundation: GenericFoodsFixture.foundation, srLegacy: GenericFoodsFixture.srLegacy)
+            .build(to: output)
+        let generic = try GenericFoodsDatabase.open(at: output)
+
+        // Foundation's raspberries have no Measures; SR Legacy's same-named food had two.
+        let raspberries = try #require(await generic.food(for: .generic(2000007)))
+        #expect(raspberries.measures == [Measure(name: "cup", grams: 148), Measure(name: "berries", grams: 1.36)])
+        #expect(raspberries.nutritionPer100Grams.macros.calories == 64)
+        #expect(try await generic.food(for: .generic(100008)) == nil)
+
+        // Foundation's banana has its own Measure, so SR Legacy's "cup, sliced" stays behind.
+        let banana = try #require(await generic.food(for: .generic(2000001)))
+        #expect(banana.measures.map(\.name) == [#"1 medium (7" to 7-7/8" long)"#])
+
+        #expect(report.foodsWithBorrowedMeasures == 1)
+    }
+
     @Test func refusesAReleaseMissingAFile() throws {
         let broken = FileManager.default.temporaryDirectory.appending(path: "usda-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: broken, withIntermediateDirectories: true)

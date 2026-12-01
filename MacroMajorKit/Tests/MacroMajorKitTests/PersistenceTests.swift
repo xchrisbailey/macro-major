@@ -40,6 +40,7 @@ struct PersistenceTests {
         let entry: LogEntry
         let weighIn: WeighIn
         let customFood: CustomFood
+        let savedMeal: SavedMeal
         let recipe: Recipe
         do {
             let logbook = try Logbook.fixture(clock: clock, database: .open(at: url))
@@ -51,6 +52,10 @@ struct PersistenceTests {
                 basis: .serving(Measure(name: "bar", grams: 60)),
                 nutrition: Nutrition(macros: Macros(calories: 240, protein: 20, carbs: 24, fat: 9))
             ))
+            savedMeal = try logbook.createSavedMeal(
+                named: "Usual lunch",
+                items: [SavedMeal.Item(quickAdd: Macros(calories: 500, protein: 30, carbs: 50, fat: 20))]
+            )
             recipe = try logbook.createRecipe(Recipe(
                 name: "Bar halves",
                 ingredients: [RecipeIngredient(food: customFood.food, portion: .grams(60))],
@@ -58,6 +63,10 @@ struct PersistenceTests {
             ))
         }
 
+        let savedMealID = RawID(type: "text", value: savedMeal.id.uuidString.lowercased())
+        #expect(try rawIDs(in: "savedMeal", at: url) == [savedMealID])
+        #expect(try rawIDs(in: "savedMealItem", at: url) == [.init(type: "text", value: savedMeal.items[0].id.uuidString.lowercased())])
+        #expect(try rawIDs(in: "savedMealItem", column: "savedMealId", at: url) == [savedMealID])
         #expect(try rawIDs(in: "logEntry", at: url) == [.init(type: "text", value: entry.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "weighIn", at: url) == [.init(type: "text", value: weighIn.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
