@@ -20,6 +20,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				MacroMajor.entitlements,
 			);
 			target = 4D4D00000000000000000006 /* MacroMajor */;
 		};
@@ -265,6 +266,7 @@
 		4D4D0000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MacroMajor/MacroMajor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -273,6 +275,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Macro Major";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Macro Major uses the camera to scan food barcodes.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Macro Major reads body weight from Apple Health, such as readings from a smart scale, as Weigh-ins.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Macro Major writes what you log (calories, protein, carbs, fat, fiber, sugar and sodium) and your Weigh-ins to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -300,6 +304,7 @@
 		4D4D0000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MacroMajor/MacroMajor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -308,6 +313,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Macro Major";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Macro Major uses the camera to scan food barcodes.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Macro Major reads body weight from Apple Health, such as readings from a smart scale, as Weigh-ins.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Macro Major writes what you log (calories, protein, carbs, fat, fiber, sugar and sodium) and your Weigh-ins to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

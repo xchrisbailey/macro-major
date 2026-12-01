@@ -107,6 +107,29 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugEditCustomFood")
     }
 
+    /// Opens the New Recipe form from the Add food sheet: `-debugNewRecipe YES`.
+    static var opensNewRecipe: Bool {
+        UserDefaults.standard.bool(forKey: "debugNewRecipe")
+    }
+
+    /// Opens the Edit Recipe form from the Portion screen of a Recipe:
+    /// `-debugEditRecipe YES` (with `-debugOpenFirstFood YES`).
+    static var opensEditRecipe: Bool {
+        UserDefaults.standard.bool(forKey: "debugEditRecipe")
+    }
+
+    /// Pushes ingredient search when the Recipe form opens and types this into it:
+    /// `-debugIngredientQuery oats` (with `-debugNewRecipe YES`).
+    static var ingredientQuery: String? {
+        UserDefaults.standard.string(forKey: "debugIngredientQuery")
+    }
+
+    /// Opens the first ingredient search result: `-debugOpenFirstIngredient YES` (with
+    /// `-debugIngredientQuery`).
+    static var opensFirstIngredient: Bool {
+        UserDefaults.standard.bool(forKey: "debugOpenFirstIngredient")
+    }
+
     /// Opens the barcode scanner from the Add food sheet: `-debugOpenScanner YES`.
     static var opensScanner: Bool {
         UserDefaults.standard.bool(forKey: "debugOpenScanner") || scanBarcode != nil
@@ -122,6 +145,21 @@ enum DebugLaunchOptions {
     static var portionUnitIndex: Int? {
         UserDefaults.standard.object(forKey: "debugPortionUnitIndex").flatMap { _ in
             UserDefaults.standard.integer(forKey: "debugPortionUnitIndex")
+        }
+    }
+
+    /// Turns Health sync on at launch, as the Settings toggle does: `-debugTurnOnHealthSync YES`.
+    static var turnsOnHealthSync: Bool {
+        UserDefaults.standard.bool(forKey: "debugTurnOnHealthSync")
+    }
+
+    /// Writes a plain body-mass reading of this many kilograms to Health at launch, the way
+    /// a smart scale's app would (no sync identifier). Install a second copy under another
+    /// bundle id (`PRODUCT_BUNDLE_IDENTIFIER=…Scale`) so Health sees it as another app:
+    /// `-debugScaleReadingKilograms 81.3`.
+    static var scaleReadingKilograms: Double? {
+        UserDefaults.standard.object(forKey: "debugScaleReadingKilograms").flatMap { _ in
+            UserDefaults.standard.double(forKey: "debugScaleReadingKilograms")
         }
     }
 

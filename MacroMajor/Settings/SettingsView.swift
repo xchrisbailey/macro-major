@@ -26,6 +26,7 @@ struct SettingsView: View {
     #endif
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.health) private var health
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -40,6 +41,10 @@ struct SettingsView: View {
                 .listRowBackground(Colors.bgSurface)
 
                 UnitsSection(units: $units)
+
+                if let health {
+                    HealthSettingsSection(logbook: logbook, health: health, errorMessage: $errorMessage)
+                }
 
                 SetupSettingsSection(
                     lastSetup: lastSetup,
