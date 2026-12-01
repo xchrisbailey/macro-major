@@ -70,6 +70,8 @@ public struct UserDatabase: Sendable {
                 t.column("fat", .double).notNull()
             }
         }
+        WeighInRow.registerMigration(in: &migrator)
+        SettingRow.registerMigration(in: &migrator)
         migrator.registerMigration("logEntryPortion") { db in
             try db.alter(table: LogEntryRow.databaseTableName) { t in
                 t.add(column: "portionKind", .text)
