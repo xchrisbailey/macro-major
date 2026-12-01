@@ -119,7 +119,10 @@ extension FoodSearch {
         case .custom:
             // `nil` once deleted, so the entry's kept nutrition is used.
             return try logbook.customFood(for: reference)?.food
-        case .branded, .openFoodFacts, .recipe:
+        case .recipe:
+            // `nil` once deleted, so the entry's kept nutrition is used.
+            return try logbook.recipe(for: reference)?.food
+        case .branded, .openFoodFacts:
             // Later tickets resolve these; until then the entry's own nutrition is used.
             return nil
         }

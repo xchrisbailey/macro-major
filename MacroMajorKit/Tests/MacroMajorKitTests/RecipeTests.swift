@@ -139,4 +139,77 @@ struct RecipeTests {
         #expect(throws: RecipeError.notFound) { try logbook.updateRecipe(recipe) }
         #expect(throws: RecipeError.notFound) { try logbook.deleteRecipe(id: recipe.id) }
     }
+
+    @Test func namesAreTrimmed() throws {
+        var recipe = porridge(yield: .servings(4))
+        recipe.name = "  Porridge \n"
+
+        #expect(try logbook.createRecipe(recipe).name == "Porridge")
+        #expect(try logbook.recipe(id: recipe.id)?.name == "Porridge")
+    }
+
+    @Test(arguments: [
+        (" ", [Portion.grams(100)], RecipeYield.servings(2), RecipeError.blankName),
+        ("Porridge", [], .servings(2), .noIngredients),
+        ("Porridge", [.grams(0)], .servings(2), .invalidIngredient),
+        ("Porridge", [.grams(100)], .servings(0), .invalidYield),
+        ("Porridge", [.grams(100)], .cookedWeight(grams: .infinity), .invalidYield),
+    ])
+    func rejectsRecipesThatCantBeLogged(name: String, portions: [Portion], yield: RecipeYield, error: RecipeError) throws {
+        let recipe = Recipe(name: name, ingredients: portions.map { RecipeIngredient(food: oats, portion: $0) }, yield: yield)
+
+        #expect(throws: error) { try logbook.createRecipe(recipe) }
+    }
+
+    @Test func recipesAreFoundInTheHistoryGroupBeforeTheyAreLogged() async throws {
+        let recipe = try logbook.createRecipe(porridge(yield: .servings(4)))
+        let generic = try GenericFoodsFixture.build()
+
+        let results = try await FoodSearch(logbook: logbook, genericFoods: generic).results(for: "porr")
+
+        #expect(results.history == [recipe.food])
+        #expect(results.genericFoods.isEmpty)
+    }
+
+    @Test func recipesRankWithHistoryByMatchThenUse() async throws {
+        let bread = try logbook.createCustomFood(CustomFood(name: "Banana bread", basis: .per100Grams, nutrition: Nutrition(macros: Macros(calories: 320, protein: 5, carbs: 50, fat: 11))))
+        var pancakes = porridge(yield: .servings(2))
+        pancakes.name = "Banana pancakes"
+        let recipe = try logbook.createRecipe(pancakes)
+        try logbook.log(recipe.food, portion: .grams(100), to: .breakfast, on: logbook.today)
+
+        let history = try await FoodSearch(logbook: logbook, genericFoods: nil).results(for: "banana").history
+
+        #expect(history == [recipe.food, bread.food])
+    }
+
+    @Test func searchFindsARecipeByItsCurrentNameAndLeavesOnceDeleted() async throws {
+        let recipe = try logbook.createRecipe(porridge(yield: .servings(4)))
+        try logbook.log(recipe.food, portion: .grams(100), to: .breakfast, on: logbook.today)
+        var renamed = recipe
+        renamed.name = "Overnight oats"
+        try logbook.updateRecipe(renamed)
+        let search = FoodSearch(logbook: logbook, genericFoods: nil)
+
+        #expect(try await search.results(for: "overnight").history == [renamed.food])
+        #expect(try await search.results(for: "porridge").history.isEmpty)
+
+        try logbook.deleteRecipe(id: recipe.id)
+        #expect(try await search.results(for: "overnight").isEmpty)
+    }
+
+    @Test func loggingARecipeAgainUsesItsCurrentValuesUntilItIsDeleted() async throws {
+        let recipe = try logbook.createRecipe(porridge(yield: .servings(4)))
+        let serving = try #require(recipe.food.measures.first)
+        let past = try logbook.log(recipe.food, portion: .measure(serving, count: 1), to: .breakfast, on: logbook.today)
+        var edited = recipe
+        edited.yield = .servings(2)
+        try logbook.updateRecipe(edited)
+        let search = FoodSearch(logbook: logbook, genericFoods: nil)
+
+        #expect(try await search.currentFood(for: past) == edited.food)
+
+        try logbook.deleteRecipe(id: recipe.id)
+        #expect(try await search.currentFood(for: past) == nil)
+    }
 }

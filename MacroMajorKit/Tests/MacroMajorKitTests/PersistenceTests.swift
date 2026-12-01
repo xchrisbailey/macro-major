@@ -40,6 +40,7 @@ struct PersistenceTests {
         let entry: LogEntry
         let weighIn: WeighIn
         let customFood: CustomFood
+        let recipe: Recipe
         do {
             let logbook = try Logbook.fixture(clock: clock, database: .open(at: url))
             try logbook.setTargets(Targets(calories: 2200, protein: 160, carbs: 220, fat: 70), from: logbook.today)
@@ -50,11 +51,18 @@ struct PersistenceTests {
                 basis: .serving(Measure(name: "bar", grams: 60)),
                 nutrition: Nutrition(macros: Macros(calories: 240, protein: 20, carbs: 24, fat: 9))
             ))
+            recipe = try logbook.createRecipe(Recipe(
+                name: "Bar halves",
+                ingredients: [RecipeIngredient(food: customFood.food, portion: .grams(60))],
+                yield: .servings(2)
+            ))
         }
 
         #expect(try rawIDs(in: "logEntry", at: url) == [.init(type: "text", value: entry.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "weighIn", at: url) == [.init(type: "text", value: weighIn.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
+        #expect(try rawIDs(in: "recipe", at: url) == [.init(type: "text", value: recipe.id.uuidString.lowercased())])
+        #expect(try rawIDs(in: "recipeIngredient", column: "recipeId", at: url) == [.init(type: "text", value: recipe.id.uuidString.lowercased())])
         let targetsIDs = try rawIDs(in: "targets", at: url)
         #expect(!targetsIDs.isEmpty)
         for id in targetsIDs {
@@ -71,14 +79,14 @@ struct PersistenceTests {
 
     /// Reads ids with the system SQLite library rather than GRDB, so the check sees exactly
     /// what is on disk and can't be masked by GRDB decoding blobs and text alike.
-    private func rawIDs(in table: String, at url: URL) throws -> [RawID] {
+    private func rawIDs(in table: String, column: String = "id", at url: URL) throws -> [RawID] {
         var handle: OpaquePointer?
         guard sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             throw RawSQLiteError()
         }
         defer { sqlite3_close(handle) }
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, "SELECT typeof(id), CAST(id AS TEXT) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
+        guard sqlite3_prepare_v2(handle, "SELECT typeof(\(column)), CAST(\(column) AS TEXT) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
             throw RawSQLiteError()
         }
         defer { sqlite3_finalize(statement) }
