@@ -67,8 +67,12 @@ struct PersistenceTests {
         #expect(try rawIDs(in: "savedMeal", at: url) == [savedMealID])
         #expect(try rawIDs(in: "savedMealItem", at: url) == [.init(type: "text", value: savedMeal.items[0].id.uuidString.lowercased())])
         #expect(try rawIDs(in: "savedMealItem", column: "savedMealId", at: url) == [savedMealID])
-        #expect(try rawIDs(in: "logEntry", at: url) == [.init(type: "text", value: entry.id.uuidString.lowercased())])
-        #expect(try rawIDs(in: "weighIn", at: url) == [.init(type: "text", value: weighIn.id.uuidString.lowercased())])
+        let entryID = RawID(type: "text", value: entry.id.uuidString.lowercased())
+        let weighInID = RawID(type: "text", value: weighIn.id.uuidString.lowercased())
+        #expect(try rawIDs(in: "logEntry", at: url) == [entryID])
+        #expect(try rawIDs(in: "weighIn", at: url) == [weighInID])
+        // Health sync triggers copy ids from the source tables, so they must match them exactly.
+        #expect(try Set(rawIDs(in: "healthSync", at: url)) == [entryID, weighInID])
         #expect(try rawIDs(in: "storedFood", at: url) == [.init(type: "text", value: customFood.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "recipe", at: url) == [.init(type: "text", value: recipe.id.uuidString.lowercased())])
         #expect(try rawIDs(in: "recipeIngredient", column: "recipeId", at: url) == [.init(type: "text", value: recipe.id.uuidString.lowercased())])
@@ -81,7 +85,7 @@ struct PersistenceTests {
         }
     }
 
-    private struct RawID: Equatable {
+    private struct RawID: Hashable {
         let type: String
         let value: String
     }
