@@ -1,8 +1,9 @@
 import Bedrock
 import MacroMajorKit
+import OSLog
 import SwiftUI
 
-/// Goal, Macro split, units and the setup calculator.
+/// Goal, Macro split, units, the setup calculator, and exporting and crediting the data.
 struct SettingsView: View {
     let logbook: Logbook
 
@@ -21,11 +22,17 @@ struct SettingsView: View {
     /// The weekday as last saved; picks that differ from it are saved.
     @State private var savedCheckInWeekday: Int?
     @State private var errorMessage: String?
+    @State private var path = NavigationPath()
+    #if DEBUG
+    /// Settings appears again on the way back from a pushed screen; debug options run once.
+    @State private var hasRunDebugOptions = false
+    #endif
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.health) private var health
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 GoalSettingsSection(goal: $goal, expenditure: expenditure, calorieTarget: calorieTarget, units: units)
 
@@ -40,12 +47,18 @@ struct SettingsView: View {
 
                 UnitsSection(units: $units)
 
+                if let health {
+                    HealthSettingsSection(logbook: logbook, health: health, errorMessage: $errorMessage)
+                }
+
                 SetupSettingsSection(
                     lastSetup: lastSetup,
                     setupDate: setupDay?.startDate(in: logbook.calendar),
                     units: units,
                     onRunSetup: runSetup
                 )
+
+                DataSettingsSection(logbook: logbook)
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
@@ -57,6 +70,7 @@ struct SettingsView: View {
                     MacroSplitForm(logbook: logbook, macroSplit: macroSplit, units: units)
                 }
             }
+            .attributionDestinations()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark", action: close)
@@ -80,8 +94,31 @@ struct SettingsView: View {
                 saveCheckInWeekday(newValue)
             }
             .task { await observeUnits() }
+            #if DEBUG
+            .onAppear(perform: runDebugOptions)
+            #endif
         }
     }
+
+    #if DEBUG
+    private func runDebugOptions() {
+        guard !hasRunDebugOptions else { return }
+        hasRunDebugOptions = true
+        if DebugLaunchOptions.opensAttribution, path.isEmpty {
+            path.append(AttributionRoute.sources)
+        }
+        if DebugLaunchOptions.writesExport {
+            for file in ExportFile.all(from: logbook) {
+                do {
+                    let url = try file.write()
+                    Logger.export.info("Wrote \(url.path(), privacy: .public)")
+                } catch {
+                    Logger.export.error("Export failed: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+    }
+    #endif
 
     private func close() {
         dismiss()

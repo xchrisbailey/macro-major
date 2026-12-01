@@ -81,6 +81,32 @@ enum OpenFoodFactsResponses {
         "nutriments":{}},"result":{"id":"product_found"},"status":"success","warnings":[]}
         """
 
+    /// A name search on Search-a-licious, shaped like a real "greek yogurt" answer: brands as
+    /// lowercase tags (one with a language prefix), one hit with a code that isn't a retail
+    /// barcode, and one sent with no calories.
+    static let greekYogurtSearch = """
+        {"hits":[\
+        {"code":"0036632078896","brands":["dannon"],"product_quantity":150.0,"product_quantity_unit":"g",\
+        "serving_quantity":150.0,"serving_quantity_unit":"g","serving_size":"150g",\
+        "nutriments":{"energy-kcal_100g":74.9,"fat_100g":2.0,"saturated-fat_100g":1.33,"carbohydrates_100g":9.33,\
+        "sugars_100g":8.45,"proteins_100g":4.89,"fiber_100g":0.0,"salt_100g":5.5e-05,"sodium_100g":2.2e-05},\
+        "product_name":"Greek Yogurt","product_name_en":"Greek Yogurt","_score":37.7},\
+        {"code":"92008947000100500049","brands":["chobani"],"nutriments":{"energy-kcal_100g":73.3,"fat_100g":0.0,\
+        "carbohydrates_100g":10.7,"proteins_100g":7.3},"product_name":"Greek yogurt","_score":37.7},\
+        {"code":"9310653103609","brands":["xx:Chobani"],"product_quantity":907.0,"product_quantity_unit":"g",\
+        "serving_quantity":153.0,"serving_quantity_unit":"g","serving_size":"153 g",\
+        "nutriments":{"energy-kcal_100g":77.0,"fat_100g":1.0,"saturated-fat_100g":0.1,"carbohydrates_100g":10.0,\
+        "sugars_100g":9.2,"proteins_100g":8.1},"product_name":"Greek Yogurt","_score":12.8},\
+        {"code":"4770265214165","brands":["pieno žvaigždės"],"nutriments":{},"product_name":"Jogurtas","_score":12.4}\
+        ],"aggregations":null,"facets":{},"charts":{},"page":1,"page_size":20,"page_count":73,"debug":null,\
+        "took":16,"timed_out":false,"count":1452,"is_count_exact":true,"warnings":null}
+        """
+
+    static let emptySearch = """
+        {"hits":[],"aggregations":null,"facets":{},"charts":{},"page":1,"page_size":20,"page_count":0,\
+        "debug":null,"took":3,"timed_out":false,"count":0,"is_count_exact":true,"warnings":null}
+        """
+
     static let notFound = """
         {"code":"0012345678905","errors":[{"field":{"id":"code","value":"0012345678905"},\
         "impact":{"id":"failure"},"message":{"id":"product_not_found"}}],\

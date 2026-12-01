@@ -80,7 +80,8 @@ public final class Logbook: Sendable {
     }
 
     /// Logs `portion` of `food` into `meal` on `day`. The entry keeps a copy of the Portion's
-    /// nutrition (ADR 0003), so later changes to the Food never rewrite it.
+    /// nutrition (ADR 0003), so later changes to the Food never rewrite it. An Open Food Facts
+    /// product found by name is kept on the phone from its first use, as a scanned one is.
     @discardableResult
     public func log(_ food: Food, portion: Portion, to meal: Meal, on day: Day) throws -> LogEntry {
         guard portion.isValidAmount else { throw LogbookError.invalidPortion }
@@ -94,8 +95,10 @@ public final class Logbook: Sendable {
             nutrition: food.nutrition(for: portion),
             loggedAt: now()
         )
+        let now = entry.loggedAt
         try database.writer.write { db in
             try LogEntryRow(entry).insert(db)
+            try Self.keepOpenFoodFactsProduct(food, at: now, in: db)
         }
         return entry
     }

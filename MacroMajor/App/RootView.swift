@@ -7,6 +7,8 @@ struct RootView: View {
     let logbook: Result<Logbook, any Error>
     let genericFoods: GenericFoodsDatabase?
     @Environment(\.locale) private var locale
+    @Environment(\.health) private var health
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         switch logbook {
@@ -17,6 +19,19 @@ struct RootView: View {
                 genericFoods: genericFoods,
                 setupUnits: (try? logbook.unitSystem()) ?? UnitSystem(locale: locale)
             )
+            .task {
+                await health?.sync.writeChangesAsTheyHappen()
+            }
+            #if DEBUG
+            .task {
+                await health?.applyDebugLaunchOptions()
+            }
+            #endif
+            .task(id: scenePhase) {
+                // Weigh-ins from other apps are read on launch and each return to the app.
+                guard scenePhase == .active else { return }
+                await health?.syncInBackground()
+            }
         case .failure(let error):
             ContentUnavailableView {
                 Label("Can't open your log", systemImage: "exclamationmark.triangle")
