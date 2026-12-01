@@ -114,12 +114,62 @@ struct TextLogTests {
     }
 
     @Test func aFoodFromHistoryWinsATie() async throws {
-        let ripe = try #require(await generic.food(for: .generic(100007)))
-        try logbook.log(ripe, portion: .grams(100), to: .snacks, on: logbook.today)
+        let mine = Food(
+            reference: FoodReference(source: .custom, identifier: UUID().uuidString),
+            name: "Banana, raw",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 90, protein: 1, carbs: 23, fat: 0.3))
+        )
+        try logbook.log(mine, portion: .grams(100), to: .snacks, on: logbook.today)
 
+        // "Banana, raw" from history and "Bananas, raw" from Generic foods match equally well.
         let proposal = try await propose([item("bananas", 120, "g")])
 
-        #expect(proposal.first?.food?.name == "Bananas, raw, ripe")
+        #expect(proposal.first?.food == mine)
+    }
+
+    @Test func aFoodThatCanCountTheItemWinsAmongEquallyCloseNames() async throws {
+        let mixture = Food(
+            reference: FoodReference(source: .generic, identifier: "169904"),
+            name: "Eggs, scrambled, frozen mixture",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 131, protein: 13.1, carbs: 7.5, fat: 5.6))
+        )
+        let large = Measure(name: "large", grams: 61)
+        let scrambled = Food(
+            reference: FoodReference(source: .generic, identifier: "172187"),
+            name: "Egg, whole, cooked, scrambled",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 149, protein: 10, carbs: 1.6, fat: 11)),
+            measures: [large]
+        )
+        try logbook.log(mixture, portion: .grams(100), to: .breakfast, on: logbook.today)
+        try logbook.log(scrambled, portion: .measure(large, count: 1), to: .breakfast, on: logbook.today)
+
+        // As the model writes it: repeated words and a unit of "count".
+        let proposal = try await propose([item("scrambled eggs", 2, "count", preparation: "scrambled")])
+
+        #expect(proposal.first?.food?.name == "Egg, whole, cooked, scrambled")
+        #expect(proposal.first?.portion == .measure(large, count: 2))
+    }
+
+    @Test func aCloserNameIsNotTradedForAFoodThatCanCountTheItem() async throws {
+        let raw = Food(
+            reference: FoodReference(source: .generic, identifier: "2346411"),
+            name: "Blueberries, raw",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 64, protein: 0.7, carbs: 14.6, fat: 0.3))
+        )
+        let cup = Measure(name: "cup", grams: 152)
+        let dried = Food(
+            reference: FoodReference(source: .generic, identifier: "171711"),
+            name: "Blueberries, dried, sweetened",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 317, protein: 2.5, carbs: 80, fat: 2.5)),
+            measures: [cup]
+        )
+        try logbook.log(raw, portion: .grams(100), to: .snacks, on: logbook.today)
+        try logbook.log(dried, portion: .measure(cup, count: 1), to: .snacks, on: logbook.today)
+
+        let proposal = try await propose([item("blueberries", 0.5, "cup")])
+
+        #expect(proposal.first?.food?.name == "Blueberries, raw")
+        #expect(proposal.first?.portion == nil)
     }
 
     @Test func eachItemCanNameItsOwnMeal() async throws {

@@ -27,11 +27,17 @@ nonisolated struct OnDeviceTextLogParser: TextLogParser {
         return response.content.foods.compactMap { food in
             let name = food.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { return nil }
+            // The model sometimes repeats the name ("toast") as the preparation.
+            let preparation = food.preparation.trimmingCharacters(in: .whitespacesAndNewlines)
+            let repeatsName = name.localizedStandardContains(preparation)
+            // "count" is the model's way of saying a plain count, as in "2 eggs".
+            let unit = food.unit.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isPlainCount = unit.caseInsensitiveCompare("count") == .orderedSame
             return TextLogItem(
                 name: name,
                 quantity: food.quantity,
-                unit: food.unit,
-                preparation: food.preparation,
+                unit: isPlainCount ? "" : unit,
+                preparation: repeatsName ? "" : preparation,
                 meal: Meal(rawValue: food.meal)
             )
         }

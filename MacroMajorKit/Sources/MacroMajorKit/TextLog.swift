@@ -89,31 +89,45 @@ public struct TextLog: Sendable {
     }
 
     /// The best Food for the item, or `nil` rather than a guess. Tries the name with its
-    /// preparation ("broccoli steamed"), then the name alone, then without plural endings, and
-    /// uses the first that finds anything.
+    /// preparation ("broccoli steamed"), then the name alone, and uses the first that finds
+    /// anything.
     private func bestMatch(for item: TextLogItem) async throws -> Food? {
-        let name = SearchText(item.name)
-        let preparation = SearchText(item.preparation)
-        let queries = [
-            SearchText(words: name.words + preparation.words),
-            name,
-            SearchText(words: name.words.map(\.singular)),
-        ]
-        var tried: Set<SearchText> = []
-        for query in queries where !query.isEmpty && tried.insert(query).inserted {
-            let results = try await search.results(for: query.normalized, limit: 10)
-            // History and Generic foods are ranked separately; compare them by match quality,
-            // letting the user's own history win a tie.
-            let ranked = (results.history.map { (food: $0, group: 0) } + results.genericFoods.map { (food: $0, group: 1) })
-                .enumerated()
-                .compactMap { position, candidate -> (MatchTier, Int, Int, Food)? in
-                    guard let tier = MatchTier(query: query, name: SearchText(candidate.food.name)) else { return nil }
-                    return (tier, candidate.group, position, candidate.food)
-                }
-                .min { ($0.0, $0.1, $0.2) < ($1.0, $1.1, $1.2) }
-            if let ranked { return ranked.3 }
+        let name = SearchText(item.name).words
+        // The model sometimes repeats the name as the preparation; only new words narrow.
+        let preparation = SearchText(item.preparation).words.filter { !name.contains($0) }
+        for words in [name + preparation, name] where !words.isEmpty {
+            if let food = try await bestMatch(for: item, words: words) { return food }
+            if preparation.isEmpty { break }
         }
         return nil
+    }
+
+    /// Searches both as written and without plural endings ("eggs" finds "Egg, whole"), then
+    /// ranks: names containing every word whole, match quality, fewest words beyond the item's,
+    /// and only then Foods whose Measures can count the item as written, so a closer name
+    /// ("Blueberries, raw") is never traded for a different food ("Blueberries, dried") just
+    /// because it has a cup Measure. The user's history wins what's left of a tie.
+    private func bestMatch(for item: TextLogItem, words: [String]) async throws -> Food? {
+        let singular = SearchText(words: words.map(\.singular))
+        var candidates: [(food: Food, group: Int)] = []
+        var seen: Set<FoodReference> = []
+        for query in [SearchText(words: words), singular] {
+            let results = try await search.results(for: query.normalized, limit: 10)
+            for candidate in results.history.map({ ($0, 0) }) + results.genericFoods.map({ ($0, 1) })
+            where seen.insert(candidate.0.reference).inserted {
+                candidates.append(candidate)
+            }
+        }
+        let ranked = candidates.enumerated().compactMap { position, candidate -> (key: [Int], food: Food)? in
+            let name = SearchText(candidate.food.name).words.map(\.singular)
+            guard let tier = MatchTier(query: singular, name: SearchText(words: name)) else { return nil }
+            let hasWholeWords = singular.words.allSatisfy(name.contains)
+            let extraWords = name.count { !singular.words.contains($0) }
+            let canCount = Self.portion(for: item, of: candidate.food) != nil
+            let key = [hasWholeWords ? 0 : 1, tier.rawValue, extraWords, canCount ? 0 : 1, candidate.group, position]
+            return (key, candidate.food)
+        }
+        return ranked.min { $0.key.lexicographicallyPrecedes($1.key) }?.food
     }
 
     /// The item's quantity and unit as a Portion of `food`: weights become grams or ounces,
@@ -159,7 +173,7 @@ public struct TextLog: Sendable {
     }
 
     /// Units that mean "this many of them".
-    private static let countWords: Set<String> = ["piece", "whole", "each", "item", "x"]
+    private static let countWords: Set<String> = ["piece", "whole", "each", "item", "x", "count"]
 
     /// Measures that count whole things, most likely first for a count with no size.
     private static let sizeWords = ["medium", "whole", "each", "piece", "item", "fruit", "serving", "large", "small"]
