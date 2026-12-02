@@ -4,9 +4,11 @@ import SwiftUI
 
 /// "Search more", below the local results: a button that searches Open Food Facts by name,
 /// then the products it found, a plain "nothing found", or why it couldn't search.
-struct SearchMoreSection: View {
+struct SearchMoreSection<Destination: Hashable>: View {
     let query: String
     let phase: SearchMorePhase?
+    /// What tapping a found product does, the same as for local results.
+    let pick: FoodSearchPick<Destination>
     let onSearch: () -> Void
 
     var body: some View {
@@ -53,7 +55,8 @@ struct SearchMoreSection: View {
             FoodSearchSection(
                 title: "Open Food Facts",
                 foods: foods,
-                credit: "Products from Open Food Facts, under the Open Database License."
+                credit: "Products from Open Food Facts, under the Open Database License.",
+                pick: pick
             )
         case .failed(let failure):
             Section {
@@ -85,9 +88,9 @@ struct SearchMoreSection: View {
 #Preview("Light") {
     NavigationStack {
         List {
-            SearchMoreSection(query: "greek yogurt", phase: nil, onSearch: {})
-            SearchMoreSection(query: "greek yogurt", phase: .searching, onSearch: {})
-            SearchMoreSection(query: "greek yogurt", phase: .found([.previewYogurt, .previewNutella]), onSearch: {})
+            SearchMoreSection(query: "greek yogurt", phase: nil, pick: .pushFood, onSearch: {})
+            SearchMoreSection(query: "greek yogurt", phase: .searching, pick: .pushFood, onSearch: {})
+            SearchMoreSection(query: "greek yogurt", phase: .found([.previewYogurt, .previewNutella]), pick: .pushFood, onSearch: {})
         }
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
@@ -99,13 +102,14 @@ struct SearchMoreSection: View {
 #Preview("Dark") {
     NavigationStack {
         List {
-            SearchMoreSection(query: "grandma's lasagne", phase: .found([]), onSearch: {})
+            SearchMoreSection(query: "grandma's lasagne", phase: .found([]), pick: .pushFood, onSearch: {})
             SearchMoreSection(
                 query: "greek yogurt",
                 phase: .failed(SearchMoreFailure(OpenFoodFactsError.rateLimited(retryAt: .now.addingTimeInterval(45)))),
+                pick: .pushFood,
                 onSearch: {}
             )
-            SearchMoreSection(query: "greek yogurt", phase: .failed(SearchMoreFailure(URLError(.notConnectedToInternet))), onSearch: {})
+            SearchMoreSection(query: "greek yogurt", phase: .failed(SearchMoreFailure(URLError(.notConnectedToInternet))), pick: .pushFood, onSearch: {})
         }
         .scrollContentBackground(.hidden)
         .background(Colors.bg)

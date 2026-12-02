@@ -117,6 +117,18 @@ struct OpenFoodFactsSearchTests {
         #expect(try await search.currentFood(for: try #require(entries.first)) == dannon)
     }
 
+    @Test func aResultChosenInATextLogIsKeptWhenLogged() async throws {
+        let server = FakeOpenFoodFacts([.status(200, body: OpenFoodFactsResponses.greekYogurtSearch)], clock: clock)
+        let chobani = try #require(try await server.client().products(matching: "greek yogurt").last)
+        var proposed = ProposedLogEntry(item: TextLogItem(name: "greek yogurt", quantity: 1), food: nil, meal: .breakfast)
+        proposed.choose(chobani)
+
+        try logbook.log([proposed], on: logbook.today)
+
+        let search = FoodSearch(logbook: logbook, genericFoods: nil)
+        #expect(try await search.results(for: "greek yogurt").history == [chobani])
+    }
+
     // MARK: Backing off
 
     @Test func aRateLimitedSearchIsReportedAsSuchAndHoldsOffBarcodeLookupsToo() async throws {

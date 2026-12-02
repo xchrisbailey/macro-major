@@ -10,21 +10,13 @@ struct FoodSearchSheet: View {
     let day: Day
     let meal: Meal
 
-    @State private var query = ""
+    @State private var model = FoodSearchModel(includesSavedMeals: true)
     @State private var path = NavigationPath()
     @State private var savedMeals: [SavedMeal] = []
-    @State private var results = FoodSearchResults.empty
-    /// The query `results` answer, so "no results" isn't shown for a query still being searched.
-    @State private var resultsQuery = ""
-    @State private var searchErrorMessage: String?
     @State private var logErrorMessage: String?
-    /// Bumped to search again for the same text after a Custom food or Recipe was created,
-    /// edited or deleted.
-    @State private var searchGeneration = 0
     @State private var isCreatingCustomFood = false
     @State private var isCreatingRecipe = false
     @State private var isScanning = false
-    @State private var searchMore = SearchMore()
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -33,31 +25,15 @@ struct FoodSearchSheet: View {
             List {
                 // The toolbar is hidden while the search field is active, and the Saved meals
                 // list replaces the empty state's Scan button, so offer scanning here.
-                if isQueryBlank, !savedMeals.isEmpty {
+                if model.isQueryBlank, !savedMeals.isEmpty {
                     Section {
                         Button("Scan Barcode", systemImage: "barcode.viewfinder", action: scanBarcode)
                     }
                     .listRowBackground(Colors.bgSurface)
                 }
                 SavedMealSearchSection(savedMeals: shownSavedMeals, meal: meal, onLog: log)
-                FoodSearchSection(title: "History", foods: results.history)
-                FoodSearchSection(
-                    title: "Generic foods",
-                    foods: results.genericFoods,
-                    credit: "Generic foods from USDA FoodData Central."
-                )
-                FoodSearchSection(
-                    title: "Branded foods",
-                    foods: results.brandedFoods,
-                    credit: "Branded foods from USDA FoodData Central."
-                )
-                if !results.isEmpty {
-                    BrandedFoodsPendingSection(state: search.brandedFoodsState)
-                }
-                if showsSearchMore {
-                    SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
-                }
-                if !results.isEmpty || searchMorePhase != nil {
+                FoodSearchResultsSections(model: model, brandedFoods: search.brandedFoodsState, pick: .pushFood)
+                if !model.isEmpty {
                     // The toolbar is hidden while the search field is active, so offer it here too.
                     Section {
                         Button("New Custom food", systemImage: "plus", action: createCustomFood)
@@ -71,22 +47,18 @@ struct FoodSearchSheet: View {
             .background(Colors.bg)
             .overlay {
                 // Before typing, the Saved meals list takes the empty state's place.
-                if !isQueryBlank || savedMeals.isEmpty {
+                if !model.isQueryBlank || savedMeals.isEmpty {
                     FoodSearchEmptyState(
-                        query: query,
-                        resultsQuery: resultsQuery,
-                        isEmpty: results.isEmpty && searchMorePhase == nil,
-                        isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                        brandedFoods: search.brandedFoodsState,
+                        model: model,
+                        search: search,
                         onCreateCustomFood: createCustomFood,
-                        onScanBarcode: scanBarcode,
-                        onSearchMore: searchOpenFoodFacts
+                        onScanBarcode: scanBarcode
                     )
                 }
             }
-            .searchable(text: $query, prompt: Text("Search foods"))
+            .searchable(text: $model.query, prompt: Text("Search foods"))
             .searchFocused($isSearchFocused)
-            .onSubmit(of: .search, searchOpenFoodFacts)
+            .onSubmit(of: .search, model.searchOpenFoodFacts)
             .autocorrectionDisabled()
             .navigationTitle("Add to \(meal.title)")
             .navigationBarTitleDisplayMode(.inline)
@@ -112,10 +84,10 @@ struct FoodSearchSheet: View {
                 }
             }
             .sheet(isPresented: $isCreatingCustomFood) {
-                CustomFoodForm(logbook: logbook, name: query, onSaved: customFoodCreated)
+                CustomFoodForm(logbook: logbook, name: model.query, onSaved: customFoodCreated)
             }
             .sheet(isPresented: $isCreatingRecipe) {
-                RecipeForm(logbook: logbook, search: search, name: query, onSaved: recipeCreated)
+                RecipeForm(logbook: logbook, search: search, name: model.query, onSaved: recipeCreated)
             }
             .sheet(isPresented: $isScanning) {
                 BarcodeScanSheet(
@@ -127,7 +99,7 @@ struct FoodSearchSheet: View {
                     onSearchInstead: searchInstead
                 )
             }
-            .alert("Can't search", item: $searchErrorMessage) { _ in
+            .alert("Can't search", item: $model.errorMessage) { _ in
             } message: { message in
                 Text(message)
             }
@@ -135,9 +107,9 @@ struct FoodSearchSheet: View {
             } message: { message in
                 Text(message)
             }
-            .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
+            .task(id: model.request) { await runSearch() }
             // Search again once the branded foods index arrives or a refreshed one is opened.
-            .onChange(of: search.brandedFoods) { searchGeneration += 1 }
+            .onChange(of: search.brandedFoods) { model.searchAgain() }
             .task { await observeSavedMeals() }
             .onChange(of: path.isEmpty, pathEmptinessChanged)
             .onAppear(perform: focusSearch)
@@ -151,8 +123,8 @@ struct FoodSearchSheet: View {
     private func focusSearch() {
         isSearchFocused = true
         #if DEBUG
-        if let debugQuery = DebugLaunchOptions.foodQuery, query.isEmpty {
-            query = debugQuery
+        if let debugQuery = DebugLaunchOptions.foodQuery, model.query.isEmpty {
+            model.query = debugQuery
         }
         #endif
     }
@@ -175,7 +147,7 @@ struct FoodSearchSheet: View {
 
     /// Back from the Portion screen, where a Custom food or Recipe may have been edited or deleted.
     private func pathEmptinessChanged(wasEmpty: Bool, isEmpty: Bool) {
-        if isEmpty { searchGeneration += 1 }
+        if isEmpty { model.searchAgain() }
     }
 
     private func createCustomFood() {
@@ -188,7 +160,7 @@ struct FoodSearchSheet: View {
 
     /// Opens the new Recipe's Portion screen so it can be logged straight away.
     private func recipeCreated(_ recipe: Recipe) {
-        searchGeneration += 1
+        model.searchAgain()
         path = NavigationPath([recipe.food])
     }
 
@@ -204,33 +176,13 @@ struct FoodSearchSheet: View {
 
     /// Opens the new Custom food's Portion screen so it can be logged straight away.
     private func customFoodCreated(_ customFood: CustomFood) {
-        searchGeneration += 1
+        model.searchAgain()
         path = NavigationPath([customFood.food])
-    }
-
-    private var searchMorePhase: SearchMorePhase? {
-        searchMore.phase(for: query)
-    }
-
-    /// Below the local results once they answer the typed text. With no local results, the
-    /// empty state offers the search until it has been asked for.
-    private var showsSearchMore: Bool {
-        !isQueryBlank && resultsQuery == query && (!results.isEmpty || searchMorePhase != nil)
-    }
-
-    /// Runs only on press, never as the user types: Open Food Facts allows a few searches a minute.
-    private func searchOpenFoodFacts() {
-        let query = query
-        Task { await searchMore.search(query) }
-    }
-
-    private var isQueryBlank: Bool {
-        query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Every Saved meal before anything is typed, then the ones matching the query.
     private var shownSavedMeals: [SavedMeal] {
-        isQueryBlank ? savedMeals : results.savedMeals
+        model.isQueryBlank ? savedMeals : model.results.savedMeals
     }
 
     private func close() {
@@ -252,7 +204,7 @@ struct FoodSearchSheet: View {
             for try await savedMeals in logbook.savedMealsUpdates() {
                 self.savedMeals = savedMeals
                 #if DEBUG
-                if DebugLaunchOptions.opensFirstSavedMeal, isQueryBlank, path.isEmpty, let first = savedMeals.first {
+                if DebugLaunchOptions.opensFirstSavedMeal, model.isQueryBlank, path.isEmpty, let first = savedMeals.first {
                     path.append(first)
                 }
                 #endif
@@ -260,38 +212,32 @@ struct FoodSearchSheet: View {
         } catch is CancellationError {
             // The sheet closed.
         } catch {
-            searchErrorMessage = error.localizedDescription
+            model.errorMessage = error.localizedDescription
         }
     }
 
-    /// Searches after a short pause in typing; a new keystroke cancels the pending search.
     private func runSearch() async {
-        let query = query
-        do {
-            try await Task.sleep(for: .milliseconds(120))
-            let found = try await search.results(for: query)
-            results = found
-            resultsQuery = query
-            #if DEBUG
-            if DebugLaunchOptions.opensFirstSavedMeal, path.isEmpty, let first = found.savedMeals.first {
-                path.append(first)
-            }
-            if DebugLaunchOptions.opensFirstFood, path.isEmpty,
-               let first = found.history.first ?? found.genericFoods.first ?? found.brandedFoods.first {
-                path.append(first)
-            }
-            if DebugLaunchOptions.searchesMore, query == DebugLaunchOptions.foodQuery {
-                // As if the keyboard's Search key was pressed, which also puts the keyboard away.
-                isSearchFocused = false
-                searchOpenFoodFacts()
-            }
-            #endif
-        } catch is CancellationError {
-            // The user typed again.
-        } catch {
-            searchErrorMessage = error.localizedDescription
+        let found = await model.run(search)
+        #if DEBUG
+        if let found { followDebugOptions(after: found) }
+        #endif
+    }
+
+    #if DEBUG
+    private func followDebugOptions(after found: FoodSearchResults) {
+        if DebugLaunchOptions.opensFirstSavedMeal, path.isEmpty, let first = found.savedMeals.first {
+            path.append(first)
+        }
+        if DebugLaunchOptions.opensFirstFood, path.isEmpty, let first = found.firstFood {
+            path.append(first)
+        }
+        if DebugLaunchOptions.searchesMore, model.query == DebugLaunchOptions.foodQuery {
+            // As if the keyboard's Search key was pressed, which also puts the keyboard away.
+            isSearchFocused = false
+            model.searchOpenFoodFacts()
         }
     }
+    #endif
 }
 
 #Preview("Light") {

@@ -210,6 +210,11 @@ extension Logbook {
             for entry in entries {
                 try LogEntryRow(entry).insert(db)
             }
+            // An Open Food Facts product picked from "Search more" is kept, as logging it
+            // any other way would.
+            for food in proposal.compactMap(\.food) {
+                try Self.keepOpenFoodFactsProduct(food, at: loggedAt, in: db)
+            }
         }
         return entries
     }
