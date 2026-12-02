@@ -338,7 +338,7 @@ Apps on iOS 26 / macOS 26 or later use Liquid Glass for every floating control l
 
 ## Project
 
-Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notion "Spec: Macro Major (v1)". Read `GLOSSARY.md` and `docs/adr/` before planning, and use their terms.
+Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notion "Spec: Macro Major (v1)" and GitHub issue #1. Read `GLOSSARY.md` and `docs/adr/` before planning, and use their terms. `docs/research-notes.md` has verified API behaviour, simulator recipes (Duo widths, headless permission prompts, local asset-pack testing) and data-source quirks from the v1 build.
 
 - Font: katagami. Bundle the release's font files, list them under `UIAppFonts`, and apply `.bedrockFontSet(.katagami)` at the app root.
 - Pricing: free while Chris tests. No purchase, paywall or entitlement code until a price model is decided. StoreKit is allowed only for the asset-pack download extension (ADR 0001).
