@@ -26,6 +26,10 @@ struct ReminderSettingsSection: View {
 
     var body: some View {
         Section {
+            // First, so it's in view beside the toggle that was just refused.
+            if showsDeniedNote {
+                NotificationsDeniedNote()
+            }
             ReminderRow(
                 title: "Weigh-in reminder",
                 timeLabel: "Weigh-in reminder time",
@@ -46,9 +50,6 @@ struct ReminderSettingsSection: View {
                 onRefused: noteRefusal,
                 errorMessage: $errorMessage
             )
-            if showsDeniedNote {
-                NotificationsDeniedNote()
-            }
         } header: {
             Text("Reminders")
                 .bedrockType(.caption)

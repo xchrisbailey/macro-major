@@ -32,11 +32,19 @@ public actor Reminders {
 
     /// Asks for notification permission, then turns the reminder on. When notifications
     /// aren't allowed the reminder stays off and this throws
-    /// ``ReminderError/notificationsDenied``; only the Settings app can change that.
+    /// ``ReminderError/notificationsDenied``; only the Settings app can change that. It also
+    /// stays off when the system won't take its notifications, so the setting never claims a
+    /// reminder that can't arrive.
     public func turnOn(_ kind: ReminderKind) async throws {
         guard try await notifications.requestAuthorization() else { throw ReminderError.notificationsDenied }
         try logbook.updateReminderSettings { $0[kind].isOn = true }
-        try await reschedule()
+        do {
+            try await reschedule()
+        } catch {
+            try logbook.updateReminderSettings { $0[kind].isOn = false }
+            try? await reschedule()
+            throw error
+        }
     }
 
     public func turnOff(_ kind: ReminderKind) async throws {
@@ -54,16 +62,27 @@ public actor Reminders {
     /// Never asks for permission. The app calls it on launch and on each return to the
     /// app, so the Check-in reminders stay topped up as Days pass.
     public func reschedule() async throws {
-        try await schedule(logbook.scheduledReminders())
+        // One pass at a time: the actor lets calls interleave at each await, so a settings
+        // change and the observer would otherwise both add the same notification. Each pass
+        // reads the settings when it starts, so a queued pass never applies stale ones.
+        let previous = lastPass
+        let pass = Task {
+            _ = await previous?.result
+            try await self.applyScheduledReminders()
+        }
+        lastPass = pass
+        try await pass.value
     }
+
+    private var lastPass: Task<Void, any Error>?
 
     /// Reschedules whenever the reminders, the Check-in weekday, setup or a Check-in answer
     /// change, until the task is cancelled.
     public func keepScheduled() async {
         do {
-            for try await wanted in logbook.scheduledRemindersUpdates() {
+            for try await _ in logbook.scheduledRemindersUpdates() {
                 do {
-                    try await schedule(wanted)
+                    try await reschedule()
                 } catch {
                     // Retried on the next change or the next `reschedule()`.
                     Self.logger.error("Scheduling reminders failed: \(error)")
@@ -77,7 +96,8 @@ public actor Reminders {
     private static let logger = Logger(subsystem: "com.xchrisbailey.MacroMajor", category: "Reminders")
 
     /// Adds what's missing and removes what's no longer wanted, leaving the rest alone.
-    private func schedule(_ wanted: [ScheduledReminder]) async throws {
+    private func applyScheduledReminders() async throws {
+        let wanted = try logbook.scheduledReminders()
         let pending = await notifications.pendingReminderIdentifiers()
         let wantedIdentifiers = Set(wanted.map(\.identifier))
         let stale = pending.filter { $0.hasPrefix(ScheduledReminder.identifierPrefix) && !wantedIdentifiers.contains($0) }

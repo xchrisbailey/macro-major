@@ -63,7 +63,7 @@ struct TodayView: View {
         }
         offersCheckIn = !isSetupPending && !DebugLaunchOptions.runsSetup && !opensAnotherScreen
         _isShowingWeight = State(initialValue: opensWeight)
-        _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings)
+        _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings && DebugLaunchOptions.settingsDelay == 0)
         #else
         _day = State(initialValue: today)
         _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
@@ -198,6 +198,7 @@ struct TodayView: View {
             #if DEBUG
             .onAppear(perform: applyDebugLaunchOptions)
             .task { await openDebugTextLog() }
+            .task { await openDebugSettingsLater() }
             #endif
             .task { await followMidnight() }
             .task { await offerDueCheckIn() }
@@ -289,6 +290,13 @@ struct TodayView: View {
                 editingEntry = Meal.allCases.lazy.compactMap { summary?.entries(in: $0).first }.first
             }
         }
+    }
+    /// Opens Settings after `-debugSettingsDelay`, since a resizable-window session can
+    /// only start while no sheet is up.
+    private func openDebugSettingsLater() async {
+        guard DebugLaunchOptions.opensSettings, DebugLaunchOptions.settingsDelay > 0 else { return }
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.settingsDelay))
+        isShowingSettings = true
     }
     #endif
     /// Opens a due Check-in once per launch, so one missed on its weekday turns up the next

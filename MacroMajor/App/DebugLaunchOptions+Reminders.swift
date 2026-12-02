@@ -1,35 +1,17 @@
 #if DEBUG
 import Foundation
-import MacroMajorKit
-import OSLog
 
-/// Reminder checks without taps:
+/// Reminder checks without taps. The system's permission prompt can't be answered from the
+/// command line, so the denied state is shown with a stand-in scheduler:
 ///
-///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -openSettings YES -debugTurnOnReminders YES
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -openSettings YES -debugNotifications denied
+///
+/// Asking for permission during launch (before any window is up) left the simulator's
+/// notification state broken, so there's deliberately no option that turns reminders on.
 extension DebugLaunchOptions {
-    /// Turns both reminders on at launch, which shows the system's permission prompt the
-    /// first time.
-    nonisolated static var turnsOnReminders: Bool {
-        UserDefaults.standard.bool(forKey: "debugTurnOnReminders")
-    }
-
     /// `denied` answers notification permission as refused without the system prompt.
     static var deniesNotifications: Bool {
         UserDefaults.standard.string(forKey: "debugNotifications") == "denied"
-    }
-}
-
-extension Reminders {
-    func applyDebugLaunchOptions() async {
-        guard DebugLaunchOptions.turnsOnReminders else { return }
-        for kind in ReminderKind.allCases {
-            do {
-                try await turnOn(kind)
-            } catch {
-                Logger.reminders.error("Debug reminder launch option failed: \(error)")
-            }
-        }
     }
 }
 #endif

@@ -12,6 +12,7 @@ final class FakeNotificationScheduler: NotificationScheduler {
         var allowsWhenAsked = true
         var authorizationRequests = 0
         var pending: [String: ScheduledReminder] = [:]
+        var schedulingError: (any Error)?
     }
 
     private let state: Mutex<State>
@@ -54,8 +55,17 @@ final class FakeNotificationScheduler: NotificationScheduler {
         Set(state.withLock { $0.pending.keys })
     }
 
+    /// Every `schedule` call throws `error` from now on, as the system does when it won't
+    /// take the app's notifications.
+    func failScheduling(with error: any Error) {
+        state.withLock { $0.schedulingError = error }
+    }
+
     func schedule(_ reminder: ScheduledReminder) async throws {
-        state.withLock { $0.pending[reminder.identifier] = reminder }
+        try state.withLock { state in
+            if let error = state.schedulingError { throw error }
+            state.pending[reminder.identifier] = reminder
+        }
         changes.yield()
     }
 

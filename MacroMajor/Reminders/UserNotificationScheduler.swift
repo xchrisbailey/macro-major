@@ -43,8 +43,18 @@ nonisolated struct UserNotificationScheduler: NotificationScheduler {
                 repeats: false
             )
         }
-        try await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
+        do {
+            try await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
+        } catch let error as NSError where Self.meansNotAllowed(error) {
+            throw ReminderError.notificationsDenied
+        }
         Logger.reminders.info("Scheduled \(reminder.identifier, privacy: .public)")
+    }
+
+    /// The system refusing the app's notifications. iOS 27 reports it as code 2003 ("Source
+    /// is not authorized"), which has no `UNError.Code` case.
+    private static func meansNotAllowed(_ error: NSError) -> Bool {
+        error.domain == UNErrorDomain && [UNError.Code.notificationsNotAllowed.rawValue, 2003].contains(error.code)
     }
 
     func removeReminders(withIdentifiers identifiers: [String]) async {

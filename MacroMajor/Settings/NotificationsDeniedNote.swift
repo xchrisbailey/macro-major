@@ -9,7 +9,7 @@ struct NotificationsDeniedNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
             Label {
-                Text("Notifications are off for Macro Major, so reminders can't arrive. Allow them in Settings to get reminders.")
+                Text("Notifications are off for Macro Major, so reminders can't arrive. Turn them on in Settings.")
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.text)
             } icon: {

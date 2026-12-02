@@ -34,6 +34,19 @@ struct ReminderTests {
         #expect(try logbook.reminderSettings().weighIn.isOn == false)
     }
 
+    @Test func aReminderStaysOffWhenItCantBeScheduled() async throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T09:00:00-05:00")
+        let notifications = FakeNotificationScheduler()
+        notifications.failScheduling(with: ReminderError.notificationsDenied)
+        let reminders = Reminders(logbook: logbook, notifications: notifications)
+
+        await #expect(throws: ReminderError.notificationsDenied) {
+            try await reminders.turnOn(.weighIn)
+        }
+
+        #expect(try logbook.reminderSettings().weighIn.isOn == false)
+    }
+
     @Test func theCheckInReminderFallsOnTheComingCheckInDays() async throws {
         // Set up on Sunday 1 Nov, so the first Check-in is Sunday 15 Nov.
         let clock = TestClock("2026-11-01T08:00:00-05:00")

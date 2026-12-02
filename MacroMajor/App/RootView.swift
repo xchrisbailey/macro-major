@@ -31,9 +31,6 @@ struct RootView: View {
             .task {
                 await health?.applyDebugLaunchOptions()
             }
-            .task {
-                await reminders?.applyDebugLaunchOptions()
-            }
             #endif
             .task(id: scenePhase) {
                 // Weigh-ins from other apps are read on launch and each return to the app,
