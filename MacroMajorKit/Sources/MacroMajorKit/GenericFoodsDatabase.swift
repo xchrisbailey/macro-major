@@ -7,7 +7,7 @@ public enum GenericFoodsDatabaseError: Error, Hashable, Sendable {
 }
 
 /// The read-only Generic foods database shipped in the app bundle, built from USDA
-/// Foundation Foods and SR Legacy by `build-food-databases`.
+/// Foundation Foods, SR Legacy and FNDDS by `build-food-databases`.
 public struct GenericFoodsDatabase: Sendable {
     /// The file name the app bundles it under.
     public static let resourceName = "GenericFoods"
@@ -36,8 +36,9 @@ public struct GenericFoodsDatabase: Sendable {
         return try await foods(withIDs: [id])[id]
     }
 
-    /// Generic foods matching every word of `query` as a word prefix, best first by
-    /// `MatchTier`, shorter names first in each tier.
+    /// Generic foods matching every word of `query` as a word prefix of their name or search
+    /// aliases, best first by `MatchTier` of the name (an alias-only match ranks last), shorter
+    /// names first in each tier.
     func search(_ query: SearchText, limit: Int) async throws -> [Food] {
         guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query.normalized) else { return [] }
         let tier = MatchTier.sql(rankingColumn: "food.searchName", query: query)
@@ -81,7 +82,7 @@ public struct GenericFoodsDatabase: Sendable {
 /// both sides share this one definition.
 package enum GenericFoodsSchema {
     /// Bumped whenever the tables change; the app refuses files built for another version.
-    package static let version = "1"
+    package static let version = "2"
     package static let searchTable = "foodSearch"
 
     package static func create(in db: Database) throws {
@@ -102,6 +103,8 @@ package enum GenericFoodsSchema {
             t.column("sugar", .double)
             t.column("sodium", .double)
             t.column("saturatedFat", .double)
+            // Other names people search for, such as "flat white" on the latte; never shown.
+            t.column("aliases", .text).notNull().defaults(to: "")
         }
         try db.create(table: GenericMeasureRow.databaseTableName, options: .withoutRowID) { t in
             t.column("foodId", .integer).notNull().references(GenericFoodRow.databaseTableName)
@@ -124,8 +127,12 @@ package enum GenericFoodsSchema {
             t.content = GenericFoodRow.databaseTableName
             t.contentRowID = "id"
             t.column("name")
+            t.column("aliases")
         }
-        try db.execute(sql: "INSERT INTO \(searchTable)(rowid, name) SELECT id, name FROM \(GenericFoodRow.databaseTableName)")
+        try db.execute(sql: """
+            INSERT INTO \(searchTable)(rowid, name, aliases)
+            SELECT id, name, aliases FROM \(GenericFoodRow.databaseTableName)
+            """)
         try db.execute(sql: "INSERT INTO \(searchTable)(\(searchTable)) VALUES ('optimize')")
     }
 }
@@ -144,8 +151,9 @@ package struct GenericFoodRow: Codable, FetchableRecord, PersistableRecord, Send
     package var sugar: Double?
     package var sodium: Double?
     package var saturatedFat: Double?
+    package var aliases: String
 
-    package init(id: Int64, name: String, nutritionPer100Grams nutrition: Nutrition) {
+    package init(id: Int64, name: String, nutritionPer100Grams nutrition: Nutrition, aliases: [String] = []) {
         self.id = id
         self.name = name
         searchName = SearchText(name).normalized
@@ -157,6 +165,7 @@ package struct GenericFoodRow: Codable, FetchableRecord, PersistableRecord, Send
         sugar = nutrition.sugar
         sodium = nutrition.sodium
         saturatedFat = nutrition.saturatedFat
+        self.aliases = aliases.joined(separator: "; ")
     }
 
     func food(measures: [Measure]) -> Food {

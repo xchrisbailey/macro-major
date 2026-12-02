@@ -9,6 +9,9 @@ struct AttributionView: View {
                 Text("Generic and branded foods come from USDA FoodData Central, published by the U.S. Department of Agriculture, Agricultural Research Service. The data is in the public domain under CC0 1.0 Universal.")
                     .bedrockType(.body)
                     .foregroundStyle(Colors.text)
+                Text("Generic foods come from its Foundation Foods, SR Legacy and Food and Nutrient Database for Dietary Studies (FNDDS) datasets. Branded foods come from its Global Branded Foods dataset.")
+                    .bedrockType(.body)
+                    .foregroundStyle(Colors.text)
                 Link("fdc.nal.usda.gov", destination: Self.usdaURL)
                 Link("CC0 1.0 Universal", destination: Self.cc0URL)
             } header: {
