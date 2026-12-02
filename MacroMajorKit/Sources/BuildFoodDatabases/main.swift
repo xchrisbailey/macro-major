@@ -6,7 +6,8 @@ import Foundation
 
 let usage = """
     Usage:
-      build-food-databases generic --foundation <dir> --sr-legacy <dir> --fndds <dir> --output <file.sqlite>
+      build-food-databases generic --foundation <dir> --sr-legacy <dir> --fndds <dir>
+          --measure-sources <file.csv> --output <file.sqlite>
       build-food-databases branded --release <dir> --output <file.sqlite>
 
     <dir> is an unzipped USDA FoodData Central CSV release (the folder holding food.csv).
@@ -35,13 +36,18 @@ do {
     case "generic":
         guard let foundation = value(of: "--foundation", in: arguments),
               let srLegacy = value(of: "--sr-legacy", in: arguments),
-              let fndds = value(of: "--fndds", in: arguments)
+              let fndds = value(of: "--fndds", in: arguments),
+              let measureSources = value(of: "--measure-sources", in: arguments)
         else { fail(usage) }
-        let report = try GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy, fndds: fndds).build(to: output)
+        let report = try GenericFoodsBuilder(
+            foundation: foundation, srLegacy: srLegacy, fndds: fndds, foundationMeasureSources: measureSources
+        ).build(to: output)
         print("""
             Wrote \(output.path)
               foods: \(report.foods), measures: \(report.measures)
               foods with Measures of a same-named Food: \(report.foodsWithBorrowedMeasures)
+              Foundation foods with Measures from the sources file: \(report.foodsWithMappedMeasures) (unused rows: \(report.unusedMeasureSources))
+              Foundation foods still without Measures: \(report.foundationFoodsWithoutMeasures)
               dropped incomplete: \(report.droppedIncomplete), dropped duplicates: \(report.droppedDuplicates)
               size: \(size(of: output))
             """)

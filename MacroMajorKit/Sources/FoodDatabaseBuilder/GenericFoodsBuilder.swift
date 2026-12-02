@@ -9,12 +9,18 @@ public enum FoodDatabaseBuilderError: Error, Hashable, CustomStringConvertible {
     case missingColumn(String, file: URL)
     /// A row doesn't have the header's number of fields, or a quote is never closed (no line).
     case malformedCSV(URL, line: Int?)
+    /// A row of the Foundation Measure sources file names a Food the releases don't have under
+    /// that id and name, or a source Food without Measures. The mapping was reviewed against
+    /// particular releases, so a changed release needs a new review rather than a guess.
+    case invalidMeasureSource(URL, line: Int)
 
     public var description: String {
         switch self {
         case .missingFile(let url): "Missing \(url.path)"
         case .missingColumn(let column, let url): "\(url.path) has no \"\(column)\" column"
         case .malformedCSV(let url, let line): "\(url.path) is malformed at line \(line.map(String.init) ?? "end")"
+        case .invalidMeasureSource(let url, let line):
+            "\(url.path) line \(line) doesn't match the USDA releases (unknown or renamed food, or a source without Measures)"
         }
     }
 }
@@ -30,19 +36,33 @@ public struct GenericFoodsBuildReport: Hashable, Sendable {
     /// Foods with no Measures of their own that took the Measures of the same-named Food they
     /// replaced.
     public var foodsWithBorrowedMeasures: Int
+    /// Foundation Foods with no Measures that took those of their source Food in the reviewed
+    /// Foundation Measure sources file.
+    public var foodsWithMappedMeasures: Int
+    /// Rows of that file whose Foundation Food already has Measures or isn't kept.
+    public var unusedMeasureSources: Int
+    /// Kept Foundation Foods still without Measures: no sensible source Food was found for them.
+    public var foundationFoodsWithoutMeasures: Int
 }
 
 /// Builds the Generic foods database from USDA FoodData Central CSV downloads: Foundation
 /// Foods, SR Legacy and FNDDS (foods as eaten), each an unzipped release directory.
+///
+/// `foundationMeasureSources` is a reviewed CSV (`foundation_fdc_id`, `foundation_description`,
+/// `source_fdc_id`, `source_description`) giving Foundation Foods without household portions the
+/// Measures of a similar SR Legacy or FNDDS Food. It's curated by hand rather than matched at
+/// build time so that builds stay deterministic and every borrowed Measure was looked at.
 public struct GenericFoodsBuilder {
     let foundation: URL
     let srLegacy: URL
     let fndds: URL
+    let foundationMeasureSources: URL
 
-    public init(foundation: URL, srLegacy: URL, fndds: URL) {
+    public init(foundation: URL, srLegacy: URL, fndds: URL, foundationMeasureSources: URL) {
         self.foundation = foundation
         self.srLegacy = srLegacy
         self.fndds = fndds
+        self.foundationMeasureSources = foundationMeasureSources
     }
 
     private var releases: [USDADataset] {
@@ -67,11 +87,15 @@ public struct GenericFoodsBuilder {
         // Foundation first: its newer analyses win over SR Legacy Foods of the same name, and
         // SR Legacy's single foods win over FNDDS's survey foods.
         var report = GenericFoodsBuildReport(
-            foods: 0, measures: 0, droppedIncomplete: 0, droppedDuplicates: 0, foodsWithBorrowedMeasures: 0
+            foods: 0, measures: 0, droppedIncomplete: 0, droppedDuplicates: 0, foodsWithBorrowedMeasures: 0,
+            foodsWithMappedMeasures: 0, unusedMeasureSources: 0, foundationFoodsWithoutMeasures: 0
         )
         var kept: [String: USDAFood] = [:]
+        // Every Food read, kept or not, by release: a Measure source may itself be a duplicate.
+        var read: [USDADataset.Kind: [Int64: USDAFood]] = [:]
         for release in releases {
             let foods = try release.read()
+            read[release.kind] = Dictionary(uniqueKeysWithValues: foods.map { ($0.id, $0) })
             report.droppedIncomplete += foods.count { $0.nutrition == nil }
             var newest: [String: USDAFood] = [:]
             for food in foods where food.nutrition != nil {
@@ -99,7 +123,10 @@ public struct GenericFoodsBuilder {
             }
         }
 
-        let foods = kept.values.sorted { $0.id < $1.id }
+        var foods = kept.values.sorted { $0.id < $1.id }
+        try applyMeasureSources(to: &foods, read: read, report: &report)
+        let foundationIDs = read[.foundation, default: [:]]
+        report.foundationFoodsWithoutMeasures = foods.count { foundationIDs[$0.id] != nil && $0.measures.isEmpty }
         try? FileManager.default.removeItem(at: output)
         let writer = try DatabaseQueue(path: output.path)
         try writer.write { db in
@@ -125,6 +152,39 @@ public struct GenericFoodsBuilder {
         report.foods = foods.count
         report.measures = foods.reduce(0) { $0 + $1.measures.count }
         return report
+    }
+}
+
+extension GenericFoodsBuilder {
+    private func applyMeasureSources(
+        to foods: inout [USDAFood],
+        read: [USDADataset.Kind: [Int64: USDAFood]],
+        report: inout GenericFoodsBuildReport
+    ) throws {
+        let keptIndex = Dictionary(uniqueKeysWithValues: foods.enumerated().map { ($1.id, $0) })
+        let url = foundationMeasureSources
+        var line = 1
+        try CSVReader.read(url, requiring: [
+            "foundation_fdc_id", "foundation_description", "source_fdc_id", "source_description",
+        ]) { row in
+            line += 1
+            // Check both names so a release that renumbers or renames a Food fails the build
+            // instead of quietly attaching the wrong Measures.
+            guard let foundationID = Int64(row["foundation_fdc_id"]),
+                  read[.foundation]?[foundationID]?.name == row["foundation_description"],
+                  let sourceID = Int64(row["source_fdc_id"]),
+                  let source = read[.srLegacy]?[sourceID] ?? read[.fndds]?[sourceID],
+                  source.name == row["source_description"],
+                  !source.measures.isEmpty
+            else { throw FoodDatabaseBuilderError.invalidMeasureSource(url, line: line) }
+
+            guard let index = keptIndex[foundationID], foods[index].measures.isEmpty else {
+                report.unusedMeasureSources += 1
+                return
+            }
+            foods[index] = foods[index].borrowingMeasures(of: source)
+            report.foodsWithMappedMeasures += 1
+        }
     }
 }
 

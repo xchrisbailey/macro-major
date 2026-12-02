@@ -140,6 +140,45 @@ struct GenericFoodsBuilderTests {
         #expect(spinach.measures == [Measure(name: "cup", grams: 25), Measure(name: "baby leaf", grams: 0.6)])
     }
 
+    @Test func foundationFoodsTakeMeasuresFromTheirReviewedSourceFood() async throws {
+        let output = GenericFoodsFixture.temporaryURL()
+        let report = try GenericFoodsFixture.builder().build(to: output)
+        let generic = try GenericFoodsDatabase.open(at: output)
+
+        // Mapped to an SR Legacy food of another name, and to an FNDDS food.
+        let apples = try #require(await generic.food(for: .generic(2000009)))
+        #expect(apples.measures == [Measure(name: #"medium (3" dia)"#, grams: 182), Measure(name: "cup slices", grams: 109)])
+        #expect(apples.nutritionPer100Grams.macros.calories == 64.7)
+        let babySpinach = try #require(await generic.food(for: .generic(2000008)))
+        #expect(babySpinach.measures == [Measure(name: "cup", grams: 25), Measure(name: "baby leaf", grams: 0.6)])
+        // The source foods stay foods of their own.
+        #expect(try await generic.food(for: .generic(100009)) != nil)
+
+        #expect(report.foodsWithMappedMeasures == 2)
+        // Raspberries already took the Measures of the same-named SR Legacy food.
+        #expect(report.unusedMeasureSources == 1)
+        // Fonio has no source and no Measures.
+        #expect(report.foundationFoodsWithoutMeasures == 1)
+    }
+
+    @Test(arguments: [
+        // Source food renamed in a later release.
+        #"2000009,"Apples, fuji, with skin, raw",100009,"Apples, raw""#,
+        // Foundation food renamed.
+        #"2000009,"Apples, fuji, raw",100009,"Apples, raw, with skin""#,
+        // No such source food.
+        #"2000009,"Apples, fuji, with skin, raw",999999,"Apples, raw, with skin""#,
+        // A source with nothing to give.
+        #"2000009,"Apples, fuji, with skin, raw",100003,"Babyfood, fruit, bananas with tapioca""#,
+    ])
+    func refusesAMeasureSourceThatNoLongerMatchesTheReleases(row: String) throws {
+        let sources = try GenericFoodsFixture.measureSources(row + "\n")
+
+        #expect(throws: FoodDatabaseBuilderError.invalidMeasureSource(sources, line: 2)) {
+            try GenericFoodsFixture.builder(measureSources: sources).build(to: GenericFoodsFixture.temporaryURL())
+        }
+    }
+
     @Test func refusesAReleaseMissingAFile() throws {
         let broken = FileManager.default.temporaryDirectory.appending(path: "usda-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: broken, withIntermediateDirectories: true)

@@ -8,6 +8,7 @@ enum GenericFoodsFixture {
     static var foundation: URL { fixtures.appending(path: "Foundation") }
     static var srLegacy: URL { fixtures.appending(path: "SRLegacy") }
     static var fndds: URL { fixtures.appending(path: "FNDDS") }
+    static var measureSources: URL { fixtures.appending(path: "FoundationMeasureSources.csv") }
 
     private static var fixtures: URL {
         Bundle.module.url(forResource: "USDAFixtures", withExtension: nil)!
@@ -28,8 +29,16 @@ enum GenericFoodsFixture {
         return copy
     }
 
-    static func builder(foundation: URL = foundation) -> GenericFoodsBuilder {
-        GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy, fndds: fndds)
+    static func builder(foundation: URL = foundation, measureSources: URL = measureSources) -> GenericFoodsBuilder {
+        GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy, fndds: fndds, foundationMeasureSources: measureSources)
+    }
+
+    /// A Measure sources file with `rows` under the real header.
+    static func measureSources(_ rows: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "measure-sources-\(UUID().uuidString).csv")
+        try ("foundation_fdc_id,foundation_description,source_fdc_id,source_description\n" + rows)
+            .write(to: url, atomically: true, encoding: .utf8)
+        return url
     }
 
     static func build(foundation: URL = foundation) throws -> GenericFoodsDatabase {
