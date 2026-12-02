@@ -95,7 +95,8 @@ public struct FoodSearch: Sendable {
         )
     }
 
-    /// Foods the user has logged plus their Custom foods and Recipes, logged or not.
+    /// Foods the user has logged plus their Custom foods, Recipes and kept Open Food Facts
+    /// products, logged or not.
     private func history(matching query: SearchText, limit: Int) async throws -> [Food] {
         let (logged, userFoods, cachedProducts) = try await logbook.database.writer.read { db in
             let logged = try HistoryRow.fetchAll(db, sql: HistoryRow.sql)
@@ -108,6 +109,7 @@ public struct FoodSearch: Sendable {
                 .fetchAll(db)
                 .map { try $0.domainRecipe().food }
             let cachedProducts = try Logbook.cachedProducts
+                .filter(Column("deletedAt") == nil)
                 .including(all: StoredFoodRow.measures)
                 .asRequest(of: StoredFoodInfo.self)
                 .fetchAll(db)
@@ -134,7 +136,8 @@ public struct FoodSearch: Sendable {
             }
         }
         let loggedReferences = Set(logged.compactMap(\.reference))
-        for food in userFoods where !loggedReferences.contains(food.reference) {
+        // Products kept from a scan or a Saved meal are found even if never logged.
+        for food in userFoods + currentProducts.values where !loggedReferences.contains(food.reference) {
             candidates.append(HistoryCandidate(name: food.name, uses: 0, match: .current(food)))
         }
 

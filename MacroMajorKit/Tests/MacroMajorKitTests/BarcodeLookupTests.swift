@@ -131,6 +131,19 @@ struct BarcodeLookupTests {
         #expect(try await search.results(for: "nutella").history == [food])
     }
 
+    @Test func aScannedProductIsSearchableBeforeItIsLogged() async throws {
+        let server = FakeOpenFoodFacts([.status(200, body: OpenFoodFactsResponses.nutella)], clock: clock)
+        guard case .found(let food, _) = try await lookup(server).food(for: nutella) else {
+            Issue.record("Expected Nutella to be found")
+            return
+        }
+
+        let results = try await FoodSearch(logbook: logbook, genericFoods: nil).results(for: "nutel")
+
+        // Scanned and backed out of: kept on the phone with its Measures, so search finds it.
+        #expect(results.history == [food])
+    }
+
     @Test func aBarcodeOpenFoodFactsDoesNotKnowIsNotFoundAndNotCached() async throws {
         let server = FakeOpenFoodFacts([
             .status(404, body: OpenFoodFactsResponses.notFound),
