@@ -96,6 +96,14 @@ public struct BrandedFoodsIndex: Sendable {
     }
 }
 
+extension BrandedFoodsIndex: Equatable {
+    /// Two values are equal when they read the same open file, so a refreshed pack that was
+    /// reopened counts as a change.
+    public static func == (lhs: BrandedFoodsIndex, rhs: BrandedFoodsIndex) -> Bool {
+        lhs.reader === rhs.reader
+    }
+}
+
 /// The branded foods index's tables. The builder creates them and the app reads them, so both
 /// sides share this one definition.
 package enum BrandedFoodsSchema {
