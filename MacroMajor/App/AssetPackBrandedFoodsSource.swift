@@ -14,16 +14,42 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
 
     func localIndexURL() -> URL? {
         // Packs share one namespace, so the file is found by its path within the pack. The
-        // manager throws when no downloaded pack has it.
-        if let url = try? manager.url(for: FilePath(BrandedFoodsIndex.fileName)),
-           FileManager.default.fileExists(atPath: url.path) {
-            return url
+        // manager can return a path even when no downloaded pack has the file.
+        if let packURL = try? manager.url(for: FilePath(BrandedFoodsIndex.fileName)),
+           FileManager.default.fileExists(atPath: packURL.path) {
+            do {
+                return try keepCopy(of: packURL)
+            } catch {
+                Logger.foodData.error("Can't copy the branded foods index out of its asset pack: \(error)")
+            }
         }
         #if DEBUG
         return BrandedFoodsIndex.developmentCopyIfPresent
         #else
         return nil
         #endif
+    }
+
+    /// Where the app keeps its copies of the index while they're open.
+    private static let copiesFolder = URL.cachesDirectory.appending(path: "BrandedFoodsIndex")
+    private var hasClearedOldCopies = false
+
+    /// Background Assets hands out a new staging copy of the file on every `url(for:)` call
+    /// and replaces the previous one, and an index still reading the replaced file fails its
+    /// full-text searches (seen on the Simulator right after a download finished). So each
+    /// index opens its own clone, which on APFS shares the pack's storage. Copies from
+    /// earlier launches are deleted before the first one; ones opened in this launch stay
+    /// until the next, since an open index may still be reading them.
+    private func keepCopy(of packURL: URL) throws -> URL {
+        let fileManager = FileManager.default
+        if !hasClearedOldCopies {
+            try? fileManager.removeItem(at: Self.copiesFolder)
+            hasClearedOldCopies = true
+        }
+        try fileManager.createDirectory(at: Self.copiesFolder, withIntermediateDirectories: true)
+        let copy = Self.copiesFolder.appending(path: "\(UUID().uuidString).sqlite")
+        try fileManager.copyItem(at: packURL, to: copy)
+        return copy
     }
 
     func download() async throws {
@@ -39,9 +65,25 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
         }
     }
 
-    func checkForUpdates() async throws {
-        // Updates found here download in the background and arrive through `updates()`.
-        _ = try await manager.checkForUpdates()
+    func downloadUpdate() async throws -> Bool {
+        // `checkForUpdates()` schedules the download itself; asking for the latest version
+        // on top of that cancels and reschedules it, which then fails as "already
+        // scheduled". So wait for its status updates instead, subscribed first so the
+        // early ones aren't missed.
+        let statusUpdates = manager.statusUpdates(forAssetPackWithID: Self.assetPackID)
+        let (updatingIDs, _) = try await manager.checkForUpdates()
+        guard updatingIDs.contains(Self.assetPackID) else { return false }
+        for await update in statusUpdates {
+            switch update {
+            case .finished:
+                return true
+            case .failed(_, let error):
+                throw error
+            default:
+                continue
+            }
+        }
+        return false
     }
 
     func updates() -> AsyncStream<BrandedFoodsPackUpdate> {
@@ -70,6 +112,18 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
+
+    #if DEBUG
+    /// Deletes the downloaded pack, so the first download can be tried again:
+    /// `-debugRemoveBrandedFoodsPack YES`.
+    func removeDownloadedPack() async {
+        do {
+            try await manager.remove(assetPackWithID: Self.assetPackID)
+        } catch {
+            Logger.foodData.error("Can't remove the branded foods asset pack: \(error)")
+        }
+    }
+    #endif
 
     private func assetPack() async throws -> AssetPack {
         if #available(iOS 27, *) {

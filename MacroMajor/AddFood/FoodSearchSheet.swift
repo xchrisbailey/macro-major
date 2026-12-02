@@ -136,7 +136,8 @@ struct FoodSearchSheet: View {
                 Text(message)
             }
             .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
-            .onChange(of: search.isBrandedFoodsAvailable) { searchGeneration += 1 }
+            // Search again once the branded foods index arrives or a refreshed one is opened.
+            .onChange(of: search.brandedFoods) { searchGeneration += 1 }
             .task { await observeSavedMeals() }
             .onChange(of: path.isEmpty, pathEmptinessChanged)
             .onAppear(perform: focusSearch)

@@ -78,14 +78,29 @@ struct BrandedFoodsPackTests {
         #expect(try await search(pack).results(for: "humm").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
     }
 
-    @Test func aRefreshWithThePackOnThePhoneAsksForUpdatesInsteadOfDownloading() async throws {
-        source.installPack(at: try BrandedFoodsFixture.buildFile())
+    @Test func aRefreshDownloadsANewerPackAndSearchesIt() async throws {
+        source.installPack(at: try BrandedFoodsFixture.buildFile(removingFoodsNamedLike: "Hummus%"))
         let pack = BrandedFoodsPack(source: source)
+        source.onUpdate = { source in
+            source.installPack(at: try BrandedFoodsFixture.buildFile())
+            return true
+        }
 
         await pack.refresh()
 
         #expect(source.downloads == 0)
+        #expect(try await search(pack).results(for: "humm").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
+    }
+
+    @Test func aRefreshWithoutANewerPackKeepsTheOpenIndex() async throws {
+        source.installPack(at: try BrandedFoodsFixture.buildFile())
+        let pack = BrandedFoodsPack(source: source)
+        let opened = pack.state
+
+        await pack.refresh()
+
         #expect(source.updateChecks == 1)
+        #expect(pack.state == opened)
     }
 
     @Test func anIndexThatWontOpenLeavesSearchWithoutBrandedFoods() async throws {
@@ -109,6 +124,8 @@ final class FakeBrandedFoodsPackSource: BrandedFoodsPackSource {
     private(set) var updateChecks = 0
     /// What `download()` does; by default it fails as if offline.
     var onDownload: (FakeBrandedFoodsPackSource) async throws -> Void = { _ in throw URLError(.notConnectedToInternet) }
+    /// What `downloadUpdate()` does; by default there's no newer pack.
+    var onUpdate: (FakeBrandedFoodsPackSource) async throws -> Bool = { _ in false }
 
     func installPack(at url: URL) {
         indexURL = url
@@ -123,8 +140,9 @@ final class FakeBrandedFoodsPackSource: BrandedFoodsPackSource {
         try await onDownload(self)
     }
 
-    func checkForUpdates() async throws {
+    func downloadUpdate() async throws -> Bool {
         updateChecks += 1
+        return try await onUpdate(self)
     }
 
     func updates() -> AsyncStream<BrandedFoodsPackUpdate> {

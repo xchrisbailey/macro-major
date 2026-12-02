@@ -36,10 +36,11 @@ public protocol BrandedFoodsPackSource: AnyObject {
     func localIndexURL() -> URL?
     /// Returns once the asset pack is on the phone, downloading it if needed.
     func download() async throws
-    /// Asks the system to fetch a newer version of the asset pack, if there is one. The
-    /// download is reported through `updates()`.
-    func checkForUpdates() async throws
-    /// Status updates for the asset pack, for as long as the app runs.
+    /// Downloads a newer version of the asset pack if there is one, returning once it's on
+    /// the phone. Returns whether there was one.
+    func downloadUpdate() async throws -> Bool
+    /// Status updates for the asset pack. The system may end the sequence once a download
+    /// has finished.
     func updates() -> AsyncStream<BrandedFoodsPackUpdate>
 }
 
@@ -59,13 +60,15 @@ public final class BrandedFoodsPack {
     public init(source: any BrandedFoodsPackSource) {
         self.source = source
         state = .downloading(fractionCompleted: nil)
-        if source.localIndexURL() != nil {
-            state = openLocalIndex().map { .available($0) } ?? .notDownloaded
+        // Asked once: the app's source hands out a new copy of the file on every call.
+        if let url = source.localIndexURL() {
+            state = openIndex(at: url).map { .available($0) } ?? .notDownloaded
         }
     }
 
-    /// Asks for the pack if it isn't on the phone, or for a newer version if it is. Call it
-    /// when the app comes to the front; a call while one is running does nothing.
+    /// Downloads the pack if it isn't on the phone, or a newer version if there is one, and
+    /// opens what arrives. Call it when the app comes to the front; a call while one is
+    /// running does nothing.
     public func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
@@ -73,9 +76,11 @@ public final class BrandedFoodsPack {
 
         if state.index != nil {
             do {
-                try await source.checkForUpdates()
+                if try await source.downloadUpdate() {
+                    apply(.finished)
+                }
             } catch {
-                Logger.brandedFoodsPack.error("Can't check for a newer branded foods index: \(error)")
+                Logger.brandedFoodsPack.error("A newer branded foods index didn't download: \(error)")
             }
             return
         }
@@ -91,7 +96,8 @@ public final class BrandedFoodsPack {
         }
     }
 
-    /// Follows the system's status updates until the task is cancelled.
+    /// Follows the system's download progress, including downloads the system started on
+    /// its own, until the task is cancelled or the system ends the updates.
     public func followUpdates() async {
         for await update in source.updates() {
             apply(update)
@@ -121,7 +127,10 @@ public final class BrandedFoodsPack {
     }
 
     private func openLocalIndex() -> BrandedFoodsIndex? {
-        guard let url = source.localIndexURL() else { return nil }
+        source.localIndexURL().flatMap(openIndex(at:))
+    }
+
+    private func openIndex(at url: URL) -> BrandedFoodsIndex? {
         do {
             return try BrandedFoodsIndex.open(at: url)
         } catch {

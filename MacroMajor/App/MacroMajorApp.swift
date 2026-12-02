@@ -14,6 +14,11 @@ struct MacroMajorApp: App {
         let logbook = Result { try Logbook(database: .openDefault()) }
         _logbook = State(initialValue: logbook)
         _health = State(initialValue: (try? logbook.get()).flatMap(HealthConnection.init))
+        #if DEBUG
+        if DebugLaunchOptions.removesBrandedFoodsPack {
+            Task { await AssetPackBrandedFoodsSource().removeDownloadedPack() }
+        }
+        #endif
     }
 
     private static var brandedFoodsSource: any BrandedFoodsPackSource {
