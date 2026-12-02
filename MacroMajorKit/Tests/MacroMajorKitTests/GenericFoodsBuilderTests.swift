@@ -154,9 +154,14 @@ struct GenericFoodsBuilderTests {
         // The source foods stay foods of their own.
         #expect(try await generic.food(for: .generic(100009)) != nil)
 
-        #expect(report.foodsWithMappedMeasures == 2)
-        // Raspberries already took the Measures of the same-named SR Legacy food.
-        #expect(report.unusedMeasureSources == 1)
+        // The reviewed source wins over the same-named FNDDS food, which has no tablespoon.
+        let cream = try #require(await generic.food(for: .generic(2000011)))
+        #expect(cream.measures == [Measure(name: "tbsp", grams: 15), Measure(name: "cup, whipped", grams: 120)])
+        #expect(try await generic.food(for: .generic(2700006)) == nil)
+
+        #expect(report.foodsWithMappedMeasures == 3)
+        // Bananas and broccoli have Measures of their own.
+        #expect(report.unusedMeasureSources == 2)
         // Fonio has no source and no Measures.
         #expect(report.foundationFoodsWithoutMeasures == 1)
     }
@@ -176,6 +181,24 @@ struct GenericFoodsBuilderTests {
 
         #expect(throws: FoodDatabaseBuilderError.invalidMeasureSource(sources, line: 2)) {
             try GenericFoodsFixture.builder(measureSources: sources).build(to: GenericFoodsFixture.temporaryURL())
+        }
+    }
+
+    @Test func findsFoodsByTheirReviewedAliasesAfterNameMatches() async throws {
+        let search = try FoodSearch(logbook: .fixture(now: "2026-12-01T12:00:00-05:00"), genericFoods: GenericFoodsFixture.build())
+
+        // USDA has no flat white; the alias file points it at the latte, which keeps its name.
+        let flatWhite = try await search.results(for: "flat whi").genericFoods
+        #expect(flatWhite.map(\.name) == ["Coffee, Latte"])
+        #expect(try await search.results(for: "latte").genericFoods.map(\.name) == ["Coffee, Latte"])
+    }
+
+    @Test(arguments: [#"2700001,"Coffee, latte",flat white"#, #"2799999,"Coffee, Latte",flat white"#, #"2700005,"Broccoli, raw",greens"#])
+    func refusesAnAliasForAFoodThatIsNotKept(row: String) throws {
+        let aliases = try GenericFoodsFixture.aliases(row + "\n")
+
+        #expect(throws: FoodDatabaseBuilderError.invalidAlias(aliases, line: 2)) {
+            try GenericFoodsFixture.builder(aliases: aliases).build(to: GenericFoodsFixture.temporaryURL())
         }
     }
 
