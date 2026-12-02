@@ -35,6 +35,9 @@ struct FoodPickerSheet: View {
                     foods: results.brandedFoods,
                     credit: "Branded foods from USDA FoodData Central."
                 )
+                if !isLocallyEmpty {
+                    BrandedFoodsPendingSection(state: search.brandedFoodsState)
+                }
                 if showsSearchMore {
                     SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
                 }
@@ -47,7 +50,7 @@ struct FoodPickerSheet: View {
                     resultsQuery: resultsQuery,
                     isEmpty: isLocallyEmpty && searchMorePhase == nil,
                     isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                    isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
+                    brandedFoods: search.brandedFoodsState,
                     onCreateCustomFood: createCustomFood,
                     onSearchMore: searchOpenFoodFacts
                 )

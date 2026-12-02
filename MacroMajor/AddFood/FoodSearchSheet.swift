@@ -51,6 +51,9 @@ struct FoodSearchSheet: View {
                     foods: results.brandedFoods,
                     credit: "Branded foods from USDA FoodData Central."
                 )
+                if !results.isEmpty {
+                    BrandedFoodsPendingSection(state: search.brandedFoodsState)
+                }
                 if showsSearchMore {
                     SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
                 }
@@ -74,7 +77,7 @@ struct FoodSearchSheet: View {
                         resultsQuery: resultsQuery,
                         isEmpty: results.isEmpty && searchMorePhase == nil,
                         isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                        isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
+                        brandedFoods: search.brandedFoodsState,
                         onCreateCustomFood: createCustomFood,
                         onScanBarcode: scanBarcode,
                         onSearchMore: searchOpenFoodFacts
@@ -133,6 +136,7 @@ struct FoodSearchSheet: View {
                 Text(message)
             }
             .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
+            .onChange(of: search.isBrandedFoodsAvailable) { searchGeneration += 1 }
             .task { await observeSavedMeals() }
             .onChange(of: path.isEmpty, pathEmptinessChanged)
             .onAppear(perform: focusSearch)

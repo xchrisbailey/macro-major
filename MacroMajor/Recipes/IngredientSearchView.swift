@@ -26,6 +26,10 @@ struct IngredientSearchView: View {
         results.history.filter { $0.reference != recipe }
     }
 
+    private var isEmpty: Bool {
+        history.isEmpty && results.genericFoods.isEmpty && results.brandedFoods.isEmpty
+    }
+
     var body: some View {
         List {
             FoodSearchSection(title: "History", foods: history, destination: RecipeRoute.newIngredient)
@@ -41,6 +45,9 @@ struct IngredientSearchView: View {
                 credit: "Branded foods from USDA FoodData Central.",
                 destination: RecipeRoute.newIngredient
             )
+            if !isEmpty {
+                BrandedFoodsPendingSection(state: search.brandedFoodsState)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
@@ -48,9 +55,9 @@ struct IngredientSearchView: View {
             FoodSearchEmptyState(
                 query: query,
                 resultsQuery: resultsQuery,
-                isEmpty: history.isEmpty && results.genericFoods.isEmpty && results.brandedFoods.isEmpty,
+                isEmpty: isEmpty,
                 isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
+                brandedFoods: search.brandedFoodsState,
                 onCreateCustomFood: createCustomFood
             )
         }
@@ -67,6 +74,7 @@ struct IngredientSearchView: View {
             Text(message)
         }
         .task(id: SearchRequest(query: query, generation: searchGeneration)) { await runSearch() }
+        .onChange(of: search.isBrandedFoodsAvailable) { searchGeneration += 1 }
         .onAppear(perform: focusSearch)
     }
 

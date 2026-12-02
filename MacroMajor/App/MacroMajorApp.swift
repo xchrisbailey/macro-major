@@ -8,12 +8,21 @@ struct MacroMajorApp: App {
     @State private var logbook: Result<Logbook, any Error>
     @State private var health: HealthConnection?
     @State private var genericFoods = GenericFoodsDatabase.bundled()
-    @State private var brandedFoods = BrandedFoodsIndex.developmentCopy()
+    @State private var brandedFoods = BrandedFoodsPack(source: Self.brandedFoodsSource)
 
     init() {
         let logbook = Result { try Logbook(database: .openDefault()) }
         _logbook = State(initialValue: logbook)
         _health = State(initialValue: (try? logbook.get()).flatMap(HealthConnection.init))
+    }
+
+    private static var brandedFoodsSource: any BrandedFoodsPackSource {
+        #if DEBUG
+        if let mode = DebugLaunchOptions.brandedFoods {
+            return CannedBrandedFoodsSource(mode: mode)
+        }
+        #endif
+        return AssetPackBrandedFoodsSource()
     }
 
     var body: some Scene {
