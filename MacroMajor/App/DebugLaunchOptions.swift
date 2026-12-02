@@ -188,6 +188,12 @@ enum DebugLaunchOptions {
         }
     }
 
+    /// Seconds to wait before opening the Add food sheet: `-debugAddFoodDelay 15`, so
+    /// `devicectl device appResize start` can begin first (it refuses while a sheet is up).
+    static var addFoodDelay: Double {
+        UserDefaults.standard.double(forKey: "debugAddFoodDelay")
+    }
+
     /// Seconds to wait before opening Text log, so `devicectl device appResize start` can
     /// begin first (it refuses while a sheet is up).
     static var textLogDelay: Double {

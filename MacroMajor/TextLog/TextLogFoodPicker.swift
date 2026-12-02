@@ -27,6 +27,7 @@ struct TextLogFoodPicker: View {
         List {
             TextLogFoodSection(title: "History", foods: results.history, onChoose: onChoose)
             TextLogFoodSection(title: "Generic foods", foods: results.genericFoods, onChoose: onChoose)
+            TextLogFoodSection(title: "Branded foods", foods: results.brandedFoods, onChoose: onChoose)
         }
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
@@ -36,6 +37,7 @@ struct TextLogFoodPicker: View {
                 resultsQuery: resultsQuery,
                 isEmpty: results.isEmpty,
                 isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
                 onCreateCustomFood: createCustomFood
             )
         }
