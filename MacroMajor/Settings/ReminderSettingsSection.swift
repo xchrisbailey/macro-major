@@ -71,7 +71,10 @@ struct ReminderSettingsSection: View {
     private var footer: Text {
         if let checkInWeekday {
             let weekday = logbook.calendar.weekdaySymbols[checkInWeekday - 1]
-            return Text("The weigh-in reminder comes every day. The Check-in reminder comes on your Check-in day, \(weekday), when a Check-in is due.")
+            return Text(
+                "The weigh-in reminder comes every day. The Check-in reminder comes on your Check-in day, \(weekday), when a Check-in is due.",
+                comment: "Reminders footer. The placeholder is a weekday name, such as Sunday."
+            )
         }
         return Text("The weigh-in reminder comes every day. Check-in reminders start once setup is done.")
     }
