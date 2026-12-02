@@ -6,10 +6,23 @@ import SwiftUI
 struct LookupProgress: View {
     let barcode: Barcode
 
+    @Environment(\.bedrockFontSet) private var fontSet
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    // `.bedrockType` returns a view, which can't be interpolated into Text, so the digits
+    // take the same style as a plain Font.
+    private var digits: Text {
+        Text(barcode.digits)
+            .font(.bedrock(.body.numeric, fontSet: fontSet, bold: legibilityWeight == .bold))
+    }
+
     var body: some View {
         HStack(spacing: Space.s3) {
             ProgressView()
-            Text("Looking up \(barcode.digits)")
+            Text(
+                "Looking up \(digits)",
+                comment: "Shown while a scanned barcode is looked up. The placeholder is the barcode's digits."
+            )
                 .bedrockType(.body)
                 .foregroundStyle(Colors.text)
         }

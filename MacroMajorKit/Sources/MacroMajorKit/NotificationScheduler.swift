@@ -34,8 +34,6 @@ public struct ScheduledReminder: Hashable, Sendable {
     public var trigger: Trigger
 
     public enum Trigger: Hashable, Sendable {
-        /// Every day at this time.
-        case daily(TimeOfDay)
         /// Once, on this Day at this time in the user's time zone.
         case once(Day, TimeOfDay)
     }
@@ -49,7 +47,6 @@ public struct ScheduledReminder: Hashable, Sendable {
     /// without reading triggers back. Every identifier starts with ``identifierPrefix``.
     public var identifier: String {
         switch trigger {
-        case .daily(let time): "\(Self.identifierPrefix)\(kind.rawValue).daily.\(time)"
         case .once(let day, let time): "\(Self.identifierPrefix)\(kind.rawValue).\(day).\(time)"
         }
     }

@@ -39,7 +39,7 @@ struct RootView: View {
             }
             .task(id: scenePhase) {
                 // Weigh-ins from other apps are read on launch and each return to the app,
-                // and Check-in reminders are topped up as Days pass.
+                // and reminders are topped up as Days pass.
                 guard scenePhase == .active else { return }
                 await rescheduleReminders()
                 await health?.syncInBackground()

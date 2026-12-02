@@ -72,11 +72,11 @@ struct ReminderSettingsSection: View {
         if let checkInWeekday {
             let weekday = logbook.calendar.weekdaySymbols[checkInWeekday - 1]
             return Text(
-                "The weigh-in reminder comes every day. The Check-in reminder comes on your Check-in day, \(weekday), when a Check-in is due.",
+                "The weigh-in reminder comes each day you haven't weighed in yet. The Check-in reminder comes on your Check-in day, \(weekday), when a Check-in is due.",
                 comment: "Reminders footer. The placeholder is a weekday name, such as Sunday."
             )
         }
-        return Text("The weigh-in reminder comes every day. Check-in reminders start once setup is done.")
+        return Text("The weigh-in reminder comes each day you haven't weighed in yet. Check-in reminders start once setup is done.")
     }
 
     /// Shown once the user has refused, or while a reminder is on that can't arrive.

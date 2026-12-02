@@ -75,4 +75,10 @@ final class FakeNotificationScheduler: NotificationScheduler {
         }
         changes.yield()
     }
+
+    /// Returns once the pending reminders satisfy `condition`; pair with a test time limit.
+    func waitUntil(_ condition: (FakeNotificationScheduler) -> Bool) async {
+        if condition(self) { return }
+        for await _ in pendingChanges where condition(self) { return }
+    }
 }
