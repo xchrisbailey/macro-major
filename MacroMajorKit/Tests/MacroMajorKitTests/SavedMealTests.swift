@@ -173,7 +173,7 @@ struct SavedMealTests {
         let results = try await search.results(for: "banana")
 
         #expect(results.savedMeals.map(\.name) == ["Banana", "Banana smoothie", "Weekend banana pancakes"])
-        #expect(results.genericFoods.map(\.name).first == "Banana chips, dried")
+        #expect(results.genericFoods.map(\.name).first == "Bananas, raw")
         #expect(!results.isEmpty)
     }
 

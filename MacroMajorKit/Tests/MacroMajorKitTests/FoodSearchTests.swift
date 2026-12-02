@@ -43,26 +43,54 @@ struct FoodSearchTests {
         let history = try await search.results(for: "banana").history
 
         #expect(history.map(\.name) == [
-            // "banana" is a whole word of the first name but only the start of "Bananas".
-            "Banana chips, dried",
+            // A plural counts as the whole word, so the shorter "Bananas, raw" leads.
             "Bananas, raw",
+            "Banana chips, dried",
             "Pie, banana cream",
-            "Bread, banana, prepared from recipe, made with margarine",
             "Babyfood, fruit, bananas with tapioca",
+            "Bread, banana, prepared from recipe, made with margarine",
         ])
     }
 
-    @Test func genericFoodsRankWholeWordsAboveWordPrefixesInEachTier() async throws {
+    @Test func bananaFindsTheFruitBeforeBananaProducts() async throws {
         let generic = try await search.results(for: "banana").genericFoods
 
         #expect(generic.map(\.name) == [
-            "Banana chips, dried",
             "Bananas, raw",
             "Bananas, raw, ripe",
+            "Banana chips, dried",
             "Pie, banana cream",
-            "Bread, banana, prepared from recipe, made with margarine",
             "Babyfood, fruit, bananas with tapioca",
+            "Bread, banana, prepared from recipe, made with margarine",
         ])
+    }
+
+    @Test func eggRanksEggsAndEggWhitesAboveEggnog() async throws {
+        for name in ["Eggnog", "Egg whites, liquid", "Eggs, whole, raw", "Eggplant, raw"] {
+            try logbook.createCustomFood(CustomFood(
+                name: name,
+                basis: .per100Grams,
+                nutrition: Nutrition(macros: Macros(calories: 100, protein: 5, carbs: 5, fat: 5))
+            ))
+        }
+
+        let history = try await search.results(for: "egg").history
+
+        #expect(history.map(\.name) == ["Eggs, whole, raw", "Egg whites, liquid", "Eggnog", "Eggplant, raw"])
+    }
+
+    @Test func salmonRanksSalmonAboveSalmonberries() async throws {
+        for name in ["Salmonberries, raw", "Salmon, raw", "Fish, salmon, smoked"] {
+            try logbook.createCustomFood(CustomFood(
+                name: name,
+                basis: .per100Grams,
+                nutrition: Nutrition(macros: Macros(calories: 100, protein: 5, carbs: 5, fat: 5))
+            ))
+        }
+
+        let history = try await search.results(for: "salmon").history
+
+        #expect(history.map(\.name) == ["Salmon, raw", "Salmonberries, raw", "Fish, salmon, smoked"])
     }
 
     @Test func anExactNameBeatsAPrefixMatchLoggedMoreOften() async throws {
