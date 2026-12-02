@@ -23,15 +23,23 @@ public struct FoodSearchResults: Hashable, Sendable {
 public struct FoodSearch: Sendable {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
-    /// The branded foods index searched after Generic foods, also used for barcode lookups.
-    public let brandedFoods: BrandedFoodsIndex?
+    /// Whether Branded foods can be searched, and why not when they can't.
+    public let brandedFoodsState: BrandedFoodsState
+
+    /// The branded foods index searched after Generic foods, also used for barcode lookups;
+    /// `nil` until it's on the phone.
+    public var brandedFoods: BrandedFoodsIndex? { brandedFoodsState.index }
 
     /// `genericFoods` is `nil` when the bundled database couldn't be opened, and
-    /// `brandedFoods` when the index isn't on the phone yet; history still works.
-    public init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsIndex? = nil) {
+    /// `brandedFoods` isn't `.available` until the index is on the phone; history still works.
+    public init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsState) {
         self.logbook = logbook
         self.genericFoods = genericFoods
-        self.brandedFoods = brandedFoods
+        self.brandedFoodsState = brandedFoods
+    }
+
+    public init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsIndex? = nil) {
+        self.init(logbook: logbook, genericFoods: genericFoods, brandedFoods: brandedFoods.map { .available($0) } ?? .notDownloaded)
     }
 
     /// Whether Generic foods are searched; `false` when the bundled database couldn't be opened.

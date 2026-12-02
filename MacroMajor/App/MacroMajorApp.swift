@@ -9,13 +9,18 @@ struct MacroMajorApp: App {
     @State private var health: HealthConnection?
     @State private var reminders: Reminders?
     @State private var genericFoods = GenericFoodsDatabase.bundled()
-    @State private var brandedFoods = BrandedFoodsIndex.developmentCopy()
+    @State private var brandedFoods = BrandedFoodsPack(source: Self.brandedFoodsSource)
 
     init() {
         let logbook = Result { try Logbook(database: .openDefault()) }
         _logbook = State(initialValue: logbook)
         _health = State(initialValue: (try? logbook.get()).flatMap(HealthConnection.init))
         _reminders = State(initialValue: (try? logbook.get()).map { Reminders(logbook: $0, notifications: Self.notificationScheduler) })
+        #if DEBUG
+        if DebugLaunchOptions.removesBrandedFoodsPack {
+            Task { await AssetPackBrandedFoodsSource().removeDownloadedPack() }
+        }
+        #endif
     }
 
     private static var notificationScheduler: any NotificationScheduler {
@@ -25,6 +30,15 @@ struct MacroMajorApp: App {
         }
         #endif
         return UserNotificationScheduler()
+    }
+
+    private static var brandedFoodsSource: any BrandedFoodsPackSource {
+        #if DEBUG
+        if let mode = DebugLaunchOptions.brandedFoods {
+            return CannedBrandedFoodsSource(mode: mode)
+        }
+        #endif
+        return AssetPackBrandedFoodsSource()
     }
 
     var body: some Scene {

@@ -7,7 +7,7 @@ import SwiftUI
 struct TodayView: View {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
-    let brandedFoods: BrandedFoodsIndex?
+    let brandedFoods: BrandedFoodsState
 
     @State private var today: Day
     @State private var day: Day
@@ -37,7 +37,7 @@ struct TodayView: View {
     /// simulator check asked for.
     private let offersCheckIn: Bool
 
-    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsIndex? = nil, setupUnits: UnitSystem) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsState = .notDownloaded, setupUnits: UnitSystem) {
         self.logbook = logbook
         self.genericFoods = genericFoods
         self.brandedFoods = brandedFoods

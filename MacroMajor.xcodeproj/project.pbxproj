@@ -9,10 +9,36 @@
 /* Begin PBXBuildFile section */
 		4D4D00000000000000000014 /* MacroMajorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4D00000000000000000012 /* MacroMajorKit */; };
 		4D4D00000000000000000015 /* Bedrock in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4D00000000000000000013 /* Bedrock */; };
+		4D4D0000000000000000002A /* AssetPackDownloader.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000020 /* AssetPackDownloader.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4D4D0000000000000000002B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4D4D00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D4D00000000000000000023;
+			remoteInfo = AssetPackDownloader;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4D4D0000000000000000002D /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				4D4D0000000000000000002A /* AssetPackDownloader.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		4D4D00000000000000000004 /* MacroMajor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacroMajor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D4D00000000000000000020 /* AssetPackDownloader.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = AssetPackDownloader.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -24,6 +50,14 @@
 			);
 			target = 4D4D00000000000000000006 /* MacroMajor */;
 		};
+		4D4D00000000000000000022 /* Exceptions for "AssetPackDownloader" folder in "AssetPackDownloader" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AssetPackDownloader.entitlements,
+				Info.plist,
+			);
+			target = 4D4D00000000000000000023 /* AssetPackDownloader */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -33,6 +67,14 @@
 				4D4D00000000000000000016 /* Exceptions for "MacroMajor" folder in "MacroMajor" target */,
 			);
 			path = MacroMajor;
+			sourceTree = "<group>";
+		};
+		4D4D00000000000000000021 /* AssetPackDownloader */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4D4D00000000000000000022 /* Exceptions for "AssetPackDownloader" folder in "AssetPackDownloader" target */,
+			);
+			path = AssetPackDownloader;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -47,6 +89,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D4D00000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -54,6 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				4D4D00000000000000000005 /* MacroMajor */,
+				4D4D00000000000000000021 /* AssetPackDownloader */,
 				4D4D00000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -62,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				4D4D00000000000000000004 /* MacroMajor.app */,
+				4D4D00000000000000000020 /* AssetPackDownloader.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,10 +127,12 @@
 				4D4D00000000000000000007 /* Sources */,
 				4D4D00000000000000000008 /* Frameworks */,
 				4D4D00000000000000000009 /* Resources */,
+				4D4D0000000000000000002D /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4D4D0000000000000000002C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4D4D00000000000000000005 /* MacroMajor */,
@@ -93,6 +146,26 @@
 			productReference = 4D4D00000000000000000004 /* MacroMajor.app */;
 			productType = "com.apple.product-type.application";
 		};
+		4D4D00000000000000000023 /* AssetPackDownloader */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4D00000000000000000027 /* Build configuration list for PBXNativeTarget "AssetPackDownloader" */;
+			buildPhases = (
+				4D4D00000000000000000024 /* Sources */,
+				4D4D00000000000000000025 /* Frameworks */,
+				4D4D00000000000000000026 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4D4D00000000000000000021 /* AssetPackDownloader */,
+			);
+			name = AssetPackDownloader;
+			productName = AssetPackDownloader;
+			productReference = 4D4D00000000000000000020 /* AssetPackDownloader.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -104,6 +177,9 @@
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					4D4D00000000000000000006 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					4D4D00000000000000000023 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -127,12 +203,20 @@
 			projectRoot = "";
 			targets = (
 				4D4D00000000000000000006 /* MacroMajor */,
+				4D4D00000000000000000023 /* AssetPackDownloader */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		4D4D00000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4D00000000000000000026 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -149,7 +233,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D4D00000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4D4D0000000000000000002C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D4D00000000000000000023 /* AssetPackDownloader */;
+			targetProxy = 4D4D0000000000000000002B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		4D4D0000000000000000000B /* Debug */ = {
@@ -339,6 +438,66 @@
 			};
 			name = Release;
 		};
+		4D4D00000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AssetPackDownloader/AssetPackDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AssetPackDownloader/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AssetPackDownloader;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xchrisbailey.MacroMajor.AssetPackDownloader;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4D4D00000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AssetPackDownloader/AssetPackDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AssetPackDownloader/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AssetPackDownloader;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xchrisbailey.MacroMajor.AssetPackDownloader;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -356,6 +515,15 @@
 			buildConfigurations = (
 				4D4D0000000000000000000E /* Debug */,
 				4D4D0000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4D00000000000000000027 /* Build configuration list for PBXNativeTarget "AssetPackDownloader" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4D00000000000000000028 /* Debug */,
+				4D4D00000000000000000029 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
