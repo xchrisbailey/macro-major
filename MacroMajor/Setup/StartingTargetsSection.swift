@@ -2,22 +2,30 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// The starting Expenditure and Targets the answers give, updated as the user types.
+/// The starting Expenditure and Targets the answers give, updated as the user types. Once
+/// Check-ins have learned the Expenditure, setup keeps it, so that's what's shown.
 struct StartingTargetsSection: View {
     let answers: SetupAnswers?
     let macroSplit: MacroSplit
+    /// The Expenditure Check-ins worked out, or `nil` before any has.
+    var learnedExpenditure: Double?
 
     var body: some View {
         Section {
             if let answers, answers.isValid {
-                let targets = answers.startingTargets(macroSplit: macroSplit)
-                TargetRow(title: "Expenditure", value: Text(answers.startingExpenditure.kilocalories, format: .kilocalories))
+                let expenditure = learnedExpenditure ?? answers.startingExpenditure
+                let calorieTarget = CalorieTarget(
+                    proposed: expenditure + answers.goal.dailyEnergyChange,
+                    restingEnergy: answers.restingEnergy
+                )
+                let targets = macroSplit.targets(calories: calorieTarget.calories, bodyWeight: answers.weight)
+                TargetRow(title: "Expenditure", value: Text(expenditure.kilocalories, format: .kilocalories))
                 TargetRow(title: "Calories", value: Text(targets.macros.calories.kilocalories, format: .kilocalories))
                 TargetRow(title: "Protein", value: Text(targets.macros.protein.grams, format: .grams))
                 TargetRow(title: "Carbs", value: Text(targets.macros.carbs.grams, format: .grams))
                 TargetRow(title: "Fat", value: Text(targets.macros.fat.grams, format: .grams))
-                if answers.startingCalorieTarget.isRaisedToFloor {
-                    CalorieFloorNote(calorieTarget: answers.startingCalorieTarget)
+                if calorieTarget.isRaisedToFloor {
+                    CalorieFloorNote(calorieTarget: calorieTarget)
                 }
             } else {
                 Text(hint)
@@ -29,9 +37,15 @@ struct StartingTargetsSection: View {
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         } footer: {
-            Text("Expenditure is the Mifflin-St Jeor estimate times your activity level. Calories add or take away the energy for your Goal's weekly rate, and you can edit everything later.")
-                .bedrockType(.caption)
-                .foregroundStyle(Colors.textMuted)
+            Group {
+                if learnedExpenditure == nil {
+                    Text("Expenditure is the Mifflin-St Jeor estimate times your activity level. Calories add or take away the energy for your Goal's weekly rate, and you can edit everything later.")
+                } else {
+                    Text("Your Check-ins have worked out your Expenditure from what you ate and weighed, so setup keeps it and updates only your profile and Goal. Calories add or take away the energy for your Goal's weekly rate.")
+                }
+            }
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textMuted)
         }
         .listRowBackground(Colors.bgSurface)
     }
@@ -63,6 +77,19 @@ struct StartingTargetsSection: View {
 
 #Preview("Dark") {
     Form {
+        StartingTargetsSection(
+            answers: SetupAnswers(
+                sex: .female,
+                age: 41,
+                height: Measurement(value: 168, unit: .centimeters),
+                weight: Measurement(value: 75, unit: .kilograms),
+                activityLevel: .lightlyActive,
+                goal: .maintain,
+                unitSystem: .metric
+            ),
+            macroSplit: .default,
+            learnedExpenditure: 2150
+        )
         StartingTargetsSection(answers: nil, macroSplit: .default)
     }
     .bedrockFontSet(.katagami)

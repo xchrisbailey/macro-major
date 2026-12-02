@@ -74,15 +74,14 @@ extension Logbook {
         return try checkInStartDay(in: db).map { $0.weekday(in: calendar) }
     }
 
-    /// The Day Check-ins count from: setup's, or without setup the first Log entry's.
+    /// The Day Check-ins count from: setup's, or without setup the first Log entry's. Setup
+    /// run again after a Check-in keeps the earlier start (`StoredSetup.checkInStartDay`).
     static func checkInStartDay(in db: Database) throws -> Day? {
-        if let setupDay = try setupDay(in: db) { return setupDay }
+        if let setup = try SettingRow.load(StoredSetup.self, forKey: SettingRow.setupKey, in: db) {
+            return Day(iso8601: setup.checkInStartDay ?? setup.day)
+        }
         let first = try String.fetchOne(db, sql: "SELECT MIN(day) FROM \(LogEntryRow.databaseTableName)")
         return first.flatMap(Day.init(iso8601:))
-    }
-
-    static func setupDay(in db: Database) throws -> Day? {
-        try SettingRow.load(StoredSetup.self, forKey: SettingRow.setupKey, in: db).flatMap { Day(iso8601: $0.day) }
     }
 
     static func checkInStatus(today: Day, in db: Database, calendar: Calendar) throws -> CheckInStatus {

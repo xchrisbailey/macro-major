@@ -368,6 +368,56 @@ struct CheckInTests {
         #expect(next == november(24))
     }
 
+    @Test func runningSetupAgainKeepsWhatCheckInsLearnedAndTheirSchedule() throws {
+        let (logbook, clock) = try setUpLogbook()
+        try logbook.logSteadyDays(1...14, calories: 2259, kilograms: 80)
+        clock.set("2026-11-15T09:00:00-05:00")
+        #expect(try logbook.learnedExpenditure() == nil)
+        try logbook.accept(try #require(try logbook.checkInStatus().dueCheckIn))
+        #expect(try logbook.learnedExpenditure() == 2509)
+
+        clock.set("2026-11-18T09:00:00-05:00")
+        var answers = SetupAnswers.worked
+        answers.activityLevel = .sedentary
+        answers.goal = .maintain
+        let targets = try logbook.completeSetup(answers)
+
+        // The formula would start from 2136 kcal; the Check-in's 2509 stays, and maintaining
+        // sets calories to it.
+        #expect(try logbook.expenditure() == 2509)
+        #expect(targets.macros.calories == 2509)
+        #expect(try logbook.lastSetupAnswers() == answers)
+        // The next Check-in is still a week after the last, not 14 days after this run.
+        guard case .upToDate(_, let next) = try logbook.checkInStatus() else {
+            Issue.record("Expected no Check-in due")
+            return
+        }
+        #expect(next == november(22))
+    }
+
+    @Test func setupRunAfterACheckInWithoutSetupKeepsItsExpenditureButSetsTheFloor() throws {
+        let clock = TestClock("2026-11-01T08:00:00-05:00")
+        let logbook = try Logbook.fixture(clock: clock)
+        try logbook.skipSetup()
+        try logbook.setTargets(Targets(calories: 2100, protein: 150, carbs: 220, fat: 70), from: setupDay)
+        try logbook.logSteadyDays(1...14, calories: 2259, kilograms: 80)
+        clock.set("2026-11-15T09:00:00-05:00")
+        try logbook.accept(try #require(try logbook.checkInStatus().dueCheckIn))
+
+        clock.set("2026-11-18T09:00:00-05:00")
+        let targets = try logbook.completeSetup(.worked)
+
+        // 2259 − 550 = 1709 kcal is under the profile's resting energy (1780 kcal at 80 kg),
+        // which is now known, so the floor holds it up.
+        #expect(try logbook.expenditure() == 2259)
+        #expect(targets.macros.calories == 1780)
+        guard case .upToDate(_, let next) = try logbook.checkInStatus() else {
+            Issue.record("Expected no Check-in due")
+            return
+        }
+        #expect(next == november(22))
+    }
+
     @Test func statusUpdatesFollowTheAnswer() async throws {
         let (logbook, clock) = try setUpLogbook()
         try logbook.logSteadyDays(1...14, calories: 2259, kilograms: 80)

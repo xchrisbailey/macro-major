@@ -4,7 +4,11 @@ import Foundation
 // on how Foundation encodes `Measurement`. Field names are stored; never rename them.
 
 struct StoredSetup: Codable {
+    /// The Day setup last ran.
     var day: String
+    /// The Day Check-ins count from when it isn't `day`: setup ran again after a Check-in
+    /// had learned the Expenditure, so the schedule carried on. Absent in older rows.
+    var checkInStartDay: String?
     var sex: Sex
     var age: Int
     var heightCentimeters: Double

@@ -7,6 +7,11 @@ extension Logbook {
     ///
     /// The weight becomes the first Weigh-in when there are none yet, so the Trend weight
     /// starts from it; after that, protein and the fat floor follow the Trend weight.
+    ///
+    /// Once a Check-in has worked out an Expenditure from the user's own data, running setup
+    /// again only updates the profile (for resting energy and the calorie floor) and the
+    /// Goal: the learned Expenditure stays, and Check-ins carry on from where they started
+    /// rather than waiting 14 days again.
     @discardableResult
     public func completeSetup(_ answers: SetupAnswers) throws -> Targets {
         guard answers.isValid else { throw LogbookError.invalidSetupAnswers }
@@ -14,10 +19,17 @@ extension Logbook {
         let now = now()
         let calendar = calendar
         return try database.writer.write { db in
+            let hasLearnedExpenditure = try Self.hasLearnedExpenditure(in: db)
+            var setup = StoredSetup(day: today, answers: answers)
+            if hasLearnedExpenditure {
+                setup.checkInStartDay = try Self.checkInStartDay(in: db)?.description
+            }
             try SettingRow(key: SettingRow.unitSystemKey, value: answers.unitSystem.rawValue).upsert(db)
-            try SettingRow.save(StoredSetup(day: today, answers: answers), forKey: SettingRow.setupKey, in: db)
+            try SettingRow.save(setup, forKey: SettingRow.setupKey, in: db)
             try SettingRow.save(StoredGoal(answers.goal), forKey: SettingRow.goalKey, in: db)
-            try SettingRow.save(answers.startingExpenditure.rounded(), forKey: SettingRow.expenditureKey, in: db)
+            if !hasLearnedExpenditure {
+                try SettingRow.save(answers.startingExpenditure.rounded(), forKey: SettingRow.expenditureKey, in: db)
+            }
             if try WeighInRow.fetchCount(db) == 0 {
                 let weighIn = WeighIn(id: UUID(), day: today, weighedAt: now, weight: answers.weight.converted(to: .kilograms))
                 try WeighInRow(weighIn).insert(db)
@@ -72,6 +84,20 @@ extension Logbook {
     /// The current Expenditure in kcal a day, or `nil` before setup.
     public func expenditure() throws -> Double? {
         try database.writer.read { db in try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db) }
+    }
+
+    /// The Expenditure Check-ins have worked out from the user's own data, which running
+    /// setup again keeps; `nil` until a Check-in has estimated one.
+    public func learnedExpenditure() throws -> Double? {
+        try database.writer.read { db in
+            try Self.hasLearnedExpenditure(in: db)
+                ? SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db)
+                : nil
+        }
+    }
+
+    static func hasLearnedExpenditure(in db: Database) throws -> Bool {
+        try CheckInRow.filter(Column("expenditure") != nil).fetchCount(db) > 0
     }
 
     /// The current Goal, or `nil` before setup.
