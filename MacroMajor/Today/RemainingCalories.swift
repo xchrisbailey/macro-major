@@ -1,7 +1,7 @@
 import Bedrock
 import SwiftUI
 
-/// Calories left today, the largest number on the Today view.
+/// Calories left on the Day shown, the largest number on the Today view.
 struct RemainingCalories: View {
     let remaining: Double
     let target: Double

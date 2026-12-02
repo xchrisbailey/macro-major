@@ -87,7 +87,7 @@ struct TodayView: View {
         NavigationStack {
             List {
                 Section {
-                    RemainingSummary(summary: summary, onSetTargets: editTargets)
+                    RemainingSummary(summary: summary, isToday: day == today, onSetTargets: editTargets)
                     if let summary, DayMarkNote.applies(to: summary) {
                         DayMarkNote(summary: summary)
                     }
