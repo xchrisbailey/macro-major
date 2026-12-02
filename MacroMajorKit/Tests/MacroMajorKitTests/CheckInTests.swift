@@ -49,10 +49,46 @@ extension CheckInStatus {
 }
 
 struct CheckInTests {
-    @Test func thereAreNoCheckInsBeforeSetup() throws {
+    @Test func thereAreNoCheckInsBeforeSetupOrAnyLogEntry() throws {
         let logbook = try Logbook.fixture(now: "2026-12-01T09:00:00-05:00")
+        try logbook.skipSetup()
 
-        #expect(try logbook.checkInStatus() == .needsSetup)
+        #expect(try logbook.checkInStatus() == .notStarted)
+        #expect(try logbook.checkInWeekday() == nil)
+    }
+
+    @Test func withoutSetupTheFirstCheckInComesTwoWeeksAfterTheFirstLogEntryAndTakesItsEstimateAsItIs() throws {
+        let clock = TestClock("2026-11-01T08:00:00-05:00")
+        let logbook = try Logbook.fixture(clock: clock)
+        try logbook.skipSetup()
+        try logbook.setTargets(Targets(calories: 2100, protein: 150, carbs: 220, fat: 70), from: setupDay)
+        #expect(throws: LogbookError.expenditureUnknown) { try logbook.setGoal(.maintain) }
+
+        try logbook.logSteadyDays(1...14, calories: 2259, kilograms: 80)
+        clock.set("2026-11-14T20:00:00-05:00")
+        #expect(try logbook.checkInStatus() == .waiting(until: firstCheckIn))
+        #expect(try logbook.checkInWeekday() == 1)
+
+        clock.set("2026-11-15T09:00:00-05:00")
+        let checkIn = try #require(try logbook.checkInStatus().dueCheckIn)
+        guard case .proposal(let proposal) = checkIn.outcome else {
+            Issue.record("Expected a proposal")
+            return
+        }
+        // 14 Logged days at 2259 kcal with a steady Trend weight. There's no earlier
+        // Expenditure to blend with, so the estimate is taken as it is.
+        #expect(proposal.window == november(1)...november(14))
+        #expect(proposal.previousExpenditure == nil)
+        #expect(proposal.expenditure == 2259)
+        // No Goal yet means maintaining; 2259 kcal is within 200 of today's 2100.
+        #expect(proposal.targets.macros.calories == 2259)
+
+        try logbook.accept(checkIn)
+
+        // What the Check-in learned now lets the Goal set Targets.
+        #expect(try logbook.expenditure() == 2259)
+        let targets = try logbook.setGoal(Goal(.lose, weeklyRate: Measurement(value: 0.5, unit: .kilograms)))
+        #expect(targets.macros.calories == 1709)
     }
 
     @Test func theFirstCheckInWaitsFourteenDaysFromSetup() throws {

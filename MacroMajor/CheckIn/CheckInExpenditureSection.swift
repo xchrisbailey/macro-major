@@ -3,7 +3,8 @@ import MacroMajorKit
 import SwiftUI
 
 /// How the Check-in re-estimated Expenditure, in plain numbers: intake on Logged days, the
-/// change in Trend weight, and the blend with the previous estimate.
+/// change in Trend weight, and the blend with the previous estimate (none for a first
+/// Check-in without setup).
 struct CheckInExpenditureSection: View {
     let proposal: CheckIn.Proposal
     let units: UnitSystem
@@ -28,7 +29,7 @@ struct CheckInExpenditureSection: View {
             )
             TargetChangeRow(
                 title: "Expenditure",
-                current: Text(proposal.previousExpenditure.kilocalories, format: .kilocalories),
+                current: proposal.previousExpenditure.map { Text($0.kilocalories, format: .kilocalories) },
                 proposed: Text(proposal.expenditure.kilocalories, format: .kilocalories)
             )
         } header: {
@@ -36,14 +37,24 @@ struct CheckInExpenditureSection: View {
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         } footer: {
-            Text("Over the last ^[\(windowDays) day](inflect: true) you ate \(proposal.averageIntake.kilocalories, format: .kilocalories) on an average Logged day, and your Trend weight moved \(proposal.trendChange.bodyWeight(in: units), format: .bodyWeightChange) in ^[\(proposal.trendChangeDays) day](inflect: true). At \(Text(energyPerWeight)), that means you burn about \(proposal.estimatedExpenditure.kilocalories, format: .kilocalories) a day. Your Expenditure moves halfway there from \(proposal.previousExpenditure.kilocalories, format: .kilocalories), so one week can't swing it.")
-                .bedrockType(.caption)
-                .foregroundStyle(Colors.textMuted)
+            Group {
+                if let previous = proposal.previousExpenditure {
+                    Text("\(Text(estimateSentence)) Your Expenditure moves halfway there from \(previous.kilocalories, format: .kilocalories), so one week can't swing it.")
+                } else {
+                    Text("\(Text(estimateSentence)) This first estimate becomes your Expenditure; later Check-ins move it halfway toward each new one.")
+                }
+            }
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textMuted)
         }
         .listRowBackground(Colors.bgSurface)
     }
 
     private var windowDays: Int { proposal.windowDays }
+
+    private var estimateSentence: LocalizedStringResource {
+        "Over the last ^[\(windowDays) day](inflect: true) you ate \(proposal.averageIntake.kilocalories, format: .kilocalories) on an average Logged day, and your Trend weight moved \(proposal.trendChange.bodyWeight(in: units), format: .bodyWeightChange) in ^[\(proposal.trendChangeDays) day](inflect: true). At \(energyPerWeight), that means you burn about \(proposal.estimatedExpenditure.kilocalories, format: .kilocalories) a day."
+    }
 
     /// The rule of thumb behind the estimate, in the user's units.
     private var energyPerWeight: LocalizedStringResource {

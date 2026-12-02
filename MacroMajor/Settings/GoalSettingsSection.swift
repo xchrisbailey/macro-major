@@ -18,7 +18,7 @@ struct GoalSettingsSection: View {
                     CalorieFloorNote(calorieTarget: calorieTarget)
                 }
             } else {
-                Text("Run the setup calculator to estimate your Expenditure. Your Goal then sets your Targets from it.")
+                Text("Run the setup calculator to estimate your Expenditure, or keep logging: your first Check-in, two weeks after your first Log entry, estimates it too. Your Goal then sets your Targets from it.")
                     .bedrockType(.body)
                     .foregroundStyle(Colors.textMuted)
             }
