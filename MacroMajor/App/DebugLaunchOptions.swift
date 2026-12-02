@@ -45,9 +45,9 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "debugOpenFirstFood")
     }
 
-    /// Opens the Saved meals list on launch: `-openSavedMeals YES`.
+    /// Opens the Saved meals list on launch: `-debugOpenSavedMeals YES`.
     static var opensSavedMeals: Bool {
-        UserDefaults.standard.bool(forKey: "openSavedMeals")
+        UserDefaults.standard.bool(forKey: "debugOpenSavedMeals")
     }
 
     /// Opens the editor for the first Saved meal once the Saved meals list loads.

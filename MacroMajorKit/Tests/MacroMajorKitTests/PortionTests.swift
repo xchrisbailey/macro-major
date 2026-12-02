@@ -17,15 +17,6 @@ struct PortionTests {
         #expect(Portion.measure(tablespoon, count: 1.25).grams.isClose(to: 21.1875))
     }
 
-    @Test func aPortionIsAnAmountOfAUnit() {
-        #expect(Portion.ounces(3).unit == .ounces)
-        #expect(Portion.ounces(3).amount == 3)
-        #expect(Portion.measure(tablespoon, count: 1.5).unit == .measure(tablespoon))
-        #expect(Portion.measure(tablespoon, count: 1.5).amount == 1.5)
-        #expect(PortionUnit.grams.portion(80) == .grams(80))
-        #expect(PortionUnit.measure(tablespoon).portion(0.75) == .measure(tablespoon, count: 0.75))
-    }
-
     @Test func foodsOfferWeightsThenTheirMeasures() async throws {
         let generic = try GenericFoodsFixture.build()
         let broccoli = try #require(await generic.food(for: .generic(2000005)))

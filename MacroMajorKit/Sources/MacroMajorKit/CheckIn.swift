@@ -52,11 +52,19 @@ public struct CheckIn: Hashable, Identifiable, Sendable {
         case held([HoldReason])
     }
 
-    public enum HoldReason: Hashable, Sendable {
+    public enum HoldReason: Hashable, Sendable, Identifiable {
         /// Fewer than 5 Logged days in the past 7 Days; carries how many there were.
         case tooFewLoggedDays(Int)
         /// Weigh-ins on fewer than 3 of the past 7 Days; carries how many Days had one.
         case tooFewWeighIns(Int)
+
+        /// A held Check-in gives each reason at most once, so its kind identifies it.
+        public var id: String {
+            switch self {
+            case .tooFewLoggedDays: "tooFewLoggedDays"
+            case .tooFewWeighIns: "tooFewWeighIns"
+            }
+        }
     }
 
     /// What the Check-in found and the Targets it proposes, with the numbers behind them.
