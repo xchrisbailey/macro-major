@@ -30,6 +30,11 @@ struct FoodPickerSheet: View {
                     foods: results.genericFoods,
                     credit: "Generic foods from USDA FoodData Central."
                 )
+                FoodSearchSection(
+                    title: "Branded foods",
+                    foods: results.brandedFoods,
+                    credit: "Branded foods from USDA FoodData Central."
+                )
                 if showsSearchMore {
                     SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
                 }
@@ -42,6 +47,7 @@ struct FoodPickerSheet: View {
                     resultsQuery: resultsQuery,
                     isEmpty: isLocallyEmpty && searchMorePhase == nil,
                     isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                    isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
                     onCreateCustomFood: createCustomFood,
                     onSearchMore: searchOpenFoodFacts
                 )
@@ -102,7 +108,7 @@ struct FoodPickerSheet: View {
     }
 
     private var isLocallyEmpty: Bool {
-        results.history.isEmpty && results.genericFoods.isEmpty
+        results.history.isEmpty && results.genericFoods.isEmpty && results.brandedFoods.isEmpty
     }
 
     private var searchMorePhase: SearchMorePhase? {

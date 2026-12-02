@@ -36,21 +36,19 @@ public struct GenericFoodsDatabase: Sendable {
         return try await foods(withIDs: [id])[id]
     }
 
-    /// Generic foods matching every word of `query` as a word prefix, best first: exact name,
-    /// then names starting with the query, then the rest, shorter names first in each.
+    /// Generic foods matching every word of `query` as a word prefix, best first by
+    /// `MatchTier`, shorter names first in each tier.
     func search(_ query: SearchText, limit: Int) async throws -> [Food] {
         guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query.normalized) else { return [] }
-        let normalized = query.normalized
+        let tier = MatchTier.sql(rankingColumn: "food.searchName", query: query)
         return try await reader.read { db in
             let rows = try GenericFoodRow.fetchAll(db, sql: """
                 SELECT food.* FROM food
                 JOIN \(GenericFoodsSchema.searchTable) ON \(GenericFoodsSchema.searchTable).rowid = food.id
                 WHERE \(GenericFoodsSchema.searchTable) MATCH ?
-                ORDER BY
-                    CASE WHEN food.searchName = ? THEN 0 WHEN food.searchName LIKE ? THEN 1 ELSE 2 END,
-                    length(food.name), food.name
+                ORDER BY \(tier.sql), length(food.name), food.name
                 LIMIT ?
-                """, arguments: [pattern, normalized, normalized + "%", limit])
+                """, arguments: StatementArguments([pattern.rawPattern] + tier.arguments) + [limit])
             return try Self.foods(from: rows, in: db)
         }
     }

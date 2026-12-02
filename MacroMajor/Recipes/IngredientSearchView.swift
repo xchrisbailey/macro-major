@@ -35,6 +35,12 @@ struct IngredientSearchView: View {
                 credit: "Generic foods from USDA FoodData Central.",
                 destination: RecipeRoute.newIngredient
             )
+            FoodSearchSection(
+                title: "Branded foods",
+                foods: results.brandedFoods,
+                credit: "Branded foods from USDA FoodData Central.",
+                destination: RecipeRoute.newIngredient
+            )
         }
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
@@ -42,8 +48,9 @@ struct IngredientSearchView: View {
             FoodSearchEmptyState(
                 query: query,
                 resultsQuery: resultsQuery,
-                isEmpty: history.isEmpty && results.genericFoods.isEmpty,
+                isEmpty: history.isEmpty && results.genericFoods.isEmpty && results.brandedFoods.isEmpty,
                 isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+                isBrandedFoodsAvailable: search.isBrandedFoodsAvailable,
                 onCreateCustomFood: createCustomFood
             )
         }
@@ -89,7 +96,7 @@ struct IngredientSearchView: View {
             results = try await search.results(for: query)
             resultsQuery = query
             #if DEBUG
-            if DebugLaunchOptions.opensFirstIngredient, let first = history.first ?? results.genericFoods.first {
+            if DebugLaunchOptions.opensFirstIngredient, let first = history.first ?? results.genericFoods.first ?? results.brandedFoods.first {
                 onPick(first)
             }
             #endif

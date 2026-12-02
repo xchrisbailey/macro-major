@@ -9,6 +9,7 @@ struct MacroMajorApp: App {
     @State private var health: HealthConnection?
     @State private var reminders: Reminders?
     @State private var genericFoods = GenericFoodsDatabase.bundled()
+    @State private var brandedFoods = BrandedFoodsIndex.developmentCopy()
 
     init() {
         let logbook = Result { try Logbook(database: .openDefault()) }
@@ -28,7 +29,7 @@ struct MacroMajorApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(logbook: logbook, genericFoods: genericFoods)
+            RootView(logbook: logbook, genericFoods: genericFoods, brandedFoods: brandedFoods)
                 .environment(\.health, health)
                 .environment(\.reminders, reminders)
                 .tint(Colors.primary)

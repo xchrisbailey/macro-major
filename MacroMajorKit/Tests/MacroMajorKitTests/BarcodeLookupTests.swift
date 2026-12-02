@@ -272,6 +272,51 @@ struct BarcodeLookupTests {
         #expect(server.requests.count == 1)
     }
 
+    // MARK: Branded foods index
+
+    @Test func theBrandedFoodsIndexAnswersFirstAndOffline() async throws {
+        let server = FakeOpenFoodFacts([], clock: clock)
+        let branded = try BrandedFoodsFixture.build()
+        // Even a Custom food with the same barcode comes after the index.
+        try logbook.createCustomFood(CustomFood(
+            name: "My vanilla yogurt",
+            basis: .per100Grams,
+            nutrition: Nutrition(macros: Macros(calories: 95, protein: 8, carbs: 12, fat: 0)),
+            barcode: "0818290010001"
+        ))
+
+        let result = try await BarcodeLookup(logbook: logbook, brandedFoods: branded, openFoodFacts: server.client())
+            .food(for: Barcode("818290010001")!)
+
+        guard case .found(let food, let serving) = result else {
+            Issue.record("Expected the Branded food, got \(result)")
+            return
+        }
+        #expect(serving == Measure(name: "serving, 1 container", grams: 150))
+        #expect(food.reference == .branded("0818290010001"))
+        #expect(food.name == "Greek Yogurt, Vanilla (Chobani)")
+        #expect(server.requests.isEmpty)
+    }
+
+    @Test func aBarcodeTheIndexDoesNotHaveFallsBackToCustomFoodsThenOpenFoodFacts() async throws {
+        let server = FakeOpenFoodFacts([.status(200, body: OpenFoodFactsResponses.nutella)], clock: clock)
+        let lookup = try BarcodeLookup(logbook: logbook, brandedFoods: BrandedFoodsFixture.build(), openFoodFacts: server.client())
+        let flapjack = try logbook.createCustomFood(CustomFood(
+            name: "Flapjack",
+            basis: .per100Grams,
+            nutrition: Nutrition(macros: Macros(calories: 430, protein: 6, carbs: 55, fat: 20)),
+            barcode: "0012345678905"
+        ))
+
+        #expect(try await lookup.food(for: Barcode("0012345678905")!) == .found(flapjack.food, serving: nil))
+        guard case .found(let product, _) = try await lookup.food(for: nutella) else {
+            Issue.record("Expected Nutella from Open Food Facts")
+            return
+        }
+        #expect(product.source == .openFoodFacts)
+        #expect(server.requests.count == 1)
+    }
+
     @Test func aCustomFoodKeepsItsBarcodeInOneFormWhateverWasTyped() throws {
         let saved = try logbook.createCustomFood(CustomFood(
             name: "Flapjack",

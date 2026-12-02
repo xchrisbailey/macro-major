@@ -52,6 +52,33 @@ extension Food {
         measures: [Measure(name: "medium (7\" to 7-7/8\" long)", grams: 118)]
     )
 
+    /// Branded foods as the branded foods index gives them, for previews.
+    static let previewGreekYogurt = Food(
+        reference: FoodReference(source: .branded, identifier: "0818290010001"),
+        name: "Greek Yogurt, Vanilla (Chobani)",
+        nutritionPer100Grams: Nutrition(
+            macros: Macros(calories: 90, protein: 8, carbs: 11.33, fat: 0),
+            fiber: 0,
+            sugar: 9.33,
+            sodium: 37,
+            saturatedFat: 0
+        ),
+        measures: [Measure(name: "serving, 1 container", grams: 150)]
+    )
+
+    static let previewPeanutButter = Food(
+        reference: FoodReference(source: .branded, identifier: "0051500255407"),
+        name: "Jif Creamy Peanut Butter",
+        nutritionPer100Grams: Nutrition(
+            macros: Macros(calories: 594, protein: 21.88, carbs: 25, fat: 50),
+            fiber: 6.2,
+            sugar: 9.38,
+            sodium: 438,
+            saturatedFat: 10.94
+        ),
+        measures: [Measure(name: "serving, 2 Tbsp", grams: 32)]
+    )
+
     static let previewOats = Food(
         reference: FoodReference(source: .generic, identifier: "173904"),
         name: "Cereals, oats, regular and quick, not fortified, dry",

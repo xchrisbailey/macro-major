@@ -7,6 +7,7 @@ import SwiftUI
 struct TodayView: View {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
+    let brandedFoods: BrandedFoodsIndex?
 
     @State private var today: Day
     @State private var day: Day
@@ -36,9 +37,10 @@ struct TodayView: View {
     /// simulator check asked for.
     private let offersCheckIn: Bool
 
-    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, setupUnits: UnitSystem) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsIndex? = nil, setupUnits: UnitSystem) {
         self.logbook = logbook
         self.genericFoods = genericFoods
+        self.brandedFoods = brandedFoods
         let today = logbook.today
         _today = State(initialValue: today)
         // Read once when the window opens: a new user goes straight into setup.
@@ -74,7 +76,7 @@ struct TodayView: View {
     }
 
     private var search: FoodSearch {
-        FoodSearch(logbook: logbook, genericFoods: genericFoods)
+        FoodSearch(logbook: logbook, genericFoods: genericFoods, brandedFoods: brandedFoods)
     }
 
     private var logAgainTitle: LocalizedStringResource {
@@ -275,7 +277,15 @@ struct TodayView: View {
 
     #if DEBUG
     private func applyDebugLaunchOptions() {
-        addFoodMeal = DebugLaunchOptions.addFoodMeal
+        if DebugLaunchOptions.addFoodDelay > 0 {
+            // A resizable-window session can only start while no sheet is up.
+            Task {
+                try? await Task.sleep(for: .seconds(DebugLaunchOptions.addFoodDelay))
+                addFoodMeal = DebugLaunchOptions.addFoodMeal
+            }
+        } else {
+            addFoodMeal = DebugLaunchOptions.addFoodMeal
+        }
         TextLogAvailability.logAvailability()
         if let meal = DebugLaunchOptions.copyMeal {
             copySource = .meal(meal, day)

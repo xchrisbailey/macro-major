@@ -7,6 +7,7 @@ import SwiftUI
 struct RootView: View {
     let logbook: Result<Logbook, any Error>
     let genericFoods: GenericFoodsDatabase?
+    var brandedFoods: BrandedFoodsIndex?
     @Environment(\.locale) private var locale
     @Environment(\.health) private var health
     @Environment(\.reminders) private var reminders
@@ -19,6 +20,7 @@ struct RootView: View {
             TodayView(
                 logbook: logbook,
                 genericFoods: genericFoods,
+                brandedFoods: brandedFoods,
                 setupUnits: (try? logbook.unitSystem()) ?? UnitSystem(locale: locale)
             )
             .task {

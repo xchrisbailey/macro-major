@@ -1,35 +1,44 @@
 import GRDB
 
 /// Search results in the order the app shows them: the user's Saved meals and history, then
-/// Generic foods.
+/// Generic foods, then Branded foods.
 public struct FoodSearchResults: Hashable, Sendable {
     public var savedMeals: [SavedMeal] = []
     public var history: [Food]
     public var genericFoods: [Food]
+    public var brandedFoods: [Food] = []
 
     public static let empty = FoodSearchResults(history: [], genericFoods: [])
 
-    public var isEmpty: Bool { savedMeals.isEmpty && history.isEmpty && genericFoods.isEmpty }
+    public var isEmpty: Bool { savedMeals.isEmpty && history.isEmpty && genericFoods.isEmpty && brandedFoods.isEmpty }
 }
 
-/// The one search box: the user's Saved meals and history first, then Generic foods. Works
-/// offline.
+/// The one search box: the user's Saved meals and history first, then Generic foods, then
+/// Branded foods. Works offline.
 ///
-/// Within each group: exact name matches, then names starting with the query, then names
-/// containing every query word as a word prefix, shorter names first. History also ranks
-/// Foods logged more often higher within each of those tiers.
+/// Within each group, by `MatchTier`: exact name matches, then names starting with the query,
+/// then names containing every query word as a word prefix, whole words before word prefixes
+/// and shorter names first. History also ranks Foods logged more often higher within each
+/// tier.
 public struct FoodSearch: Sendable {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
+    /// The branded foods index searched after Generic foods, also used for barcode lookups.
+    public let brandedFoods: BrandedFoodsIndex?
 
-    /// `genericFoods` is `nil` when the bundled database couldn't be opened; history still works.
-    public init(logbook: Logbook, genericFoods: GenericFoodsDatabase?) {
+    /// `genericFoods` is `nil` when the bundled database couldn't be opened, and
+    /// `brandedFoods` when the index isn't on the phone yet; history still works.
+    public init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsIndex? = nil) {
         self.logbook = logbook
         self.genericFoods = genericFoods
+        self.brandedFoods = brandedFoods
     }
 
     /// Whether Generic foods are searched; `false` when the bundled database couldn't be opened.
     public var isGenericFoodsAvailable: Bool { genericFoods != nil }
+
+    /// Whether Branded foods are searched; `false` until the index is on the phone.
+    public var isBrandedFoodsAvailable: Bool { brandedFoods != nil }
 
     public func results(for query: String, limit: Int = 25) async throws -> FoodSearchResults {
         let query = SearchText(query)
@@ -37,12 +46,14 @@ public struct FoodSearch: Sendable {
         let savedMeals = try await savedMeals(matching: query, limit: limit)
         let history = try await history(matching: query, limit: limit)
         let inHistory = Set(history.map(\.reference))
-        // Ask for extra so Foods already shown in history don't leave the group short.
+        // Ask for extra so Foods already shown in history don't leave a group short.
         let generic = try await genericFoods?.search(query, limit: limit + inHistory.count) ?? []
+        let branded = try await brandedFoods?.search(query, limit: limit + inHistory.count) ?? []
         return FoodSearchResults(
             savedMeals: savedMeals,
             history: history,
-            genericFoods: Array(generic.filter { !inHistory.contains($0.reference) }.prefix(limit))
+            genericFoods: Array(generic.filter { !inHistory.contains($0.reference) }.prefix(limit)),
+            brandedFoods: Array(branded.filter { !inHistory.contains($0.reference) }.prefix(limit))
         )
     }
 
@@ -104,12 +115,19 @@ public struct FoodSearch: Sendable {
         // what the last Log entry kept when the Food is no longer available.
         let genericIDs = ranked.compactMap(\.genericID)
         let currentGeneric = try await genericFoods?.foods(withIDs: genericIDs) ?? [:]
-        return ranked.compactMap { candidate in
+        let currentBranded = try await brandedFoods?.foods(for: ranked.compactMap(\.loggedReference)) ?? [:]
+        var seen: Set<FoodReference> = []
+        return ranked.compactMap { candidate -> Food? in
             switch candidate.match {
             case .current(let food): food
-            case .logged(let row): row.genericID.flatMap { currentGeneric[$0] } ?? row.lastLoggedFood
+            case .logged(let row):
+                row.genericID.flatMap { currentGeneric[$0] }
+                    ?? row.reference.flatMap { currentBranded[$0] }
+                    ?? row.lastLoggedFood
             }
         }
+        // Two package sizes logged before a refresh folded them into one Food show once.
+        .filter { seen.insert($0.reference).inserted }
     }
 }
 
@@ -133,6 +151,10 @@ private struct HistoryCandidate {
 
     var genericID: Int64? {
         if case .logged(let row) = match { row.genericID } else { nil }
+    }
+
+    var loggedReference: FoodReference? {
+        if case .logged(let row) = match { row.reference } else { nil }
     }
 }
 
