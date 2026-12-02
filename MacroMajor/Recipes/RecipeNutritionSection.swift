@@ -22,9 +22,10 @@ struct RecipeNutritionSection: View {
             NutritionValueRow(title: "Fat", value: Text(nutrition.macros.fat.grams, format: .grams))
         } header: {
             Group {
-                switch recipe.yield {
-                case .servings: Text("Per serving")
-                case .cookedWeight: Text("Per 100 g cooked")
+                if recipe.yield.servings != nil {
+                    Text("Per serving")
+                } else {
+                    Text("Per 100 g cooked")
                 }
             }
             .bedrockType(.caption)

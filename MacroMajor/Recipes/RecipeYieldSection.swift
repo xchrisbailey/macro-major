@@ -1,43 +1,33 @@
 import Bedrock
 import SwiftUI
 
-/// How much the Recipe makes: a number of servings, or the dish's weight once cooked.
+/// How much the Recipe makes: a number of servings, the dish's weight once cooked, or both.
 struct RecipeYieldSection: View {
     @Binding var draft: RecipeDraft
 
     var body: some View {
         Section {
-            Picker("Makes", selection: $draft.yieldKind) {
-                Text("Servings").tag(RecipeDraft.YieldKind.servings)
-                Text("Cooked weight").tag(RecipeDraft.YieldKind.cookedWeight)
+            LabeledContent {
+                TextField("Servings", value: $draft.servings, format: .number, prompt: Text(verbatim: "0"))
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .bedrockType(.body.numeric)
+            } label: {
+                Text("Servings")
+                    .bedrockType(.body)
+                    .foregroundStyle(Colors.text)
             }
-            .pickerStyle(.segmented)
-            switch draft.yieldKind {
-            case .servings:
-                LabeledContent {
-                    TextField("Servings", value: $draft.servings, format: .number, prompt: Text(verbatim: "0"))
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .bedrockType(.body.numeric)
-                } label: {
-                    Text("Servings")
-                        .bedrockType(.body)
-                        .foregroundStyle(Colors.text)
-                }
-            case .cookedWeight:
-                NutrientField(title: "Cooked weight", unit: "g", value: $draft.cookedGrams)
-            }
+            NutrientField(title: "Cooked weight", unit: "g", value: $draft.cookedGrams, prompt: Text("Optional"))
         } header: {
             Text("Makes")
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         } footer: {
             Group {
-                switch draft.yieldKind {
-                case .servings:
-                    Text("Log it by the serving. Weights count the ingredients before cooking.")
-                case .cookedWeight:
-                    Text("Weigh the finished dish without its pot, then log it by weight.")
+                if draft.cookedGrams == nil {
+                    Text("Weights count the ingredients before cooking. Weigh the finished dish without its pot to log it by cooked weight.")
+                } else {
+                    Text("Weights are of the finished dish, so log what you scoop out.")
                 }
             }
             .bedrockType(.caption)

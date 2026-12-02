@@ -3,15 +3,10 @@ import MacroMajorKit
 
 /// The Recipe form's fields while the user builds it: numbers stay empty until entered.
 struct RecipeDraft: Equatable {
-    enum YieldKind: Hashable {
-        case servings
-        case cookedWeight
-    }
-
     var name: String
     var ingredients: [IngredientDraft] = []
-    var yieldKind = YieldKind.servings
     var servings: Double?
+    /// Optional: when given, grams are grams of the cooked dish.
     var cookedGrams: Double?
 
     init(name: String = "") {
@@ -21,26 +16,15 @@ struct RecipeDraft: Equatable {
     init(_ recipe: Recipe) {
         name = recipe.name
         ingredients = recipe.ingredients.map { IngredientDraft(ingredient: $0) }
-        switch recipe.yield {
-        case .servings(let servings):
-            yieldKind = .servings
-            self.servings = servings
-        case .cookedWeight(let grams):
-            yieldKind = .cookedWeight
-            cookedGrams = grams
-        }
+        servings = recipe.yield.servings
+        cookedGrams = recipe.yield.cookedGrams
     }
 
-    /// The yield in the fields, `nil` until its number is above zero.
+    /// The yield in the fields, `nil` until servings or a cooked weight is entered and every
+    /// number entered is above zero.
     var yield: RecipeYield? {
-        switch yieldKind {
-        case .servings:
-            guard let servings, servings.isFinite, servings > 0 else { return nil }
-            return .servings(servings)
-        case .cookedWeight:
-            guard let cookedGrams, cookedGrams.isFinite, cookedGrams > 0 else { return nil }
-            return .cookedWeight(grams: cookedGrams)
-        }
+        let yield = RecipeYield(servings: servings, cookedGrams: cookedGrams)
+        return yield.isValid ? yield : nil
     }
 
     /// The Recipe these fields describe, or `nil` while a name, an ingredient or the yield is

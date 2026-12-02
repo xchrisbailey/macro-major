@@ -21,6 +21,9 @@ struct RecipeRow: Codable, FetchableRecord, PersistableRecord {
     var yieldKind: String
     /// Servings, or grams of the cooked dish.
     var yieldAmount: Double
+    /// Grams of the cooked dish when the Recipe also has servings (`yieldKind` "servings");
+    /// added later, so a Recipe with only one of them is stored as before.
+    var cookedGrams: Double?
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -29,13 +32,14 @@ struct RecipeRow: Codable, FetchableRecord, PersistableRecord {
         id = recipe.id
         name = recipe.name
         searchName = SearchText(recipe.name).normalized
-        switch recipe.yield {
-        case .servings(let servings):
+        if let servings = recipe.yield.servings {
             yieldKind = "servings"
             yieldAmount = servings
-        case .cookedWeight(let grams):
+            cookedGrams = recipe.yield.cookedGrams
+        } else {
             yieldKind = "cookedWeight"
-            yieldAmount = grams
+            yieldAmount = recipe.yield.cookedGrams ?? 0
+            cookedGrams = nil
         }
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -45,7 +49,7 @@ struct RecipeRow: Codable, FetchableRecord, PersistableRecord {
     func recipe(ingredients: [RecipeIngredientRow]) throws -> Recipe {
         let yield: RecipeYield
         switch yieldKind {
-        case "servings": yield = .servings(yieldAmount)
+        case "servings": yield = RecipeYield(servings: yieldAmount, cookedGrams: cookedGrams)
         case "cookedWeight": yield = .cookedWeight(grams: yieldAmount)
         default: throw CorruptRowError(table: Self.databaseTableName, id: id)
         }
@@ -89,6 +93,16 @@ struct RecipeRow: Codable, FetchableRecord, PersistableRecord {
                 t.column("sodium", .double)
                 t.column("saturatedFat", .double)
                 t.primaryKey(["recipeId", "position"])
+            }
+        }
+    }
+
+    /// Lets a Recipe with servings also keep its cooked weight. Registered after every
+    /// earlier migration so existing databases apply it last.
+    static func registerCookedWeightMigration(in migrator: inout DatabaseMigrator) {
+        migrator.registerMigration("recipeCookedWeight") { db in
+            try db.alter(table: databaseTableName) { t in
+                t.add(column: "cookedGrams", .double)
             }
         }
     }

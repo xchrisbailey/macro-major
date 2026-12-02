@@ -92,6 +92,7 @@ public struct UserDatabase: Sendable {
         RecipeRow.registerMigration(in: &migrator)
         DayMarkRow.registerMigration(in: &migrator)
         CheckInRow.registerMigration(in: &migrator)
+        RecipeRow.registerCookedWeightMigration(in: &migrator)
         return migrator
     }
 }
