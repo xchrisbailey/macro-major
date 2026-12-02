@@ -96,6 +96,19 @@ struct TextLogTests {
         #expect(proposal[1].food?.name == "Broccoli, raw")
     }
 
+    @Test func packagedFoodsAreMatchedFromBrandedFoodsAfterGenericFoods() async throws {
+        let textLog = try TextLog(
+            parser: FakeParser(items: [item("larabar cashew cookie"), item("hummus", 30, "g")]),
+            search: FoodSearch(logbook: logbook, genericFoods: generic, brandedFoods: BrandedFoodsFixture.build())
+        )
+
+        let proposal = try await textLog.proposal(for: "a larabar and some hummus", meal: .snacks)
+
+        // Only Branded foods have the bar; Generic foods' plainer hummus still wins over Sabra's.
+        #expect(proposal.map(\.food?.name) == ["Larabar Cashew Cookie Fruit & Nut Bar", "Hummus, commercial"])
+        #expect(proposal.first?.portion == .measure(Measure(name: "serving, 1 bar", grams: 48), count: 1))
+    }
+
     @Test func aUnitTheFoodHasNoMeasureForLeavesThePortionUnresolved() async throws {
         let proposal = try await propose([item("broccoli", 2, "slices"), item("hummus", 1)])
 

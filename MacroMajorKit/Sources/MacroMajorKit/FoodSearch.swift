@@ -30,7 +30,7 @@ public struct FoodSearchResults: Hashable, Sendable {
     /// One group of Foods in the results, such as the user's history or Generic foods.
     public struct FoodGroup: Hashable, Sendable, Identifiable {
         /// In the order the app shows them.
-        public enum Kind: CaseIterable, Hashable, Sendable {
+        public enum Kind: Int, CaseIterable, Hashable, Sendable {
             case history
             case genericFoods
             case brandedFoods

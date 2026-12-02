@@ -106,16 +106,18 @@ public struct TextLog: Sendable {
     /// ranks: names containing every word whole, match quality, fewest words beyond the item's,
     /// and only then Foods whose Measures can count the item as written, so a closer name
     /// ("Blueberries, raw") is never traded for a different food ("Blueberries, dried") just
-    /// because it has a cup Measure. The user's history wins what's left of a tie.
+    /// because it has a cup Measure. What's left of a tie goes by result group: the user's
+    /// history, then Generic foods, then Branded foods.
     private func bestMatch(for item: TextLogItem, words: [String]) async throws -> Food? {
         let singular = SearchText(words: words.map(\.singular))
         var candidates: [(food: Food, group: Int)] = []
         var seen: Set<FoodReference> = []
         for query in [SearchText(words: words), singular] {
             let results = try await search.results(for: query.normalized, limit: 10)
-            for candidate in results.history.map({ ($0, 0) }) + results.genericFoods.map({ ($0, 1) })
-            where seen.insert(candidate.0.reference).inserted {
-                candidates.append(candidate)
+            for group in results.foodGroups {
+                for food in group.foods where seen.insert(food.reference).inserted {
+                    candidates.append((food, group.kind.rawValue))
+                }
             }
         }
         let ranked = candidates.enumerated().compactMap { position, candidate -> (key: [Int], food: Food)? in
