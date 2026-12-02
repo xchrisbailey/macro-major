@@ -14,7 +14,7 @@ struct TextLogSheet: View {
     @State private var proposal: [ProposedLogEntry] = []
     @State private var isShowingProposal = false
     @State private var isReading = false
-    @State private var path: [TextLogRoute] = []
+    @State private var path = NavigationPath()
     @State private var errorMessage: String?
     @FocusState private var isSentenceFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -58,6 +58,8 @@ struct TextLogSheet: View {
             .navigationTitle("Text Log")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: TextLogRoute.self, destination: destination)
+            // The food picker's result credits link to Sources and Licenses.
+            .attributionDestinations()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark", role: .cancel, action: close)
@@ -123,12 +125,13 @@ struct TextLogSheet: View {
             defer { isReading = false }
             do {
                 proposal = try await textLog.proposal(for: sentence, meal: meal)
-                path = []
+                path = NavigationPath()
                 isShowingProposal = true
                 #if DEBUG
                 if let index = DebugLaunchOptions.textLogEntryIndex, proposal.indices.contains(index) {
                     let id = proposal[index].id
-                    path = DebugLaunchOptions.opensTextLogFoodPicker ? [.entry(id), .chooseFood(id)] : [.entry(id)]
+                    let routes: [TextLogRoute] = DebugLaunchOptions.opensTextLogFoodPicker ? [.entry(id), .chooseFood(id)] : [.entry(id)]
+                    path = NavigationPath(routes)
                 }
                 #endif
             } catch {
@@ -145,7 +148,7 @@ struct TextLogSheet: View {
     }
 
     private func remove(_ id: ProposedLogEntry.ID) {
-        path.removeAll()
+        path = NavigationPath()
         proposal.removeAll { $0.id == id }
     }
 

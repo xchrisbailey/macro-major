@@ -51,8 +51,8 @@ extension Logbook {
         }
     }
 
-    /// The weekday Check-ins fall on (1 = Sunday … 7 = Saturday, as `Calendar` counts),
-    /// or `nil` before setup. Until the user picks one it's setup's weekday.
+    /// The weekday Check-ins fall on (1 = Sunday … 7 = Saturday, as `Calendar` counts), or
+    /// `nil` before Check-ins have a start Day. Until the user picks one it's the start Day's.
     public func checkInWeekday() throws -> Int? {
         let calendar = calendar
         return try database.writer.read { db in try Self.checkInWeekday(in: db, calendar: calendar) }
@@ -71,20 +71,26 @@ extension Logbook {
         if let weekday = try SettingRow.load(Int.self, forKey: SettingRow.checkInWeekdayKey, in: db) {
             return weekday
         }
-        return try setupDay(in: db).map { $0.weekday(in: calendar) }
+        return try checkInStartDay(in: db).map { $0.weekday(in: calendar) }
     }
 
-    static func setupDay(in db: Database) throws -> Day? {
-        try SettingRow.load(StoredSetup.self, forKey: SettingRow.setupKey, in: db).flatMap { Day(iso8601: $0.day) }
+    /// The Day Check-ins count from: setup's, or without setup the first Log entry's. Setup
+    /// run again after a Check-in keeps the earlier start (`StoredSetup.checkInStartDay`).
+    static func checkInStartDay(in db: Database) throws -> Day? {
+        if let setup = try SettingRow.load(StoredSetup.self, forKey: SettingRow.setupKey, in: db) {
+            return Day(iso8601: setup.checkInStartDay ?? setup.day)
+        }
+        let first = try String.fetchOne(db, sql: "SELECT MIN(day) FROM \(LogEntryRow.databaseTableName)")
+        return first.flatMap(Day.init(iso8601:))
     }
 
     static func checkInStatus(today: Day, in db: Database, calendar: Calendar) throws -> CheckInStatus {
-        guard let schedule = try CheckInSchedule.fetch(in: db, calendar: calendar) else { return .needsSetup }
+        guard let schedule = try CheckInSchedule.fetch(in: db, calendar: calendar) else { return .notStarted }
         switch schedule.timing(today: today, calendar: calendar) {
         case .due(let day):
             return try .due(checkIn(
                 on: day,
-                setupDay: schedule.setupDay,
+                startDay: schedule.startDay,
                 previousExpenditure: schedule.previousExpenditure,
                 today: today,
                 in: db,
@@ -102,15 +108,15 @@ extension Logbook {
     /// weight are today's, since accepting sets Targets from today.
     static func checkIn(
         on day: Day,
-        setupDay: Day,
-        previousExpenditure: Double,
+        startDay: Day,
+        previousExpenditure: Double?,
         today: Day,
         in db: Database,
         calendar: Calendar
     ) throws -> CheckIn {
         let end = day.adding(days: -1, calendar: calendar)
         let weekStart = day.adding(days: -7, calendar: calendar)
-        let windowStart = max(day.adding(days: -CheckIn.windowLength, calendar: calendar), setupDay)
+        let windowStart = max(day.adding(days: -CheckIn.windowLength, calendar: calendar), startDay)
         let intake = try LoggedDayIntake.fetch(from: min(windowStart, weekStart), through: end, in: db)
         let recentLoggedDays = intake.keys.count { $0 >= weekStart }
         let recentWeighInDays = try WeighInRow
@@ -148,7 +154,10 @@ extension Logbook {
         let trendChange = endTrend.converted(to: .kilograms) - baseline.1.converted(to: .kilograms)
         let estimatedExpenditure = averageIntake
             - trendChange.value * Goal.kilocaloriesPerKilogram / Double(trendChangeDays)
-        let expenditure = (previousExpenditure + CheckIn.blendWeight * (estimatedExpenditure - previousExpenditure)).rounded()
+        let expenditure = previousExpenditure
+            .map { $0 + CheckIn.blendWeight * (estimatedExpenditure - $0) }
+            .map { $0.rounded() }
+            ?? estimatedExpenditure.rounded()
 
         let currentTargets = try targets(on: today, in: db)
         let goal = try goal(in: db) ?? .maintain
@@ -225,8 +234,10 @@ enum LoggedDayIntake {
 /// When Check-ins fall, without the data they look at: cheap enough to work out on every
 /// change to the log, as reminders do.
 struct CheckInSchedule {
-    let setupDay: Day
-    let previousExpenditure: Double
+    /// Setup's Day, or without setup the first Log entry's.
+    let startDay: Day
+    /// `nil` until setup or a Check-in has estimated one.
+    let previousExpenditure: Double?
     /// 1 = Sunday … 7 = Saturday.
     let weekday: Int
     let last: CheckInRecord?
@@ -238,18 +249,18 @@ struct CheckInSchedule {
         case upcoming(Day)
     }
 
-    /// `nil` before setup.
+    /// `nil` before setup and the first Log entry.
     static func fetch(in db: Database, calendar: Calendar) throws -> CheckInSchedule? {
-        guard let setupDay = try Logbook.setupDay(in: db),
-              let previousExpenditure = try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db),
+        guard let startDay = try Logbook.checkInStartDay(in: db),
               let weekday = try Logbook.checkInWeekday(in: db, calendar: calendar)
         else { return nil }
+        let previousExpenditure = try SettingRow.load(Double.self, forKey: SettingRow.expenditureKey, in: db)
         let last = try CheckInRow.order(Column("day").desc).fetchOne(db)?.record()
-        return CheckInSchedule(setupDay: setupDay, previousExpenditure: previousExpenditure, weekday: weekday, last: last)
+        return CheckInSchedule(startDay: startDay, previousExpenditure: previousExpenditure, weekday: weekday, last: last)
     }
 
     func timing(today: Day, calendar: Calendar) -> Timing {
-        var earliest = setupDay.adding(days: CheckIn.firstCheckInWait, calendar: calendar)
+        var earliest = startDay.adding(days: CheckIn.firstCheckInWait, calendar: calendar)
         if let last {
             earliest = max(earliest, last.day.adding(days: 7, calendar: calendar))
         }

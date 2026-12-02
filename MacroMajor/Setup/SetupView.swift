@@ -11,6 +11,7 @@ struct SetupView: View {
 
     @State private var draft: SetupDraft
     @State private var macroSplit = MacroSplit.default
+    @State private var learnedExpenditure: Double?
     @State private var saveErrorMessage: String?
     @Environment(\.dismiss) private var dismiss
 
@@ -38,7 +39,7 @@ struct SetupView: View {
                 }
                 .listRowBackground(Colors.bgSurface)
 
-                StartingTargetsSection(answers: draft.answers, macroSplit: macroSplit)
+                StartingTargetsSection(answers: draft.answers, macroSplit: macroSplit, learnedExpenditure: learnedExpenditure)
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
@@ -64,7 +65,7 @@ struct SetupView: View {
             .onChange(of: draft.units) { oldValue, _ in
                 unitsChanged(from: oldValue)
             }
-            .task { loadMacroSplit() }
+            .task { loadSettings() }
         }
     }
 
@@ -80,8 +81,9 @@ struct SetupView: View {
         draft.convertMeasurements(from: oldUnits)
     }
 
-    private func loadMacroSplit() {
+    private func loadSettings() {
         macroSplit = (try? logbook.macroSplit()) ?? .default
+        learnedExpenditure = try? logbook.learnedExpenditure()
     }
 
     private func save() {

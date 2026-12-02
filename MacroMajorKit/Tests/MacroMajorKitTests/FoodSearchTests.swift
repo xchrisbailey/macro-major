@@ -174,6 +174,27 @@ struct BrandedFoodSearchTests {
         #expect(try await search.currentFood(for: entry) == yogurt)
     }
 
+    @Test func foodGroupsComeInTheOrderTheAppShowsThem() async throws {
+        let before = try await search.results(for: "humm")
+        #expect(before.foodGroups.map(\.kind) == [.genericFoods, .brandedFoods])
+        #expect(before.firstFood?.name == "Hummus, commercial")
+
+        try logbook.createCustomFood(CustomFood(
+            name: "Hummus, homemade",
+            basis: .per100Grams,
+            nutrition: Nutrition(macros: Macros(calories: 180, protein: 8, carbs: 14, fat: 10))
+        ))
+        let after = try await search.results(for: "humm")
+
+        #expect(after.foodGroups.map(\.kind) == [.history, .genericFoods, .brandedFoods])
+        #expect(after.foodGroups.map { $0.foods.map(\.name) } == [
+            ["Hummus, homemade"],
+            ["Hummus, commercial"],
+            ["Hummus, Classic (Sabra)"],
+        ])
+        #expect(after.firstFood?.name == "Hummus, homemade")
+    }
+
     @Test func searchSkipsBrandedFoodsWithoutTheIndex() async throws {
         let withoutIndex = try FoodSearch(logbook: logbook, genericFoods: GenericFoodsFixture.build())
 

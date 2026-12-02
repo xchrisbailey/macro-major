@@ -8,14 +8,9 @@ struct FoodPickerSheet: View {
     let logbook: Logbook
     let onPick: (SavedMeal.Item) -> Void
 
-    @State private var query = ""
+    @State private var model = FoodSearchModel()
     @State private var path = NavigationPath()
-    @State private var results = FoodSearchResults.empty
-    /// The query `results` answer, so "no results" isn't shown for a query still being searched.
-    @State private var resultsQuery = ""
-    @State private var searchErrorMessage: String?
     @State private var isCreatingCustomFood = false
-    @State private var searchMore = SearchMore()
     @State private var keepErrorMessage: String?
     @FocusState private var isSearchFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -24,40 +19,16 @@ struct FoodPickerSheet: View {
         NavigationStack(path: $path) {
             // Same groups as the Add food search, without Saved meals: they don't nest.
             List {
-                FoodSearchSection(title: "History", foods: results.history)
-                FoodSearchSection(
-                    title: "Generic foods",
-                    foods: results.genericFoods,
-                    credit: "Generic foods from USDA FoodData Central."
-                )
-                FoodSearchSection(
-                    title: "Branded foods",
-                    foods: results.brandedFoods,
-                    credit: "Branded foods from USDA FoodData Central."
-                )
-                if !isLocallyEmpty {
-                    BrandedFoodsPendingSection(state: search.brandedFoodsState)
-                }
-                if showsSearchMore {
-                    SearchMoreSection(query: query, phase: searchMorePhase, onSearch: searchOpenFoodFacts)
-                }
+                FoodSearchResultsSections(model: model, brandedFoods: search.brandedFoodsState, pick: .pushFood)
             }
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
             .overlay {
-                FoodSearchEmptyState(
-                    query: query,
-                    resultsQuery: resultsQuery,
-                    isEmpty: isLocallyEmpty && searchMorePhase == nil,
-                    isGenericFoodsAvailable: search.isGenericFoodsAvailable,
-                    brandedFoods: search.brandedFoodsState,
-                    onCreateCustomFood: createCustomFood,
-                    onSearchMore: searchOpenFoodFacts
-                )
+                FoodSearchEmptyState(model: model, search: search, onCreateCustomFood: createCustomFood)
             }
-            .searchable(text: $query, prompt: Text("Search foods"))
+            .searchable(text: $model.query, prompt: Text("Search foods"))
             .searchFocused($isSearchFocused)
-            .onSubmit(of: .search, searchOpenFoodFacts)
+            .onSubmit(of: .search, model.searchOpenFoodFacts)
             .autocorrectionDisabled()
             .navigationTitle("Add to Saved meal")
             .navigationBarTitleDisplayMode(.inline)
@@ -71,9 +42,9 @@ struct FoodPickerSheet: View {
                 }
             }
             .sheet(isPresented: $isCreatingCustomFood) {
-                CustomFoodForm(logbook: logbook, name: query, onSaved: customFoodCreated)
+                CustomFoodForm(logbook: logbook, name: model.query, onSaved: customFoodCreated)
             }
-            .alert("Can't search", item: $searchErrorMessage) { _ in
+            .alert("Can't search", item: $model.errorMessage) { _ in
             } message: { message in
                 Text(message)
             }
@@ -81,7 +52,9 @@ struct FoodPickerSheet: View {
             } message: { message in
                 Text(message)
             }
-            .task(id: query) { await runSearch() }
+            .task(id: model.request) { await model.run(search) }
+            // Search again once the branded foods index arrives or a refreshed one is opened.
+            .onChange(of: search.brandedFoods) { model.searchAgain() }
             .onAppear(perform: focusSearch)
         }
     }
@@ -96,6 +69,7 @@ struct FoodPickerSheet: View {
 
     /// Opens the new Custom food's Portion screen so it can be added straight away.
     private func customFoodCreated(_ customFood: CustomFood) {
+        model.searchAgain()
         path = NavigationPath([customFood.food])
     }
 
@@ -110,44 +84,8 @@ struct FoodPickerSheet: View {
         }
     }
 
-    private var isLocallyEmpty: Bool {
-        results.history.isEmpty && results.genericFoods.isEmpty && results.brandedFoods.isEmpty
-    }
-
-    private var searchMorePhase: SearchMorePhase? {
-        searchMore.phase(for: query)
-    }
-
-    /// Below the local results once they answer the typed text. With no local results, the
-    /// empty state offers the search until it has been asked for.
-    private var showsSearchMore: Bool {
-        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && resultsQuery == query
-            && (!isLocallyEmpty || searchMorePhase != nil)
-    }
-
-    /// Runs only on press, never as the user types: Open Food Facts allows a few searches a minute.
-    private func searchOpenFoodFacts() {
-        let query = query
-        Task { await searchMore.search(query) }
-    }
-
     private func close() {
         dismiss()
-    }
-
-    /// Searches after a short pause in typing; a new keystroke cancels the pending search.
-    private func runSearch() async {
-        let query = query
-        do {
-            try await Task.sleep(for: .milliseconds(120))
-            results = try await search.results(for: query)
-            resultsQuery = query
-        } catch is CancellationError {
-            // The user typed again.
-        } catch {
-            searchErrorMessage = error.localizedDescription
-        }
     }
 }
 

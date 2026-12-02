@@ -13,8 +13,8 @@ struct CheckInStatusSummary: View {
         // One container whichever branch runs, so the card keeps a stable shape.
         VStack(alignment: .leading, spacing: Space.s3) {
             switch status {
-            case .needsSetup:
-                message("Check-ins start once you've run the setup calculator in Settings.")
+            case .notStarted:
+                message("Check-ins start two weeks after you run the setup calculator in Settings or log your first food.")
             case .waiting(let first):
                 message("First Check-in: \(title(of: first)). It waits for 14 days of data so early noise doesn't move your Targets.")
             case .due(let checkIn):
@@ -100,7 +100,7 @@ struct CheckInStatusSummary: View {
             calendar: logbook.calendar,
             onOpen: { _ in }
         )
-        CheckInStatusSummary(status: .needsSetup, today: logbook.today, calendar: logbook.calendar, onOpen: { _ in })
+        CheckInStatusSummary(status: .notStarted, today: logbook.today, calendar: logbook.calendar, onOpen: { _ in })
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)

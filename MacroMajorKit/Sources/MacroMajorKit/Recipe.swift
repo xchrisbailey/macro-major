@@ -1,7 +1,7 @@
 import Foundation
 
 /// A Food built from ingredient Foods and a yield: its nutrition is the ingredients' sum,
-/// divided into servings or spread over the cooked weight.
+/// divided into servings and spread over the cooked weight when the dish was weighed.
 public struct Recipe: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var name: String
@@ -32,17 +32,14 @@ public struct Recipe: Identifiable, Hashable, Sendable {
     /// The weight the yield spreads the nutrition over: the cooked weight when the user
     /// weighed the dish, otherwise the ingredients' own weight.
     public var dishGrams: Double {
-        switch yield {
-        case .servings: ingredientGrams
-        case .cookedWeight(let grams): grams
-        }
+        yield.cookedGrams ?? ingredientGrams
     }
 
-    /// The Recipe as something to search and log. A Recipe made into servings offers one
-    /// serving as its Measure; a weighed one is logged by weight.
+    /// The Recipe as something to search and log, by weight of the dish and, when it was
+    /// made into servings, by the serving.
     public var food: Food {
         var measures: [Measure] = []
-        if case .servings(let servings) = yield {
+        if let servings = yield.servings {
             measures.append(Measure(name: Self.servingName, grams: dishGrams / servings))
         }
         return Food(
@@ -57,12 +54,33 @@ public struct Recipe: Identifiable, Hashable, Sendable {
     public static let servingName = "serving"
 }
 
-/// How much a Recipe makes.
-public enum RecipeYield: Hashable, Sendable {
+/// How much a Recipe makes: a number of servings, the dish's weight once cooked, or both.
+/// It needs at least one.
+public struct RecipeYield: Hashable, Sendable {
     /// The dish is split into this many equal servings.
-    case servings(Double)
-    /// The dish weighed this much once cooked, so it's logged by grams of the cooked dish.
-    case cookedWeight(grams: Double)
+    public var servings: Double?
+    /// The dish weighed this much once cooked, so grams are grams of the cooked dish. Without
+    /// it, grams count the ingredients' weight before cooking.
+    public var cookedGrams: Double?
+
+    public init(servings: Double?, cookedGrams: Double?) {
+        self.servings = servings
+        self.cookedGrams = cookedGrams
+    }
+
+    public static func servings(_ servings: Double) -> RecipeYield {
+        RecipeYield(servings: servings, cookedGrams: nil)
+    }
+
+    public static func cookedWeight(grams: Double) -> RecipeYield {
+        RecipeYield(servings: nil, cookedGrams: grams)
+    }
+
+    /// Has servings, a cooked weight or both, each a number above zero.
+    public var isValid: Bool {
+        let given = [servings, cookedGrams].compactMap(\.self)
+        return !given.isEmpty && given.allSatisfy { $0.isFinite && $0 > 0 }
+    }
 }
 
 /// One Food at one Portion in a Recipe, keeping the nutrition it had when it was added, the
@@ -109,7 +127,7 @@ public enum RecipeError: Error, Hashable, Sendable {
     case noIngredients
     /// Every ingredient needs a Portion above zero and nutrition of zero or more.
     case invalidIngredient
-    /// Servings and cooked weight must be above zero.
+    /// A Recipe needs servings, a cooked weight or both, each above zero.
     case invalidYield
     /// No Recipe with that id, or it was deleted.
     case notFound
@@ -125,11 +143,7 @@ extension Recipe {
         guard ingredients.allSatisfy({ $0.portion.isValidAmount && $0.nutrition.isValidAmount }) else {
             throw RecipeError.invalidIngredient
         }
-        let yieldAmount = switch yield {
-        case .servings(let servings): servings
-        case .cookedWeight(let grams): grams
-        }
-        guard yieldAmount.isFinite, yieldAmount > 0 else { throw RecipeError.invalidYield }
+        guard yield.isValid else { throw RecipeError.invalidYield }
         return recipe
     }
 }

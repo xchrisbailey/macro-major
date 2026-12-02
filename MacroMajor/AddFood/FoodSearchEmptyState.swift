@@ -81,6 +81,28 @@ struct FoodSearchEmptyState: View {
     }
 }
 
+extension FoodSearchEmptyState {
+    /// The empty state for `model`'s search box, offering "Search more" when nothing on the
+    /// phone matches.
+    init(
+        model: FoodSearchModel,
+        search: FoodSearch,
+        onCreateCustomFood: @escaping () -> Void,
+        onScanBarcode: (() -> Void)? = nil
+    ) {
+        self.init(
+            query: model.query,
+            resultsQuery: model.resultsQuery,
+            isEmpty: model.isEmpty,
+            isGenericFoodsAvailable: search.isGenericFoodsAvailable,
+            brandedFoods: search.brandedFoodsState,
+            onCreateCustomFood: onCreateCustomFood,
+            onScanBarcode: onScanBarcode,
+            onSearchMore: model.searchOpenFoodFacts
+        )
+    }
+}
+
 #Preview("Light") {
     FoodSearchEmptyState(query: "", resultsQuery: "", isEmpty: true, isGenericFoodsAvailable: true, brandedFoods: .downloading(fractionCompleted: 0.4), onCreateCustomFood: {}, onScanBarcode: {})
         .background(Colors.bg)

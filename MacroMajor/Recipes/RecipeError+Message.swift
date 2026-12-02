@@ -12,7 +12,7 @@ extension RecipeError {
         case .invalidIngredient:
             String(localized: "Give each ingredient an amount above zero.")
         case .invalidYield:
-            String(localized: "Enter servings or a cooked weight above zero.")
+            String(localized: "Enter servings, a cooked weight or both, above zero.")
         case .notFound:
             String(localized: "This Recipe was deleted.")
         }

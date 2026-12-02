@@ -16,13 +16,15 @@ struct SavedMealPortionForm: View {
     @State private var amount: Double?
     @FocusState private var isAmountFocused: Bool
 
-    /// Adds `food` to a Saved meal, starting at 100 g.
+    /// Adds `food` to a Saved meal, starting where the Portion screen does: one serving when
+    /// the Food has one, otherwise 100 g.
     init(food: Food, onAdd: @escaping (SavedMeal.Item) -> Void) {
+        let unit = PortionUnit.starting(for: food)
         self.init(
             name: food.name,
             units: food.portionUnits,
             source: food.source,
-            portion: PortionUnit.grams.portion(PortionUnit.grams.defaultAmount),
+            portion: unit.portion(unit.defaultAmount),
             nutrition: food.nutrition(for:),
             actionTitle: "Add",
             onDone: { onAdd(SavedMeal.Item(food: food, portion: $0)) }

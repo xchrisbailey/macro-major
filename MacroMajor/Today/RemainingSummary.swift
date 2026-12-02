@@ -2,9 +2,11 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// What's left of today's calories, protein, carbs and fat, or a prompt to set Targets.
+/// What's left of the Day's calories, protein, carbs and fat, or a prompt to set Targets.
 struct RemainingSummary: View {
     let summary: DaySummary?
+    /// Whether the Day shown is today, so the copy doesn't say "today" about another Day.
+    let isToday: Bool
     let onSetTargets: () -> Void
 
     var body: some View {
@@ -31,9 +33,15 @@ struct RemainingSummary: View {
             .padding(.vertical, Space.s2)
         } else if summary != nil {
             VStack(alignment: .leading, spacing: Space.s3) {
-                Text("Set your Targets to see what's left today.")
-                    .bedrockType(.body)
-                    .foregroundStyle(Colors.textMuted)
+                Group {
+                    if isToday {
+                        Text("Set your Targets to see what's left today.")
+                    } else {
+                        Text("Set your Targets to see what's left on this Day.")
+                    }
+                }
+                .bedrockType(.body)
+                .foregroundStyle(Colors.textMuted)
                 Button("Set Targets", action: onSetTargets)
                     .buttonStyle(.borderedProminent)
             }
@@ -48,7 +56,7 @@ struct RemainingSummary: View {
 #Preview("Light") {
     let logbook = Logbook.preview()
     List {
-        RemainingSummary(summary: try? logbook.summary(for: logbook.today), onSetTargets: {})
+        RemainingSummary(summary: try? logbook.summary(for: logbook.today), isToday: true, onSetTargets: {})
     }
     .bedrockFontSet(.katagami)
 }
@@ -56,7 +64,7 @@ struct RemainingSummary: View {
 #Preview("Dark") {
     let logbook = Logbook.preview(withTargets: false)
     List {
-        RemainingSummary(summary: try? logbook.summary(for: logbook.today), onSetTargets: {})
+        RemainingSummary(summary: try? logbook.summary(for: logbook.today), isToday: false, onSetTargets: {})
     }
     .bedrockFontSet(.katagami)
     .preferredColorScheme(.dark)

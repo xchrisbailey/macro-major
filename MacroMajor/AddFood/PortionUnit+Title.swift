@@ -17,12 +17,10 @@ extension PortionUnit {
         }
     }
 
-    /// The unit the Portion screen starts in: a Custom food's or Recipe's serving or first
-    /// Measure, since the user described it that way, and a Branded food's package serving,
-    /// since that's what its label counts in; grams for everything else.
+    /// The unit the Portion screen starts in, however the Food was found: its serving
+    /// (`Food.servingMeasure`) when it has one, otherwise grams.
     static func starting(for food: Food) -> PortionUnit {
-        guard [.custom, .recipe, .branded].contains(food.source), let measure = food.measures.first else { return .grams }
-        return .measure(measure)
+        food.servingMeasure.map(PortionUnit.measure) ?? .grams
     }
 
     /// The amount the Portion screen starts at for this unit.

@@ -73,7 +73,20 @@ struct RecipeTests {
         #expect(entry.nutrition.macros.calories.isClose(to: 454))
     }
 
-    @Test(arguments: [RecipeYield.servings(4), .cookedWeight(grams: 454)])
+    @Test func aRecipeWithServingsAndACookedWeightLogsBothWays() throws {
+        // 4 servings of a dish cooked down from 660 g of ingredients to 454 g.
+        let recipe = try logbook.createRecipe(porridge(yield: RecipeYield(servings: 4, cookedGrams: 454)))
+
+        let serving = try logbook.log(recipe.food, portion: .measure(Measure(name: "serving", grams: 113.5), count: 1), to: .breakfast, on: logbook.today)
+        let weighed = try logbook.log(recipe.food, portion: .grams(227), to: .lunch, on: logbook.today)
+
+        #expect(recipe.food.measures == [Measure(name: "serving", grams: 113.5)])
+        #expect(serving.nutrition.macros.calories.isClose(to: 227))
+        // Grams are of the cooked dish, not the raw ingredients.
+        #expect(weighed.nutrition.macros.calories.isClose(to: 454))
+    }
+
+    @Test(arguments: [RecipeYield.servings(4), .cookedWeight(grams: 454), RecipeYield(servings: 4, cookedGrams: 454)])
     func aRecipeReadsBackAsSavedAfterReopening(yield: RecipeYield) throws {
         let directory = URL.temporaryDirectory.appending(path: "MacroMajorKitTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -167,6 +180,8 @@ struct RecipeTests {
         ("Porridge", [.grams(0)], .servings(2), .invalidIngredient),
         ("Porridge", [.grams(100)], .servings(0), .invalidYield),
         ("Porridge", [.grams(100)], .cookedWeight(grams: .infinity), .invalidYield),
+        ("Porridge", [.grams(100)], RecipeYield(servings: nil, cookedGrams: nil), .invalidYield),
+        ("Porridge", [.grams(100)], RecipeYield(servings: 2, cookedGrams: 0), .invalidYield),
     ])
     func rejectsRecipesThatCantBeLogged(name: String, portions: [Portion], yield: RecipeYield, error: RecipeError) throws {
         let recipe = Recipe(name: name, ingredients: portions.map { RecipeIngredient(food: oats, portion: $0) }, yield: yield)

@@ -4,11 +4,15 @@ import Foundation
 /// and proposes Targets for the user to accept or decline.
 ///
 /// The Check-in looks back from the Day before ``day``: intake on Logged days over the
-/// last 21 days (from setup, if that's more recent) and the change in Trend weight over the
-/// same Days. It only proposes Targets with enough recent data; otherwise it holds them
-/// and says why.
+/// last 21 days (from the start Day, if that's more recent) and the change in Trend weight
+/// over the same Days. It only proposes Targets with enough recent data; otherwise it holds
+/// them and says why.
+///
+/// Check-ins start from setup's Day, or for a user who skipped setup, from the Day of their
+/// first Log entry. Without setup there's no starting Expenditure, so the first Check-in
+/// takes its estimate as it is.
 public struct CheckIn: Hashable, Identifiable, Sendable {
-    /// Days the first Check-in waits after setup, so early noise doesn't drive Targets.
+    /// Days the first Check-in waits after the start Day, so early noise doesn't drive Targets.
     public static let firstCheckInWait = 14
     /// Days of intake and Trend weight change a Check-in estimates Expenditure from.
     public static let windowLength = 21
@@ -30,8 +34,8 @@ public struct CheckIn: Hashable, Identifiable, Sendable {
     /// weeks to get there; a whole would let every logging slip straight into Targets.
     public static let blendWeight = 0.5
 
-    /// The Day the Check-in is for: a chosen weekday at least 14 days after setup. The
-    /// Check-in looks at the Days before it.
+    /// The Day the Check-in is for: a chosen weekday at least 14 days after the start Day.
+    /// The Check-in looks at the Days before it.
     public let day: Day
     /// Logged days in the 7 Days before ``day``.
     public let recentLoggedDays: Int
@@ -48,18 +52,26 @@ public struct CheckIn: Hashable, Identifiable, Sendable {
         case held([HoldReason])
     }
 
-    public enum HoldReason: Hashable, Sendable {
+    public enum HoldReason: Hashable, Sendable, Identifiable {
         /// Fewer than 5 Logged days in the past 7 Days; carries how many there were.
         case tooFewLoggedDays(Int)
         /// Weigh-ins on fewer than 3 of the past 7 Days; carries how many Days had one.
         case tooFewWeighIns(Int)
+
+        /// A held Check-in gives each reason at most once, so its kind identifies it.
+        public var id: String {
+            switch self {
+            case .tooFewLoggedDays: "tooFewLoggedDays"
+            case .tooFewWeighIns: "tooFewWeighIns"
+            }
+        }
     }
 
     /// What the Check-in found and the Targets it proposes, with the numbers behind them.
     public struct Proposal: Hashable, Sendable {
         /// First and last Day the Expenditure estimate looked at.
         public let window: ClosedRange<Day>
-        /// Days in the window: 21, or fewer while setup is more recent.
+        /// Days in the window: 21, or fewer while the start Day is more recent.
         public let windowDays: Int
         /// Logged days in the window.
         public let loggedDays: Int
@@ -71,9 +83,10 @@ public struct CheckIn: Hashable, Identifiable, Sendable {
         public let trendChangeDays: Int
         /// What this window alone says Expenditure is, in kcal a day.
         public let estimatedExpenditure: Double
-        /// Expenditure before this Check-in.
-        public let previousExpenditure: Double
-        /// The new Expenditure: the previous one moved halfway toward the estimate, in whole kcal.
+        /// Expenditure before this Check-in; `nil` for a first Check-in without setup.
+        public let previousExpenditure: Double?
+        /// The new Expenditure: the previous one moved halfway toward the estimate, or the
+        /// estimate itself when there was none, in whole kcal.
         public let expenditure: Double
         /// The Targets in effect when the Check-in was worked out, if any.
         public let currentTargets: Targets?
@@ -122,9 +135,9 @@ public struct CheckInRecord: Hashable, Sendable {
 
 /// Where the user stands with Check-ins today.
 public enum CheckInStatus: Hashable, Sendable {
-    /// Check-ins start from the setup calculator's Expenditure, and setup hasn't run.
-    case needsSetup
-    /// The first Check-in waits 14 days after setup; it's on this Day.
+    /// Nothing to start from: setup hasn't run and nothing has been logged yet.
+    case notStarted
+    /// The first Check-in waits 14 days after setup or the first Log entry; it's on this Day.
     case waiting(until: Day)
     /// A Check-in is waiting for an answer: today's, or the latest one missed.
     case due(CheckIn)

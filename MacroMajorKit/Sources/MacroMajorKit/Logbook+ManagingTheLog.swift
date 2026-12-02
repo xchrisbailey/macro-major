@@ -2,14 +2,17 @@ import Foundation
 import GRDB
 
 extension Logbook {
-    /// Changes a Log entry's Portion, Meal or Day; `nil` leaves that part as it is.
+    /// Changes a Log entry's Portion, a Quick add's calories and Macros, or the entry's Meal
+    /// or Day; `nil` leaves that part as it is.
     ///
     /// A new Portion rescales the nutrition the entry kept (ADR 0003) rather than reading the
-    /// Food again, so fixing a weight never pulls in revised Food data.
+    /// Food again, so fixing a weight never pulls in revised Food data. New `macros` replace a
+    /// Quick add's nutrition, checked as when it was added.
     @discardableResult
     public func updateLogEntry(
         _ id: LogEntry.ID,
         portion: Portion? = nil,
+        macros: Macros? = nil,
         meal: Meal? = nil,
         day: Day? = nil
     ) throws -> LogEntry {
@@ -22,6 +25,11 @@ extension Logbook {
                 guard let nutrition = entry.nutrition(for: portion) else { throw LogbookError.invalidPortion }
                 entry.portion = portion
                 entry.nutrition = nutrition
+            }
+            if let macros {
+                guard entry.isQuickAdd else { throw LogbookError.notAQuickAdd }
+                guard macros.isValidAmount, macros != .zero else { throw LogbookError.invalidQuickAdd }
+                entry.nutrition = Nutrition(macros: macros)
             }
             if let meal { entry.meal = meal }
             if let day { entry.day = day }

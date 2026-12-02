@@ -22,6 +22,8 @@ public enum LogbookError: Error, Hashable, Sendable {
     case invalidPortion
     /// A Quick add has no Food, so there's no Portion to change.
     case quickAddHasNoPortion
+    /// Only a Quick add's calories and Macros are typed in; a Food's come from its Portion.
+    case notAQuickAdd
     /// The Log entry was deleted, possibly from another window.
     case logEntryNotFound
     /// A Saved meal needs a name and at least one item, each one something a person could eat.

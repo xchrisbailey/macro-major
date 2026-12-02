@@ -109,9 +109,14 @@ enum BrandedFoodText {
     /// Characters after which a new word starts inside one written without spaces: "H-E-B", "B&G".
     private static let wordStarts: Set<Character> = ["-", "/", "(", "&", "\"", "."]
 
-    nonisolated(unsafe) private static let companySuffix =
-        /(?i)[,\s]+(inc|incorporated|llc|l\.l\.c|ltd|limited|co|company|corp|corporation|plc)\.?$/
+    // Computed rather than stored: `Regex` isn't `Sendable`, so a shared static would have to
+    // opt out of concurrency checking. The literals are parsed at compile time.
+    private static var companySuffix: Regex<Substring> {
+        /(?i)[,\s]+(?:inc|incorporated|llc|l\.l\.c|ltd|limited|co|company|corp|corporation|plc)\.?$/
+    }
+
     /// A package size at the end of a name: "…, 40 OZ", "… 1 GAL", "…, 26 COUNT".
-    nonisolated(unsafe) private static let packageSize =
-        /(?i)(,\s*|\s+)\d+(\.\d+)?\s*(fl\.?\s*oz|oz|ounces?|lbs?|g|gm|grams?|kg|ml|l|ltr|liters?|litres?|gal|gallons?|qt|pt|ct|count|pk|pack|pcs?|pieces?)\.?$/
+    private static var packageSize: Regex<Substring> {
+        /(?i)(?:,\s*|\s+)\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|oz|ounces?|lbs?|g|gm|grams?|kg|ml|l|ltr|liters?|litres?|gal|gallons?|qt|pt|ct|count|pk|pack|pcs?|pieces?)\.?$/
+    }
 }

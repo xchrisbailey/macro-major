@@ -5,7 +5,8 @@ import SwiftUI
 /// The Check-in weekday and where the user stands with Check-ins.
 struct CheckInSettingsSection: View {
     let logbook: Logbook
-    /// 1 = Sunday … 7 = Saturday, or `nil` before setup, when there are no Check-ins to move.
+    /// 1 = Sunday … 7 = Saturday, or `nil` before setup and the first Log entry, when there
+    /// are no Check-ins to move.
     @Binding var weekday: Int?
 
     var body: some View {

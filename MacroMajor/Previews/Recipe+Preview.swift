@@ -12,13 +12,13 @@ extension Recipe {
         yield: .servings(3)
     )
 
-    /// A Recipe weighed after cooking, for previews.
+    /// A Recipe made into servings and weighed after cooking, for previews.
     static let previewHummusBake = Recipe(
         name: "Hummus and banana bake",
         ingredients: [
             RecipeIngredient(food: .previewHummus, portion: .grams(250)),
             RecipeIngredient(food: .previewBanana, portion: .grams(300)),
         ],
-        yield: .cookedWeight(grams: 420)
+        yield: RecipeYield(servings: 4, cookedGrams: 420)
     )
 }

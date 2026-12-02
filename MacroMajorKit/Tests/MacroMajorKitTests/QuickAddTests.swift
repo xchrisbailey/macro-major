@@ -50,3 +50,42 @@ extension QuickAddTests {
         #expect(blank.name == nil)
     }
 }
+
+extension QuickAddTests {
+    @Test func aQuickAddsCaloriesAndMacrosCanBeChangedAfterLogging() throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T12:00:00-05:00")
+        let entry = try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), name: "Burrito", to: .lunch, on: logbook.today)
+
+        try logbook.updateLogEntry(entry.id, macros: Macros(calories: 720, protein: 42, carbs: 60, fat: 31), meal: .dinner)
+
+        let updated = try #require(logbook.summary(for: logbook.today).entries(in: .dinner).first)
+        #expect(updated.nutrition == Nutrition(macros: Macros(calories: 720, protein: 42, carbs: 60, fat: 31)))
+        #expect(updated.name == "Burrito")
+        #expect(updated.food == nil)
+    }
+
+    @Test func onlyAQuickAddTakesTypedMacrosAndTheyMustBeValid() throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T12:00:00-05:00")
+        let quickAdd = try logbook.quickAdd(Macros(calories: 650, protein: 40, carbs: 55, fat: 28), to: .lunch, on: logbook.today)
+        let food = Food(
+            reference: FoodReference(source: .custom, identifier: UUID().uuidString.lowercased()),
+            name: "Toast",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 260, protein: 9, carbs: 49, fat: 3))
+        )
+        let logged = try logbook.log(food, portion: .grams(50), to: .breakfast, on: logbook.today)
+
+        #expect(throws: LogbookError.invalidQuickAdd) {
+            try logbook.updateLogEntry(quickAdd.id, macros: .zero)
+        }
+        #expect(throws: LogbookError.invalidQuickAdd) {
+            try logbook.updateLogEntry(quickAdd.id, macros: Macros(calories: -5, protein: 0, carbs: 0, fat: 0))
+        }
+        // A Food's nutrition comes from its Portion.
+        #expect(throws: LogbookError.notAQuickAdd) {
+            try logbook.updateLogEntry(logged.id, macros: Macros(calories: 100, protein: 1, carbs: 1, fat: 1))
+        }
+        let summary = try logbook.summary(for: logbook.today)
+        #expect(summary.entries(in: .lunch) == [quickAdd])
+        #expect(summary.entries(in: .breakfast) == [logged])
+    }
+}

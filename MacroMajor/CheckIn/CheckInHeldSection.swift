@@ -8,7 +8,7 @@ struct CheckInHeldSection: View {
 
     var body: some View {
         Section {
-            ForEach(reasons, id: \.self) { reason in
+            ForEach(reasons) { reason in
                 Label {
                     Text(reason.message)
                         .bedrockType(.body)

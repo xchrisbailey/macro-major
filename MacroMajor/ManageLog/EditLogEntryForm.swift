@@ -2,7 +2,8 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// Changes a Log entry's Portion, Meal or Day, or deletes it.
+/// Changes a Log entry's Portion (or a Quick add's calories and Macros), Meal or Day, or
+/// deletes it.
 struct EditLogEntryForm: View {
     let entry: LogEntry
     let logbook: Logbook
@@ -11,11 +12,14 @@ struct EditLogEntryForm: View {
     @State private var units: [PortionUnit]
     @State private var unit: PortionUnit
     @State private var amount: Double?
+    /// A Quick add's calories and Macros; unused for an entry with a Food.
+    @State private var quickAdd: QuickAddDraft
     @State private var meal: Meal
     @State private var date: Date
     @State private var isConfirmingDelete = false
     @State private var saveErrorMessage: String?
     @FocusState private var isAmountFocused: Bool
+    @FocusState private var isCaloriesFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(entry: LogEntry, logbook: Logbook, search: FoodSearch) {
@@ -26,6 +30,7 @@ struct EditLogEntryForm: View {
         _units = State(initialValue: Self.units(including: unit, from: [.grams, .ounces]))
         _unit = State(initialValue: unit)
         _amount = State(initialValue: entry.portion?.amount)
+        _quickAdd = State(initialValue: QuickAddDraft(entry.nutrition.macros))
         _meal = State(initialValue: entry.meal)
         _date = State(initialValue: entry.day.startDate(in: logbook.calendar))
     }
@@ -34,6 +39,11 @@ struct EditLogEntryForm: View {
     private var portion: Portion? {
         guard let amount, amount.isFinite, amount > 0 else { return nil }
         return unit.portion(amount)
+    }
+
+    /// A Food entry needs a Portion; a Quick add needs some calories or Macros.
+    private var canSave: Bool {
+        entry.isQuickAdd ? quickAdd.macros != .zero : portion != nil
     }
 
     /// `units` with `unit` in it, so the entry's own Measure stays pickable even if the Food
@@ -69,7 +79,7 @@ struct EditLogEntryForm: View {
                         source: food.source
                     )
                 } else {
-                    QuickAddNutritionSection(macros: entry.nutrition.macros)
+                    QuickAddNutritionSection(draft: $quickAdd, isCaloriesFocused: $isCaloriesFocused)
                 }
 
                 Section {
@@ -90,7 +100,7 @@ struct EditLogEntryForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark", role: .confirm, action: save)
-                        .disabled(entry.portion != nil && portion == nil)
+                        .disabled(!canSave)
                 }
             }
             .alert("Can't save this Log entry", item: $saveErrorMessage) { _ in
@@ -129,15 +139,19 @@ struct EditLogEntryForm: View {
             // Only a changed Portion is passed on, so moving an entry never rescales its
             // nutrition through a rounded field value.
             let changedPortion = portion == entry.portion ? nil : portion
+            let changedMacros = !entry.isQuickAdd || quickAdd.macros == entry.nutrition.macros ? nil : quickAdd.macros
             try logbook.updateLogEntry(
                 entry.id,
                 portion: changedPortion,
+                macros: changedMacros,
                 meal: meal,
                 day: Day(date, calendar: logbook.calendar)
             )
             dismiss()
         } catch LogbookError.invalidPortion {
             saveErrorMessage = String(localized: "Enter an amount above zero.")
+        } catch LogbookError.invalidQuickAdd {
+            saveErrorMessage = String(localized: "Enter calories or Macros of zero or more.")
         } catch LogbookError.logEntryNotFound {
             saveErrorMessage = String(localized: "This Log entry was deleted in another window.")
         } catch {
