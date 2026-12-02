@@ -9,7 +9,7 @@ struct LookupProgress: View {
     var body: some View {
         HStack(spacing: Space.s3) {
             ProgressView()
-            Text("Looking up \(Text(barcode.digits).bedrockType(.body.numeric))")
+            Text("Looking up \(barcode.digits)")
                 .bedrockType(.body)
                 .foregroundStyle(Colors.text)
         }
