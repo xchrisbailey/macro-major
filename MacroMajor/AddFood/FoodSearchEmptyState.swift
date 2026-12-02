@@ -28,7 +28,7 @@ struct FoodSearchEmptyState: View {
         case .downloading:
             Text("Branded foods are still downloading.")
         case .notDownloaded:
-            Text("Branded foods haven't downloaded yet. They download the next time you open Macro Major while online.")
+            Text("Branded foods haven't downloaded yet.")
         }
     }
 
