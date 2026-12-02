@@ -30,6 +30,7 @@ struct SettingsView: View {
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.health) private var health
+    @Environment(\.reminders) private var reminders
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,6 +38,15 @@ struct SettingsView: View {
                 GoalSettingsSection(goal: $goal, expenditure: expenditure, calorieTarget: calorieTarget, units: units)
 
                 CheckInSettingsSection(logbook: logbook, weekday: $checkInWeekday)
+
+                if let reminders {
+                    ReminderSettingsSection(
+                        logbook: logbook,
+                        reminders: reminders,
+                        checkInWeekday: checkInWeekday,
+                        errorMessage: $errorMessage
+                    )
+                }
 
                 Section {
                     NavigationLink(value: SettingsDestination.macroSplit) {

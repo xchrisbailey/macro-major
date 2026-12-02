@@ -80,6 +80,12 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "openSettings")
     }
 
+    /// Seconds to wait before `-openSettings` opens it: `-debugSettingsDelay 15`, so
+    /// `devicectl device appResize start` can run first.
+    static var settingsDelay: Double {
+        UserDefaults.standard.double(forKey: "debugSettingsDelay")
+    }
+
     /// Pushes Sources and Licenses in Settings: `-openSettings YES -debugOpenAttribution YES`.
     static var opensAttribution: Bool {
         UserDefaults.standard.bool(forKey: "debugOpenAttribution")
