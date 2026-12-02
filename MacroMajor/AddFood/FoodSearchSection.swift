@@ -16,7 +16,7 @@ struct FoodSearchSection<Destination: Hashable>: View {
         if !foods.isEmpty {
             Section {
                 ForEach(foods) { food in
-                    row(for: food)
+                    FoodSearchResultRow(food: food, pick: pick)
                 }
             } header: {
                 Text(title)
@@ -36,22 +36,6 @@ struct FoodSearchSection<Destination: Hashable>: View {
                 }
             }
             .listRowBackground(Colors.bgSurface)
-        }
-    }
-
-    @ViewBuilder
-    private func row(for food: Food) -> some View {
-        switch pick {
-        case .push(let destination):
-            NavigationLink(value: destination(food)) {
-                FoodSearchRow(food: food)
-            }
-        case .choose(let choose):
-            Button {
-                choose(food)
-            } label: {
-                FoodSearchRow(food: food)
-            }
         }
     }
 }
