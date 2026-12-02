@@ -73,8 +73,7 @@ struct GenericFoodsBuilderTests {
 
     @Test func foundationFoodsWithoutMeasuresBorrowTheReplacedSRLegacyMeasures() async throws {
         let output = GenericFoodsFixture.temporaryURL()
-        let report = try GenericFoodsBuilder(foundation: GenericFoodsFixture.foundation, srLegacy: GenericFoodsFixture.srLegacy)
-            .build(to: output)
+        let report = try GenericFoodsFixture.builder().build(to: output)
         let generic = try GenericFoodsDatabase.open(at: output)
 
         // Foundation's raspberries have no Measures; SR Legacy's same-named food had two.
@@ -87,7 +86,58 @@ struct GenericFoodsBuilderTests {
         let banana = try #require(await generic.food(for: .generic(2000001)))
         #expect(banana.measures.map(\.name) == [#"1 medium (7" to 7-7/8" long)"#])
 
-        #expect(report.foodsWithBorrowedMeasures == 1)
+        // Raspberries, and SR Legacy's crème fraîche from FNDDS (below).
+        #expect(report.foodsWithBorrowedMeasures == 2)
+    }
+
+    @Test func onDuplicateNamesFoundationWinsThenSRLegacyThenFNDDS() async throws {
+        let generic = try GenericFoodsFixture.build()
+
+        // Foundation's broccoli keeps its own Measure; FNDDS's same-named food is dropped.
+        let broccoli = try #require(await generic.food(for: .generic(2000005)))
+        #expect(broccoli.measures == [Measure(name: "cup, chopped", grams: 76)])
+        #expect(try await generic.food(for: .generic(2700005)) == nil)
+
+        // SR Legacy's crème fraîche wins over FNDDS's "Creme fraiche" and, having no portions,
+        // takes its tablespoon.
+        let cremeFraiche = try #require(await generic.food(for: .generic(100004)))
+        #expect(cremeFraiche.nutritionPer100Grams.macros.calories == 393)
+        #expect(cremeFraiche.measures == [Measure(name: "tablespoon", grams: 15)])
+        #expect(try await generic.food(for: .generic(2700004)) == nil)
+    }
+
+    @Test func readsFNDDSFoodsAsEatenWithTheirPortions() async throws {
+        let generic = try GenericFoodsFixture.build()
+        let search = try FoodSearch(logbook: .fixture(now: "2026-12-01T12:00:00-05:00"), genericFoods: generic)
+
+        let latte = try #require(await search.results(for: "latte").genericFoods.first)
+
+        // FNDDS numbers its nutrients the old way (208 = energy) and keeps portions as text.
+        #expect(latte.reference == .generic(2700001))
+        #expect(latte.name == "Coffee, Latte")
+        #expect(latte.nutritionPer100Grams == Nutrition(
+            macros: Macros(calories: 54, protein: 3.51, carbs: 5.17, fat: 2.12),
+            fiber: 0,
+            sugar: 4.64,
+            sodium: 42,
+            saturatedFat: 1.21
+        ))
+        #expect(latte.measures == [
+            Measure(name: "fl oz", grams: 30),
+            Measure(name: "cup (8 fl oz)", grams: 240),
+            Measure(name: "small", grams: 360),
+        ])
+    }
+
+    @Test func fnddsPortionsAreOneUnitInSequenceOrder() async throws {
+        let generic = try GenericFoodsFixture.build()
+
+        let bagel = try #require(await generic.food(for: .generic(2700003)))
+        let spinach = try #require(await generic.food(for: .generic(2700002)))
+
+        // "1/2 bagel" weighs half a bagel; a raw ounce's cooked yield isn't a portion anyone eats.
+        #expect(bagel.measures == [Measure(name: "bagel", grams: 105), Measure(name: "miniature", grams: 26)])
+        #expect(spinach.measures == [Measure(name: "cup", grams: 25), Measure(name: "baby leaf", grams: 0.6)])
     }
 
     @Test func refusesAReleaseMissingAFile() throws {
@@ -101,8 +151,7 @@ struct GenericFoodsBuilderTests {
         }
 
         #expect(throws: FoodDatabaseBuilderError.missingFile(broken.appending(path: "food_nutrient.csv"))) {
-            try GenericFoodsBuilder(foundation: broken, srLegacy: GenericFoodsFixture.srLegacy)
-                .build(to: GenericFoodsFixture.temporaryURL())
+            try GenericFoodsFixture.builder(foundation: broken).build(to: GenericFoodsFixture.temporaryURL())
         }
     }
 }

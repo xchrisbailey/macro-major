@@ -7,6 +7,7 @@ import MacroMajorKit
 enum GenericFoodsFixture {
     static var foundation: URL { fixtures.appending(path: "Foundation") }
     static var srLegacy: URL { fixtures.appending(path: "SRLegacy") }
+    static var fndds: URL { fixtures.appending(path: "FNDDS") }
 
     private static var fixtures: URL {
         Bundle.module.url(forResource: "USDAFixtures", withExtension: nil)!
@@ -27,9 +28,13 @@ enum GenericFoodsFixture {
         return copy
     }
 
-    static func build(foundation: URL = foundation, srLegacy: URL = srLegacy) throws -> GenericFoodsDatabase {
+    static func builder(foundation: URL = foundation) -> GenericFoodsBuilder {
+        GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy, fndds: fndds)
+    }
+
+    static func build(foundation: URL = foundation) throws -> GenericFoodsDatabase {
         let output = temporaryURL()
-        try GenericFoodsBuilder(foundation: foundation, srLegacy: srLegacy).build(to: output)
+        try builder(foundation: foundation).build(to: output)
         return try GenericFoodsDatabase.open(at: output)
     }
 }
