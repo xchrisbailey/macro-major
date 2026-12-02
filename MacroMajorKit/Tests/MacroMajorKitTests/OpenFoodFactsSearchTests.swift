@@ -53,6 +53,20 @@ struct OpenFoodFactsSearchTests {
         #expect(foods.last?.measures == [Measure(name: "serving", grams: 153), Measure(name: "package", grams: 907)])
     }
 
+    @Test func aProductIsCountedInItsLabelServingWhenItHasOne() async throws {
+        let server = FakeOpenFoodFacts([.status(200, body: OpenFoodFactsResponses.greekYogurtSearch)], clock: clock)
+        let foods = try await server.client().products(matching: "greek yogurt")
+        let packageOnly = Food(
+            reference: FoodReference(source: .openFoodFacts, identifier: "3017624010701"),
+            name: "Nutella (Ferrero)",
+            nutritionPer100Grams: Nutrition(macros: Macros(calories: 539, protein: 6.3, carbs: 57.5, fat: 30.9)),
+            measures: [Measure(name: "package", grams: 400)]
+        )
+
+        #expect(foods.map(\.servingMeasure) == [Measure(name: "serving", grams: 150), Measure(name: "serving", grams: 153)])
+        #expect(packageOnly.servingMeasure == nil)
+    }
+
     @Test func nothingFoundIsAnEmptyListNotAnError() async throws {
         let server = FakeOpenFoodFacts([.status(200, body: OpenFoodFactsResponses.emptySearch)], clock: clock)
 

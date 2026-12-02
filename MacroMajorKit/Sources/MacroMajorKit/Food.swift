@@ -44,6 +44,18 @@ extension Food {
             .filter { $0.name.caseInsensitiveCompare("oz") != .orderedSame }
             .map(PortionUnit.measure)
     }
+
+    /// The Measure a Portion of this Food is usually counted in, whoever found it: a Custom
+    /// food's or Recipe's serving or first Measure, since the user described it that way, and
+    /// the label's serving of a Branded food or Open Food Facts product. `nil` for Generic
+    /// foods, and for a product that only knows its package size.
+    public var servingMeasure: Measure? {
+        switch source {
+        case .custom, .recipe, .branded: measures.first
+        case .openFoodFacts: measures.first { $0.name == OpenFoodFactsProduct.servingName }
+        case .generic: nil
+        }
+    }
 }
 
 /// How much of a Food was eaten: a weight in grams or ounces, or a count of a Measure.
