@@ -10,12 +10,18 @@ public enum ReminderError: Error, Hashable, Sendable {
 /// The opt-in weigh-in and Check-in reminders: stores what the user chose and keeps the
 /// system's pending notifications matching it.
 ///
-/// The weigh-in reminder repeats daily. Check-in reminders are scheduled one per coming
-/// Check-in Day, since that Day depends on setup, the Check-in weekday and the last answer,
-/// which a repeating trigger can't follow; ``keepScheduled()`` moves them as those change.
+/// Both reminders are scheduled one per Day rather than as a repeating trigger, which
+/// couldn't follow the data: the weigh-in reminder skips Days that already have a Weigh-in,
+/// and the Check-in Day depends on setup, the Check-in weekday and the last answer.
+/// ``keepScheduled()`` moves them as those change, and the app tops them up whenever it runs.
 public actor Reminders {
-    /// Check-in reminders scheduled ahead. The app tops the list up whenever it runs.
+    /// Check-in reminders scheduled ahead.
     public static let checkInRemindersAhead = 4
+
+    /// Days, from today, that get a weigh-in reminder. Long enough to keep reminding through
+    /// a month away from the app, and with ``checkInRemindersAhead`` well inside the 64
+    /// notifications iOS keeps pending per app (it drops the rest silently).
+    public static let weighInDaysAhead = 30
 
     private let logbook: Logbook
     private let notifications: any NotificationScheduler

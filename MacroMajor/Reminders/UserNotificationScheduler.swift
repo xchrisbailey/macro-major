@@ -35,8 +35,6 @@ nonisolated struct UserNotificationScheduler: NotificationScheduler {
 
         // Components without a time zone fire at that wall-clock time wherever the user is.
         let trigger = switch reminder.trigger {
-        case .daily(let time):
-            UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: time.hour, minute: time.minute), repeats: true)
         case .once(let day, let time):
             UNCalendarNotificationTrigger(
                 dateMatching: DateComponents(year: day.year, month: day.month, day: day.day, hour: time.hour, minute: time.minute),

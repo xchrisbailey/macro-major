@@ -39,14 +39,27 @@ extension Logbook {
     static func scheduledReminders(now: Date, in db: Database, calendar: Calendar) throws -> [ScheduledReminder] {
         let settings = try reminderSettings(in: db)
         var wanted: [ScheduledReminder] = []
+        let today = Day(now, calendar: calendar)
+        // Only read when the reminder is on, so the observation doesn't track Weigh-ins (or,
+        // below, the Check-in tables) for nothing.
         if settings.weighIn.isOn {
-            wanted.append(ScheduledReminder(kind: .weighIn, trigger: .daily(settings.weighIn.time)))
+            let time = settings.weighIn.time
+            let last = today.adding(days: Reminders.weighInDaysAhead - 1, calendar: calendar)
+            // Imported Health readings are rows here too, so they count.
+            let weighedDays = try Set(
+                String.fetchAll(
+                    db,
+                    WeighInRow.select(Column("day"), as: String.self)
+                        .filter(Column("day") >= today.description && Column("day") <= last.description)
+                )
+            )
+            wanted += (0..<Reminders.weighInDaysAhead)
+                .map { today.adding(days: $0, calendar: calendar) }
+                .filter { !weighedDays.contains($0.description) && time.date(on: $0, in: calendar) > now }
+                .map { ScheduledReminder(kind: .weighIn, trigger: .once($0, time)) }
         }
-        // Only read when the reminder is on, so the observation doesn't track the Check-in
-        // tables for nothing.
         if settings.checkIn.isOn, let schedule = try CheckInSchedule.fetch(in: db, calendar: calendar) {
             let time = settings.checkIn.time
-            let today = Day(now, calendar: calendar)
             let next = switch schedule.timing(today: today, calendar: calendar) {
             // Unanswered, it's due again on each Check-in weekday from today on.
             case .due: schedule.nextWeekday(onOrAfter: today, calendar: calendar)

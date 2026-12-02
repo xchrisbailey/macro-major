@@ -5,7 +5,8 @@ import Testing
 private let sevenThirty = TimeOfDay(hour: 7, minute: 30)
 
 struct ReminderTests {
-    @Test func turningOnTheWeighInReminderAsksPermissionAndRemindsDaily() async throws {
+    @Test func turningOnTheWeighInReminderAsksPermissionAndRemindsOnEachComingDay() async throws {
+        // 9:00 on 1 Dec, so today's 7:30 has passed.
         let logbook = try Logbook.fixture(now: "2026-12-01T09:00:00-05:00")
         let notifications = FakeNotificationScheduler()
         let reminders = Reminders(logbook: logbook, notifications: notifications)
@@ -16,9 +17,23 @@ struct ReminderTests {
         try await reminders.turnOn(.weighIn)
 
         #expect(notifications.snapshot.authorizationRequests == 1)
-        #expect(notifications.pending.map(\.trigger) == [.daily(sevenThirty)])
-        #expect(notifications.pending.map(\.kind) == [.weighIn])
+        // The window is 30 Days from today: 1–30 Dec, less today.
+        #expect(weighInDays(notifications) == (2...30).map(december))
+        #expect(notifications.pending.allSatisfy { $0.kind == .weighIn && time(of: $0) == sevenThirty })
         #expect(try logbook.reminderSettings().weighIn == Reminder(isOn: true, time: sevenThirty))
+    }
+
+    @Test func noWeighInReminderIsPendingForADayThatHasAWeighIn() async throws {
+        let clock = TestClock("2026-12-01T06:00:00-05:00")
+        let logbook = try Logbook.fixture(clock: clock)
+        _ = try logbook.logWeighIn(Measurement(value: 81, unit: .kilograms), at: date("2026-11-30T21:00:00-05:00"))
+        _ = try logbook.logWeighIn(Measurement(value: 81, unit: .kilograms), at: date("2026-12-03T07:00:00-05:00"))
+        let notifications = FakeNotificationScheduler()
+        let reminders = Reminders(logbook: logbook, notifications: notifications)
+
+        try await reminders.turnOn(.weighIn)
+
+        #expect(weighInDays(notifications) == ([1, 2] + Array(4...30)).map(december))
     }
 
     @Test func aReminderStaysOffWhenTheUserRefusesNotifications() async throws {
@@ -144,16 +159,18 @@ struct ReminderTests {
     }
 
     @Test func turningAReminderOffRemovesItWithoutTouchingTheOther() async throws {
-        let logbook = try Logbook.fixture(now: "2026-12-01T09:00:00-05:00")
+        let logbook = try Logbook.fixture(now: "2026-11-01T08:00:00-05:00")
+        try logbook.completeSetup(.worked)
         let notifications = FakeNotificationScheduler()
         let reminders = Reminders(logbook: logbook, notifications: notifications)
         try await reminders.turnOn(.weighIn)
+        try await reminders.turnOn(.checkIn)
         try await reminders.setTime(sevenThirty, for: .weighIn)
-        #expect(notifications.pending.map(\.trigger) == [.daily(sevenThirty)])
+        #expect(notifications.pending.contains { $0.kind == .weighIn && time(of: $0) == sevenThirty })
 
         try await reminders.turnOff(.weighIn)
 
-        #expect(notifications.pending.isEmpty)
+        #expect(notifications.pending.map(\.trigger) == [15, 22, 29].map { .once(november($0), nineAM) } + [.once(december(6), nineAM)])
         #expect(try logbook.reminderSettings().weighIn == Reminder(isOn: false, time: sevenThirty))
     }
 
@@ -176,4 +193,19 @@ private let nineAM = TimeOfDay(hour: 9, minute: 0)
 
 private func november(_ dayOfNovember: Int) -> Day {
     Day(year: 2026, month: 11, day: dayOfNovember)
+}
+
+private func december(_ dayOfDecember: Int) -> Day {
+    Day(year: 2026, month: 12, day: dayOfDecember)
+}
+
+/// The Days with a pending weigh-in reminder, in order.
+private func weighInDays(_ notifications: FakeNotificationScheduler) -> [Day] {
+    notifications.pending.filter { $0.kind == .weighIn }.map { reminder in
+        switch reminder.trigger { case .once(let day, _): day }
+    }.sorted()
+}
+
+private func time(of reminder: ScheduledReminder) -> TimeOfDay {
+    switch reminder.trigger { case .once(_, let time): time }
 }
