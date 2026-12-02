@@ -1,6 +1,6 @@
 # Branded foods index
 
-The branded foods index is a read-only SQLite file built from USDA FoodData Central's Branded Foods CSV release by `build-food-databases branded` (MacroMajorKit). It isn't committed: it's about 95 MB. It will ship as an Apple-hosted asset pack (ADR 0001, issue #9). Until then the app loads a **development copy** from its own container, if one is there.
+The branded foods index is a read-only SQLite file built from USDA FoodData Central's Branded Foods CSV release by `build-food-databases branded` (MacroMajorKit). It isn't committed: it's about 95 MB. It ships as an Apple-hosted asset pack (ADR 0001; see docs/branded-foods-asset-pack.md). Debug builds also load a **development copy** from their own container when the pack isn't on the phone.
 
 ## Build it
 
@@ -25,7 +25,7 @@ From the 2026-10-29 release (2,010,212 records) it keeps 396,466 Foods with 427,
 
 ## Load it into the app
 
-The app opens `Library/Application Support/FoodData/BrandedFoods.sqlite` in its data container at launch (`BrandedFoodsIndex.developmentCopy()`). If the file is missing, search skips Branded foods and barcode lookups start with Custom foods. After copying the file in, relaunch the app.
+Release builds only use the asset pack (docs/branded-foods-asset-pack.md). Debug builds open `Library/Application Support/FoodData/BrandedFoods.sqlite` in their data container when the pack isn't on the phone (`BrandedFoodsIndex.developmentCopyIfPresent`), which is how the Simulator gets Branded foods without the pack. Without either, search skips Branded foods (saying they're still downloading) and barcode lookups start with Custom foods. After copying the file in, relaunch the app.
 
 **Simulator** (install the app first):
 
