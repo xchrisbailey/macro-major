@@ -20,15 +20,15 @@ struct FoodSearchEmptyState: View {
         query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// Says packaged foods are missing for now, not just unmatched.
+    /// Says Branded foods are missing for now, not just unmatched.
     @ViewBuilder private var pendingSentence: some View {
         switch brandedFoods {
         case .available:
             EmptyView()
         case .downloading:
-            Text("Packaged foods are still downloading.")
+            Text("Branded foods are still downloading.")
         case .notDownloaded:
-            Text("Packaged foods haven't downloaded yet. They download the next time you open Macro Major while online.")
+            Text("Branded foods haven't downloaded yet. They download the next time you open Macro Major while online.")
         }
     }
 

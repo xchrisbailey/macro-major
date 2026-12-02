@@ -39,35 +39,6 @@ struct BrandedFoodsPendingSection: View {
     }
 }
 
-/// What search says about Branded foods while their asset pack isn't on the phone.
-struct BrandedFoodsPendingNote {
-    let title: LocalizedStringResource
-    let message: LocalizedStringResource
-    let systemImage: String
-}
-
-extension BrandedFoodsState {
-    /// `nil` once Branded foods can be searched.
-    var pendingNote: BrandedFoodsPendingNote? {
-        switch self {
-        case .available:
-            nil
-        case .downloading:
-            BrandedFoodsPendingNote(
-                title: "Still downloading",
-                message: "Packaged foods show up here once they've finished downloading.",
-                systemImage: "arrow.down.circle"
-            )
-        case .notDownloaded:
-            BrandedFoodsPendingNote(
-                title: "Not downloaded yet",
-                message: "Packaged foods download the next time you open Macro Major while online.",
-                systemImage: "icloud.and.arrow.down"
-            )
-        }
-    }
-}
-
 #Preview("Light") {
     List {
         BrandedFoodsPendingSection(state: .downloading(fractionCompleted: 0.42))
