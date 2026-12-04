@@ -9,6 +9,13 @@ struct SavedMealSearchSection: View {
     let meal: Meal
     let onLog: (SavedMeal) -> Void
 
+    private var logTitle: LocalizedStringResource {
+        LocalizedStringResource(
+            "Log to \(meal.title)",
+            comment: "Logs a Saved meal to the given Meal; the placeholder is a Meal name, such as Lunch"
+        )
+    }
+
     var body: some View {
         if !savedMeals.isEmpty {
             Section {
@@ -17,13 +24,13 @@ struct SavedMealSearchSection: View {
                         SavedMealSummaryRow(savedMeal: savedMeal)
                     }
                     .swipeActions(edge: .leading) {
-                        Button("Log to \(meal.title)", systemImage: "checkmark") {
+                        Button(logTitle, systemImage: "checkmark") {
                             onLog(savedMeal)
                         }
                         .tint(Colors.primary)
                     }
                     .contextMenu {
-                        Button("Log to \(meal.title)", systemImage: "checkmark") {
+                        Button(logTitle, systemImage: "checkmark") {
                             onLog(savedMeal)
                         }
                     }

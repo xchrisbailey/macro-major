@@ -26,7 +26,10 @@ struct ScannedFoodView: View {
 
             if let serving {
                 LabelNutritionSection(
-                    title: Text("Per serving (\(serving.grams.grams, format: .grams))"),
+                    title: Text(
+                        "Per serving (\(serving.grams.grams, format: .grams))",
+                        comment: "Nutrition section title for a scanned food; the placeholder is the serving's weight in grams"
+                    ),
                     nutrition: food.nutrition(for: .measure(serving, count: 1))
                 )
             }
@@ -34,7 +37,10 @@ struct ScannedFoodView: View {
                 if food.source == .openFoodFacts {
                     Text("Data from Open Food Facts, which anyone can edit. Check it against the package.")
                 } else {
-                    Text("Data from \(food.source.title).")
+                    Text(
+                        "Data from \(food.source.title).",
+                        comment: "Nutrition source for a scanned food; the placeholder is a source name, such as Open Food Facts"
+                    )
                 }
             }
         }
@@ -45,7 +51,11 @@ struct ScannedFoodView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Log", systemImage: "plus", action: onLog)
+                Button(
+                    LocalizedStringResource("Log", comment: "Adds the scanned food to the log"),
+                    systemImage: "plus",
+                    action: onLog
+                )
             }
         }
     }

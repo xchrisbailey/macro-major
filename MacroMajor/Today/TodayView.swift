@@ -107,6 +107,7 @@ struct TodayView: View {
                     day: $day,
                     today: today,
                     calendar: logbook.calendar,
+                    locale: locale,
                     onEditTargets: editTargets,
                     onShowWeight: showWeight,
                     onShowSettings: showSettings,

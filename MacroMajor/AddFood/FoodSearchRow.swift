@@ -23,9 +23,12 @@ struct FoodSearchRow: View {
                 Text(food.name)
                     .bedrockType(.body)
                     .foregroundStyle(Colors.text)
-                Text("Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)")
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
+                Text(
+                    "Protein \(macros.protein.grams, format: .grams) · Carbs \(macros.carbs.grams, format: .grams) · Fat \(macros.fat.grams, format: .grams)",
+                    comment: "Macros per 100 g under a food's name; the placeholders are weights in grams"
+                )
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
             }
             Spacer(minLength: Space.s2)
             VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: Space.s1) {

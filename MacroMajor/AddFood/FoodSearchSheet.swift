@@ -60,7 +60,12 @@ struct FoodSearchSheet: View {
             .searchFocused($isSearchFocused)
             .onSubmit(of: .search, model.searchOpenFoodFacts)
             .autocorrectionDisabled()
-            .navigationTitle("Add to \(meal.title)")
+            .navigationTitle(
+                Text(
+                    "Add to \(meal.title)",
+                    comment: "Food search sheet title; the placeholder is a Meal name, such as Lunch"
+                )
+            )
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Food.self) { food in
                 LogFoodForm(food: food, logbook: logbook, search: search, day: day, meal: meal, onLogged: close)

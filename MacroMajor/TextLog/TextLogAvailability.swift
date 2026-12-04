@@ -7,13 +7,13 @@ import OSLog
 enum TextLogAvailability {
     /// Reads the Observable system model, so a view checking this updates when the model
     /// finishes downloading or Apple Intelligence is turned off.
-    static var isAvailable: Bool {
+    static func isAvailable(in locale: Locale) -> Bool {
         #if DEBUG
         if DebugLaunchOptions.usesCannedTextLog { return true }
         #endif
         let model = SystemLanguageModel.default
         return model.isAvailable
-            && Locale.current.language.languageCode == .english
+            && locale.language.languageCode == .english
             && model.supportsLocale(Locale(identifier: "en"))
     }
 
