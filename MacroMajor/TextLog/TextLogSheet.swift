@@ -12,6 +12,9 @@ struct TextLogSheet: View {
     @State private var sentence = ""
     @State private var meal: Meal
     @State private var proposal: [ProposedLogEntry] = []
+    /// Whether the read that filled the proposal matched nothing, so an empty list after
+    /// removing entries isn't blamed on the sentence.
+    @State private var readMatchedNothing = false
     @State private var isShowingProposal = false
     @State private var isReading = false
     @State private var path = NavigationPath()
@@ -43,6 +46,7 @@ struct TextLogSheet: View {
                     TextLogProposalList(
                         sentence: sentence,
                         proposal: $proposal,
+                        readMatchedNothing: readMatchedNothing,
                         onEditSentence: editSentence
                     )
                 } else {
@@ -130,6 +134,7 @@ struct TextLogSheet: View {
             // The sheet may have closed, or the sentence been read again, while the model worked.
             try Task.checkCancellation()
             self.proposal = proposal
+            readMatchedNothing = proposal.isEmpty
             path = NavigationPath()
             isShowingProposal = true
             #if DEBUG
