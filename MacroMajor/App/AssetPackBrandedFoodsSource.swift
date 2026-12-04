@@ -51,6 +51,8 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
     /// index opens its own clone, which on APFS shares the pack's storage.
     private nonisolated static func keepCopy(of packURL: URL) throws -> URL {
         let copy = copiesFolder.appending(path: "\(UUID().uuidString).sqlite")
+        // The system can purge Caches while the app runs, and the folder is only made once.
+        try FileManager.default.createDirectory(at: copiesFolder, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: packURL, to: copy)
         return copy
     }

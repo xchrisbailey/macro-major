@@ -9,10 +9,10 @@ struct BrandedFoodsPendingNote {
 }
 
 extension BrandedFoodsState {
-    /// `nil` once Branded foods can be searched.
+    /// `nil` before the first look and once Branded foods can be searched.
     var pendingNote: BrandedFoodsPendingNote? {
         switch self {
-        case .available:
+        case .unknown, .available:
             nil
         case .downloading:
             BrandedFoodsPendingNote(

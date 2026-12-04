@@ -32,7 +32,7 @@ struct BrandedFoodsPackTests {
     @Test func searchSkipsBrandedFoodsAndSaysSoUntilThePackHasDownloaded() async throws {
         let pack = BrandedFoodsPack(source: source)
 
-        #expect(pack.state == .downloading(fractionCompleted: nil))
+        #expect(pack.state == .unknown)
         #expect(!search(pack).isBrandedFoodsAvailable)
         #expect(try await search(pack).results(for: "humm").brandedFoods.isEmpty)
         #expect(try await search(pack).results(for: "humm").genericFoods.map(\.name) == ["Hummus, commercial"])
@@ -44,6 +44,56 @@ struct BrandedFoodsPackTests {
         await pack.refresh()
 
         #expect(source.downloads == 1)
+        #expect(try await search(pack).results(for: "humm").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
+    }
+
+    @Test func theFirstRefreshOpensTheIndexAndInitDoesnt() async throws {
+        source.installPack(at: try BrandedFoodsFixture.buildFile())
+
+        let pack = BrandedFoodsPack(source: source)
+
+        #expect(pack.state == .unknown)
+        #expect(source.localIndexURLCalls == 0)
+
+        await pack.refresh()
+
+        #expect(source.localIndexURLCalls == 1)
+        #expect(search(pack).isBrandedFoodsAvailable)
+    }
+
+    @Test func refreshJoinsAFinishedUpdateThatIsAlreadyOpeningThePack() async throws {
+        source.installPack(at: try BrandedFoodsFixture.buildFile())
+        let pack = BrandedFoodsPack(source: source)
+
+        // Hold the finished update's open so the first refresh arrives while it's in flight.
+        source.holdOpen()
+        let finishing = Task { await pack.apply(.finished) }
+        await source.waitUntilOpenStarts()
+        let releasing = Task { source.releaseOpen() }
+        await pack.refresh()
+        await releasing.value
+        await finishing.value
+
+        #expect(source.localIndexURLCalls == 1)
+        #expect(search(pack).isBrandedFoodsAvailable)
+    }
+
+    @Test func aFinishedUpdateDuringTheFirstOpenReopensTheNewPack() async throws {
+        source.installPack(at: try BrandedFoodsFixture.buildFile(removingFoodsNamedLike: "Hummus%"))
+        let pack = BrandedFoodsPack(source: source)
+
+        // Hold the first open after it has copied the old pack, then let the update land.
+        source.holdOpen()
+        let refreshing = Task { await pack.refresh() }
+        await source.waitUntilOpenStarts()
+        source.installPack(at: try BrandedFoodsFixture.buildFile())
+
+        let releasing = Task { source.releaseOpen() }
+        await pack.apply(.finished)
+        await releasing.value
+        await refreshing.value
+
+        #expect(source.localIndexURLCalls == 2)
         #expect(try await search(pack).results(for: "humm").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
     }
 
@@ -111,6 +161,8 @@ struct BrandedFoodsPackTests {
         let unreadable = BrandedFoodsFixture.temporaryURL()
         try Data("not a database".utf8).write(to: unreadable)
         source.installPack(at: unreadable)
+        // The download succeeds, so this covers a pack that arrives but won't open, rather
+        // than a failed download.
         source.onDownload = { _ in }
 
         let pack = BrandedFoodsPack(source: source)
@@ -128,6 +180,13 @@ final class FakeBrandedFoodsPackSource: BrandedFoodsPackSource {
     private var indexURL: URL?
     private(set) var downloads = 0
     private(set) var updateChecks = 0
+    /// Every `localIndexURL()` call, so tests can pin that `init` opens nothing and that
+    /// concurrent callers share one open.
+    private(set) var localIndexURLCalls = 0
+    /// Set by `holdOpen()`; the next `localIndexURL()` waits until `releaseOpen()`.
+    private var isHoldingOpen = false
+    private var openStarted: CheckedContinuation<Void, Never>?
+    private var openRelease: CheckedContinuation<Void, Never>?
     /// What `download()` does; by default it fails as if offline.
     var onDownload: (FakeBrandedFoodsPackSource) async throws -> Void = { _ in throw URLError(.notConnectedToInternet) }
     /// What `downloadUpdate()` does; by default there's no newer pack.
@@ -137,8 +196,39 @@ final class FakeBrandedFoodsPackSource: BrandedFoodsPackSource {
         indexURL = url
     }
 
+    /// Holds the next open in `localIndexURL()` until `releaseOpen()`, so a test can start a
+    /// second caller while the first open is in flight.
+    func holdOpen() {
+        isHoldingOpen = true
+    }
+
+    /// Returns once the held open has reached `localIndexURL()`.
+    func waitUntilOpenStarts() async {
+        await withCheckedContinuation { openStarted = $0 }
+    }
+
+    func releaseOpen() {
+        openRelease?.resume()
+        openRelease = nil
+    }
+
     nonisolated func localIndexURL() async -> URL? {
-        await MainActor.run { indexURL }
+        // The pack is read when the call starts: a test can replace it while the call is held
+        // and this still answers with the pack that was copied.
+        let url = await MainActor.run { () -> URL? in
+            localIndexURLCalls += 1
+            return indexURL
+        }
+        await holdOpenIfAsked()
+        return url
+    }
+
+    private func holdOpenIfAsked() async {
+        guard isHoldingOpen else { return }
+        isHoldingOpen = false
+        openStarted?.resume()
+        openStarted = nil
+        await withCheckedContinuation { openRelease = $0 }
     }
 
     func download() async throws {
