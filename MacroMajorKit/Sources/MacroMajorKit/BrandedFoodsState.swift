@@ -1,5 +1,8 @@
 /// Whether the branded foods index can be searched yet.
 public enum BrandedFoodsState: Equatable, Sendable {
+    /// The app hasn't looked for the pack yet; it does on the first `refresh()`. Search
+    /// leaves Branded foods out without saying anything about a download.
+    case unknown
     /// The index is on the phone and open.
     case available(BrandedFoodsIndex)
     /// The asset pack is downloading; `fractionCompleted` is `nil` until the system reports

@@ -23,7 +23,7 @@ struct FoodSearchEmptyState: View {
     /// Says Branded foods are missing for now, not just unmatched.
     @ViewBuilder private var pendingSentence: some View {
         switch brandedFoods {
-        case .available:
+        case .unknown, .available:
             EmptyView()
         case .downloading:
             Text("Branded foods are still downloading.")

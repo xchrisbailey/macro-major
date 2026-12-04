@@ -12,12 +12,19 @@ public final class BrandedFoodsPack {
 
     @ObservationIgnored private let source: any BrandedFoodsPackSource
     @ObservationIgnored private var isRefreshing = false
+    /// The open in flight and the pack generation it started from, so an open that began
+    /// before a finished update isn't reused for the new pack.
+    @ObservationIgnored private var opening: (generation: Int, task: Task<BrandedFoodsIndex?, Never>)?
+    /// Bumped when a pack finishes downloading; an open from before then may have copied the
+    /// pack that was replaced.
+    @ObservationIgnored private var generation = 0
 
-    /// Until the index is opened by `refresh()`, the state is `.downloading`: the system
-    /// starts fetching the pack when the app is installed.
+    /// Until the index is opened (by `refresh()` or a finished update), the state is
+    /// `.unknown`: the app hasn't looked for the pack yet, so search doesn't claim a
+    /// download is under way.
     public init(source: any BrandedFoodsPackSource) {
         self.source = source
-        state = .downloading(fractionCompleted: nil)
+        state = .unknown
     }
 
     /// Downloads the pack if it isn't on the phone, or a newer version if there is one, and
@@ -41,7 +48,7 @@ public final class BrandedFoodsPack {
             }
             return
         }
-        if state == .notDownloaded {
+        if state == .notDownloaded || state == .unknown {
             state = .downloading(fractionCompleted: nil)
         }
         do {
@@ -75,6 +82,8 @@ public final class BrandedFoodsPack {
                 state = .notDownloaded
             }
         case .finished:
+            // The pack may have changed under an open that's already running.
+            generation += 1
             if let index = await openIndexFromSource() {
                 state = .available(index)
             } else if state.index == nil {
@@ -84,10 +93,41 @@ public final class BrandedFoodsPack {
     }
 
     /// The source clones the index out of the pack off the main actor; opening it and putting
-    /// it in the state happen back here.
+    /// it in the state happen back here. Callers that arrive while an open for the same pack
+    /// is running wait for it rather than copying and opening the pack again.
     private func openIndexFromSource() async -> BrandedFoodsIndex? {
-        guard let url = await source.localIndexURL() else { return nil }
-        return openIndex(at: url)
+        while true {
+            let openGeneration = generation
+            if let opening {
+                if opening.generation != openGeneration {
+                    // An open from before a finished update may have copied the old pack. Let
+                    // it finish so copies don't overlap, then open the pack that arrived.
+                    _ = await opening.task.value
+                    if self.opening?.generation == opening.generation {
+                        self.opening = nil
+                    }
+                    continue
+                }
+                let index = await opening.task.value
+                if generation == openGeneration {
+                    return index
+                }
+                // A pack finished while waiting; open it rather than reuse the old index.
+                continue
+            }
+            let task = Task<BrandedFoodsIndex?, Never> {
+                guard let url = await source.localIndexURL() else { return nil }
+                return openIndex(at: url)
+            }
+            opening = (openGeneration, task)
+            let index = await task.value
+            if self.opening?.generation == openGeneration {
+                self.opening = nil
+            }
+            if generation == openGeneration {
+                return index
+            }
+        }
     }
 
     private func openIndex(at url: URL) -> BrandedFoodsIndex? {
