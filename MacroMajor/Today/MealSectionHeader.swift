@@ -9,10 +9,11 @@ struct MealSectionHeader: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
+            // Fixed only in the row, so the stacked fallback can still wrap.
             HStack(alignment: .firstTextBaseline) {
-                title
+                title.fixedSize()
                 Spacer()
-                total
+                total.fixedSize()
             }
             VStack(alignment: .leading, spacing: Space.s1) {
                 title
@@ -27,7 +28,6 @@ struct MealSectionHeader: View {
         Text(meal.title)
             .bedrockType(.title3)
             .foregroundStyle(Colors.text)
-            .fixedSize()
     }
 
     @ContentBuilder
@@ -36,7 +36,6 @@ struct MealSectionHeader: View {
             Text(calories.kilocalories, format: .kilocalories)
                 .bedrockType(.callout.numeric)
                 .foregroundStyle(Colors.textMuted)
-                .fixedSize()
         }
     }
 }

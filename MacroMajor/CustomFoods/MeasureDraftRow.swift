@@ -6,29 +6,48 @@ import SwiftUI
 struct MeasureDraftRow: View {
     @Binding var measure: MeasureDraft
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Room for a weight such as "1250.5", growing with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var weightFieldWidth = Space.s16 + Space.s4
 
     var body: some View {
-        HStack(spacing: Space.s3) {
-            TextField("Measure name", text: $measure.name, prompt: Text("slice"))
-                .textInputAutocapitalization(.never)
-                .bedrockType(.body)
-            HStack(spacing: Space.s1) {
-                TextField("Weight of one, in grams", value: $measure.grams, format: .number, prompt: Text(verbatim: "0"))
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .bedrockType(.body.numeric)
-                    .frame(width: weightFieldWidth)
-                Text("g")
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.textMuted)
-                    .accessibilityHidden(true)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    nameField
+                    weightField
+                }
+            } else {
+                HStack(spacing: Space.s3) {
+                    nameField
+                    weightField
+                }
             }
-            .fixedSize(horizontal: true, vertical: false)
         }
         // Two fields in one row: keep the separator at the row's leading edge.
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    }
+
+    private var nameField: some View {
+        TextField("Measure name", text: $measure.name, prompt: Text("slice"))
+            .textInputAutocapitalization(.never)
+            .bedrockType(.body)
+    }
+
+    private var weightField: some View {
+        HStack(spacing: Space.s1) {
+            TextField("Weight of one, in grams", value: $measure.grams, format: .number, prompt: Text(verbatim: "0"))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .bedrockType(.body.numeric)
+                .frame(width: weightFieldWidth)
+            Text("g")
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
+                .accessibilityHidden(true)
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
