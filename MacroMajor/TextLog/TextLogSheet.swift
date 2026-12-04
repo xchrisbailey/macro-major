@@ -15,6 +15,8 @@ struct TextLogSheet: View {
     @State private var isShowingProposal = false
     @State private var isReading = false
     @State private var path = NavigationPath()
+    /// The read to run; each Find Foods makes a new one, which cancels any read before it.
+    @State private var readRequest: UUID?
     @State private var errorMessage: String?
     @FocusState private var isSentenceFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -57,7 +59,16 @@ struct TextLogSheet: View {
             .background(Colors.bg)
             .navigationTitle("Text Log")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: TextLogRoute.self, destination: destination)
+            .navigationDestination(for: TextLogRoute.self) { route in
+                TextLogRouteView(
+                    route: route,
+                    textLog: textLog,
+                    logbook: logbook,
+                    proposal: $proposal,
+                    onRemove: remove,
+                    onPick: choose
+                )
+            }
             // The food picker's result credits link to Sources and Licenses.
             .attributionDestinations()
             .toolbar {
@@ -80,22 +91,8 @@ struct TextLogSheet: View {
             }
         }
         .onAppear(perform: start)
-    }
-
-    @ViewBuilder
-    private func destination(for route: TextLogRoute) -> some View {
-        switch route {
-        case .entry(let id):
-            if let index = proposal.firstIndex(where: { $0.id == id }) {
-                ProposedEntryForm(entry: $proposal[index]) { remove(id) }
-            }
-        case .chooseFood(let id):
-            if let entry = proposal.first(where: { $0.id == id }) {
-                TextLogFoodPicker(search: textLog.search, logbook: logbook, query: entry.item.name) { food in
-                    choose(food, for: id)
-                }
-            }
-        }
+        // Tied to the view's lifetime, so dismissing the sheet cancels a read in flight.
+        .task(id: readRequest) { await readSentence() }
     }
 
     private func start() {
@@ -118,26 +115,37 @@ struct TextLogSheet: View {
         isSentenceFocused = true
     }
 
+    /// Asks for a read of the sentence; the sheet's task runs it and cancels any earlier one.
     private func findFoods() {
         guard canFindFoods else { return }
+        readRequest = UUID()
+    }
+
+    private func readSentence() async {
+        guard readRequest != nil else { return }
         isReading = true
-        Task {
-            defer { isReading = false }
-            do {
-                proposal = try await textLog.proposal(for: sentence, meal: meal)
-                path = NavigationPath()
-                isShowingProposal = true
-                #if DEBUG
-                if let index = DebugLaunchOptions.textLogEntryIndex, proposal.indices.contains(index) {
-                    let id = proposal[index].id
-                    let routes: [TextLogRoute] = DebugLaunchOptions.opensTextLogFoodPicker ? [.entry(id), .chooseFood(id)] : [.entry(id)]
-                    path = NavigationPath(routes)
-                }
-                #endif
-            } catch {
-                // Any model error (guardrails, unsupported language, busy) gets the same way out.
-                errorMessage = String(localized: "Couldn't read that sentence. Try rewording it, or add foods one at a time.")
+        defer { isReading = false }
+        do {
+            let proposal = try await textLog.proposal(for: sentence, meal: meal)
+            // The sheet may have closed, or the sentence been read again, while the model worked.
+            try Task.checkCancellation()
+            self.proposal = proposal
+            path = NavigationPath()
+            isShowingProposal = true
+            #if DEBUG
+            if let index = DebugLaunchOptions.textLogEntryIndex, proposal.indices.contains(index) {
+                let id = proposal[index].id
+                let routes: [TextLogRoute] = DebugLaunchOptions.opensTextLogFoodPicker ? [.entry(id), .chooseFood(id)] : [.entry(id)]
+                path = NavigationPath(routes)
             }
+            #endif
+        } catch is CancellationError {
+            // Dismissing the sheet or reading again cancelled the read; nothing to report.
+        } catch {
+            // A cancelled read can arrive as the model's own error rather than CancellationError.
+            guard !Task.isCancelled else { return }
+            // Any other model error (guardrails, unsupported language, busy) gets the same way out.
+            errorMessage = String(localized: "Couldn't read that sentence. Try rewording it, or add foods one at a time.")
         }
     }
 
