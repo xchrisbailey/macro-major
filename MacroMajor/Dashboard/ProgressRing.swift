@@ -11,6 +11,7 @@ struct ProgressRing: View {
     let lineWidth: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     /// How much of the ring is filled. A zero target is full as soon as anything is eaten.
     private var fraction: Double {
@@ -20,13 +21,19 @@ struct ProgressRing: View {
 
     private var isOver: Bool { eaten > target }
 
+    /// Dashes over the target, so "over" doesn't rely on the warning colour alone.
+    private var strokeStyle: StrokeStyle {
+        let dash = isOver && differentiateWithoutColor ? [lineWidth * 0.6, lineWidth * 1.4] : []
+        return StrokeStyle(lineWidth: lineWidth, lineCap: .round, dash: dash)
+    }
+
     var body: some View {
         ZStack {
             Circle()
                 .stroke(Colors.bgMuted, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(isOver ? Colors.warning : tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(isOver ? Colors.warning : tint, style: strokeStyle)
                 .rotationEffect(.degrees(-90))
         }
         .padding(lineWidth / 2)

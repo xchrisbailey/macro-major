@@ -8,6 +8,8 @@ struct MacroRing: View {
     let target: Double
     let tint: Color
 
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
     @ScaledMetric(relativeTo: .body) private var diameter = 44.0
     @ScaledMetric(relativeTo: .body) private var lineWidth = 7.0
 
@@ -18,9 +20,16 @@ struct MacroRing: View {
             ProgressRing(eaten: eaten, target: target, tint: tint, lineWidth: lineWidth)
                 .frame(width: diameter, height: diameter)
             VStack(alignment: .leading, spacing: Space.s1) {
-                Text(title)
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
+                HStack(spacing: Space.s1) {
+                    Text(title)
+                        .bedrockType(.caption)
+                        .foregroundStyle(Colors.textMuted)
+                    if isOver && differentiateWithoutColor {
+                        Text("over")
+                            .bedrockType(.caption)
+                            .foregroundStyle(Colors.warningText)
+                    }
+                }
                 HStack(alignment: .firstTextBaseline, spacing: Space.s1) {
                     Text(eaten.grams, format: .grams)
                         .bedrockType(.callout.numeric)
