@@ -6,9 +6,8 @@ import SwiftUI
 struct SavedMealSummaryRow: View {
     let savedMeal: SavedMeal
 
-    private var totals: Macros { savedMeal.totals }
-
     var body: some View {
+        let totals = savedMeal.totals
         HStack(alignment: .firstTextBaseline, spacing: Space.s3) {
             VStack(alignment: .leading, spacing: Space.s1) {
                 Text(savedMeal.name)

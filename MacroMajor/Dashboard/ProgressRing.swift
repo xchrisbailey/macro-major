@@ -8,7 +8,7 @@ struct ProgressRing: View {
     let eaten: Double
     let target: Double
     let tint: Color
-    let lineWidth: CGFloat
+    let lineWidth: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -23,8 +23,11 @@ struct ProgressRing: View {
 
     /// Dashes over the target, so "over" doesn't rely on the warning colour alone.
     private var strokeStyle: StrokeStyle {
-        let dash = isOver && differentiateWithoutColor ? [lineWidth * 0.6, lineWidth * 1.4] : []
-        return StrokeStyle(lineWidth: lineWidth, lineCap: .round, dash: dash)
+        StrokeStyle(
+            lineWidth: lineWidth,
+            lineCap: .round,
+            dash: isOver && differentiateWithoutColor ? [lineWidth * 0.6, lineWidth * 1.4] : []
+        )
     }
 
     var body: some View {
