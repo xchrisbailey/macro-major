@@ -1,0 +1,19 @@
+{
+	"assetPackID": "BrandedFoods",
+	"downloadPolicy": {
+		"prefetch": {
+			"installationEventTypes": [
+				"firstInstallation",
+				"subsequentUpdate"
+			]
+		}
+	},
+	"fileSelectors": [
+		{
+			"file": "BrandedFoods.sqlite"
+		}
+	],
+	"platforms": [
+		"iOS"
+	]
+}

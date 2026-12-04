@@ -1,0 +1,24 @@
+{
+  "originHash" : "30bd3ec51539f1dd62536e48ab912ba017c796ce2c90610c335da368a3cab740",
+  "pins" : [
+    {
+      "identity" : "bedrock",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/xchrisbailey/bedrock",
+      "state" : {
+        "branch" : "main",
+        "revision" : "4341c0f011c12deefd85059ddee0ac9195228187"
+      }
+    },
+    {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    }
+  ],
+  "version" : 3
+}

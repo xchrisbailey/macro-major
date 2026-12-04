@@ -338,10 +338,10 @@ Apps on iOS 26 / macOS 26 or later use Liquid Glass for every floating control l
 
 ## Project
 
-Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notion "Spec: Macro Major (v1)". Read `GLOSSARY.md` and `docs/adr/` before planning, and use their terms.
+Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notion "Spec: Macro Major (v1)" and GitHub issue #1. Read `GLOSSARY.md` and `docs/adr/` before planning, and use their terms. `docs/research-notes.md` has verified API behaviour, simulator recipes (Duo widths, headless permission prompts, local asset-pack testing) and data-source quirks from the v1 build.
 
 - Font: katagami. Bundle the release's font files, list them under `UIAppFonts`, and apply `.bedrockFontSet(.katagami)` at the app root.
-- Pricing: free while Chris tests. No StoreKit or paywall code until a price model is decided.
+- Pricing: free while Chris tests. No purchase, paywall or entitlement code until a price model is decided. StoreKit is allowed only for the asset-pack download extension (ADR 0001).
 - Platform: iPhone only. Minimum iOS 26, built with the iOS 27 SDK.
 - Layout follows the window's width, never fold state or device model: narrow window gets the one-column Today view, wide window gets the dashboard. Check every UI change on the iPhone Duo simulator (folded, unfolded, and a Split View half) and a regular iPhone simulator; Chris also tests on his own Duo. Use the `app-resizability` skill for layout work.
 - Structure: an Xcode app target (file-system-synchronized groups) that stays thin, plus a local Swift package `MacroMajorKit` holding the domain, storage and food-data code so it builds and tests with `swift test`.
@@ -350,6 +350,15 @@ Macro Major: a pay-once iPhone macro tracker. No server, no account. Spec: Notio
 - Tests: Swift Testing. Focus on the adaptive **Expenditure** maths, **Check-in** rules, search ranking, and Health write/edit/delete.
 - Dependencies beyond GRDB and Bedrock: ask first.
 - Open Food Facts requests must send the User-Agent `MacroMajor/<version> (<support email>)` and back off on 429/503. Never send user data to it beyond the barcode or search text.
+
+### Commands
+
+The A8 gate for this project, run from the repo root:
+
+- Kit tests: `swift test --package-path MacroMajorKit`
+- App build: `xcodebuild -project MacroMajor.xcodeproj -scheme MacroMajor -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/DerivedData -scmProvider system build`
+
+`-scmProvider system` lets Xcode fetch the private Bedrock repo through the git credential helper. Keep MacroMajorKit out of the project navigator as a folder reference: with one, Xcode writes the app's `Package.resolved` into `MacroMajorKit/` and it fights `swift test` over that file.
 
 ## Agent skills
 
