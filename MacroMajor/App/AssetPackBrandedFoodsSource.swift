@@ -10,15 +10,18 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
     /// Must match `assetPackID` in `AssetPacks/BrandedFoods/manifest.json`.
     static let assetPackID = "BrandedFoods"
 
-    private let manager = AssetPackManager.shared
+    private nonisolated let manager = AssetPackManager.shared
 
-    func localIndexURL() -> URL? {
+    /// `url(for:)` copies the file out of the pack on every call and the clone into Caches is
+    /// file I/O too, so both run off the main actor, where they'd hang the first frame and
+    /// each return to the app.
+    @concurrent func localIndexURL() async -> URL? {
         // Packs share one namespace, so the file is found by its path within the pack. The
         // manager can return a path even when no downloaded pack has the file.
         if let packURL = try? manager.url(for: FilePath(BrandedFoodsIndex.fileName)),
            FileManager.default.fileExists(atPath: packURL.path) {
             do {
-                return try keepCopy(of: packURL)
+                return try Self.keepCopy(of: packURL)
             } catch {
                 Logger.foodData.error("Can't copy the branded foods index out of its asset pack: \(error)")
             }
@@ -30,25 +33,25 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
         #endif
     }
 
-    /// Where the app keeps its copies of the index while they're open.
-    private static let copiesFolder = URL.cachesDirectory.appending(path: "BrandedFoodsIndex")
-    private var hasClearedOldCopies = false
+    /// Where the app keeps its copies of the index while they're open. Filled on first use,
+    /// off the main actor: copies from an earlier launch can't be open, so they're deleted
+    /// then; ones opened in this launch stay until the next, since an open index may still be
+    /// reading them.
+    private nonisolated static let copiesFolder: URL = {
+        let folder = URL.cachesDirectory.appending(path: "BrandedFoodsIndex")
+        let fileManager = FileManager.default
+        try? fileManager.removeItem(at: folder)
+        try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }()
 
     /// Background Assets hands out a new staging copy of the file on every `url(for:)` call
     /// and replaces the previous one, and an index still reading the replaced file fails its
     /// full-text searches (seen on the Simulator right after a download finished). So each
-    /// index opens its own clone, which on APFS shares the pack's storage. Copies from
-    /// earlier launches are deleted before the first one; ones opened in this launch stay
-    /// until the next, since an open index may still be reading them.
-    private func keepCopy(of packURL: URL) throws -> URL {
-        let fileManager = FileManager.default
-        if !hasClearedOldCopies {
-            try? fileManager.removeItem(at: Self.copiesFolder)
-            hasClearedOldCopies = true
-        }
-        try fileManager.createDirectory(at: Self.copiesFolder, withIntermediateDirectories: true)
-        let copy = Self.copiesFolder.appending(path: "\(UUID().uuidString).sqlite")
-        try fileManager.copyItem(at: packURL, to: copy)
+    /// index opens its own clone, which on APFS shares the pack's storage.
+    private nonisolated static func keepCopy(of packURL: URL) throws -> URL {
+        let copy = copiesFolder.appending(path: "\(UUID().uuidString).sqlite")
+        try FileManager.default.copyItem(at: packURL, to: copy)
         return copy
     }
 

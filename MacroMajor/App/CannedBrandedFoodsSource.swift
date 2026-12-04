@@ -19,7 +19,7 @@ final class CannedBrandedFoodsSource: BrandedFoodsPackSource {
         self.mode = mode
     }
 
-    func localIndexURL() -> URL? { nil }
+    func localIndexURL() async -> URL? { nil }
 
     func download() async throws {
         switch mode {

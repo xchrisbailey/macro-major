@@ -23,6 +23,7 @@ struct BrandedFoodsPackTests {
         source.installPack(at: try BrandedFoodsFixture.buildFile())
 
         let pack = BrandedFoodsPack(source: source)
+        await pack.refresh()
 
         #expect(search(pack).isBrandedFoodsAvailable)
         #expect(try await search(pack).results(for: "humm").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
@@ -36,7 +37,7 @@ struct BrandedFoodsPackTests {
         #expect(try await search(pack).results(for: "humm").brandedFoods.isEmpty)
         #expect(try await search(pack).results(for: "humm").genericFoods.map(\.name) == ["Hummus, commercial"])
 
-        pack.apply(.downloading(fractionCompleted: 0.4))
+        await pack.apply(.downloading(fractionCompleted: 0.4))
         #expect(search(pack).brandedFoodsState == .downloading(fractionCompleted: 0.4))
 
         source.onDownload = { source in source.installPack(at: try BrandedFoodsFixture.buildFile()) }
@@ -64,16 +65,17 @@ struct BrandedFoodsPackTests {
     @Test func aRefreshedPackIsSearchedOnceItFinishes() async throws {
         source.installPack(at: try BrandedFoodsFixture.buildFile(removingFoodsNamedLike: "Hummus%"))
         let pack = BrandedFoodsPack(source: source)
+        await pack.refresh()
         #expect(try await search(pack).results(for: "humm").brandedFoods.isEmpty)
 
         // While the newer version downloads, the one on the phone is still searched.
-        pack.apply(.downloading(fractionCompleted: 0.5))
-        pack.apply(.failed)
+        await pack.apply(.downloading(fractionCompleted: 0.5))
+        await pack.apply(.failed)
         #expect(search(pack).isBrandedFoodsAvailable)
         #expect(try await !search(pack).results(for: "greek").brandedFoods.isEmpty)
 
         source.installPack(at: try BrandedFoodsFixture.buildFile())
-        pack.apply(.finished)
+        await pack.apply(.finished)
 
         #expect(try await search(pack).results(for: "humm").brandedFoods.map(\.name) == ["Hummus, Classic (Sabra)"])
     }
@@ -81,6 +83,7 @@ struct BrandedFoodsPackTests {
     @Test func aRefreshDownloadsANewerPackAndSearchesIt() async throws {
         source.installPack(at: try BrandedFoodsFixture.buildFile(removingFoodsNamedLike: "Hummus%"))
         let pack = BrandedFoodsPack(source: source)
+        await pack.refresh()
         source.onUpdate = { source in
             source.installPack(at: try BrandedFoodsFixture.buildFile())
             return true
@@ -95,11 +98,12 @@ struct BrandedFoodsPackTests {
     @Test func aRefreshWithoutANewerPackKeepsTheOpenIndex() async throws {
         source.installPack(at: try BrandedFoodsFixture.buildFile())
         let pack = BrandedFoodsPack(source: source)
+        await pack.refresh()
         let opened = pack.state
 
         await pack.refresh()
 
-        #expect(source.updateChecks == 1)
+        #expect(source.updateChecks == 2)
         #expect(pack.state == opened)
     }
 
@@ -107,8 +111,10 @@ struct BrandedFoodsPackTests {
         let unreadable = BrandedFoodsFixture.temporaryURL()
         try Data("not a database".utf8).write(to: unreadable)
         source.installPack(at: unreadable)
+        source.onDownload = { _ in }
 
         let pack = BrandedFoodsPack(source: source)
+        await pack.refresh()
 
         #expect(pack.state == .notDownloaded)
         #expect(!search(pack).isBrandedFoodsAvailable)
@@ -131,8 +137,8 @@ final class FakeBrandedFoodsPackSource: BrandedFoodsPackSource {
         indexURL = url
     }
 
-    func localIndexURL() -> URL? {
-        indexURL
+    nonisolated func localIndexURL() async -> URL? {
+        await MainActor.run { indexURL }
     }
 
     func download() async throws {
