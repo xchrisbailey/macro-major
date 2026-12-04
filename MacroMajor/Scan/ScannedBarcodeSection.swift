@@ -24,7 +24,7 @@ struct ScannedBarcodeSection: View {
 
 #Preview("Light") {
     Form {
-        ScannedBarcodeSection(barcode: Barcode("0012345678905")!)
+        ScannedBarcodeSection(barcode: .preview("0012345678905"))
     }
     .scrollContentBackground(.hidden)
     .background(Colors.bg)
@@ -33,7 +33,7 @@ struct ScannedBarcodeSection: View {
 
 #Preview("Dark") {
     Form {
-        ScannedBarcodeSection(barcode: Barcode("96385074")!)
+        ScannedBarcodeSection(barcode: .preview("96385074"))
     }
     .scrollContentBackground(.hidden)
     .background(Colors.bg)

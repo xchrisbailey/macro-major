@@ -18,11 +18,27 @@ public actor OpenFoodFactsClient {
         /// no name search, and the legacy `cgi/search.pl` is often closed to anonymous apps.
         public var searchURL: URL
 
+        /// Open Food Facts' product API.
+        public static let defaultBaseURL: URL = {
+            guard let url = URL(string: "https://world.openfoodfacts.org") else {
+                fatalError("Invalid Open Food Facts base URL")
+            }
+            return url
+        }()
+
+        /// Open Food Facts' Search-a-licious service.
+        public static let defaultSearchURL: URL = {
+            guard let url = URL(string: "https://search.openfoodfacts.org") else {
+                fatalError("Invalid Open Food Facts search URL")
+            }
+            return url
+        }()
+
         public init(
             appVersion: String,
             contactEmail: String,
-            baseURL: URL = URL(string: "https://world.openfoodfacts.org")!,
-            searchURL: URL = URL(string: "https://search.openfoodfacts.org")!
+            baseURL: URL = Configuration.defaultBaseURL,
+            searchURL: URL = Configuration.defaultSearchURL
         ) {
             self.appVersion = appVersion
             self.contactEmail = contactEmail
@@ -174,12 +190,12 @@ public actor OpenFoodFactsClient {
     }
 
     private func productRequest(for barcode: Barcode) -> URLRequest {
-        var components = URLComponents(
-            url: configuration.baseURL.appending(path: "api/v3/product/\(barcode.digits)"),
-            resolvingAgainstBaseURL: false
-        )!
-        components.queryItems = [URLQueryItem(name: "fields", value: Self.productFields.joined(separator: ","))]
-        var request = URLRequest(url: components.url!)
+        let url = configuration.baseURL
+            .appending(path: "api/v3/product/\(barcode.digits)")
+            .appending(queryItems: [
+                URLQueryItem(name: "fields", value: Self.productFields.joined(separator: ",")),
+            ])
+        var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.httpShouldHandleCookies = false
         request.setValue(configuration.userAgent, forHTTPHeaderField: "User-Agent")
@@ -192,18 +208,16 @@ public actor OpenFoodFactsClient {
     private func searchRequest(for query: String) -> URLRequest? {
         let words = Self.searchWords(in: query)
         guard !words.isEmpty else { return nil }
-        var components = URLComponents(
-            url: configuration.searchURL.appending(path: "search"),
-            resolvingAgainstBaseURL: false
-        )!
-        components.queryItems = [
-            URLQueryItem(name: "q", value: "\(words) \(Self.hasCaloriesClause)"),
-            URLQueryItem(name: "langs", value: "en"),
-            URLQueryItem(name: "boost_phrase", value: "true"),
-            URLQueryItem(name: "page_size", value: String(Self.searchPageSize)),
-            URLQueryItem(name: "fields", value: Self.productFields.joined(separator: ",")),
-        ]
-        var request = URLRequest(url: components.url!)
+        let url = configuration.searchURL
+            .appending(path: "search")
+            .appending(queryItems: [
+                URLQueryItem(name: "q", value: "\(words) \(Self.hasCaloriesClause)"),
+                URLQueryItem(name: "langs", value: "en"),
+                URLQueryItem(name: "boost_phrase", value: "true"),
+                URLQueryItem(name: "page_size", value: String(Self.searchPageSize)),
+                URLQueryItem(name: "fields", value: Self.productFields.joined(separator: ",")),
+            ])
+        var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.httpShouldHandleCookies = false
         request.setValue(configuration.userAgent, forHTTPHeaderField: "User-Agent")

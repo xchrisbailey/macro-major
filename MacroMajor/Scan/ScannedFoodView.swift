@@ -56,7 +56,7 @@ struct ScannedFoodView: View {
         ScannedFoodView(
             food: .previewYogurt,
             serving: Food.previewYogurt.measures.first,
-            barcode: Barcode("0894700010045")!,
+            barcode: .preview("0894700010045"),
             onLog: {}
         )
     }
@@ -66,7 +66,7 @@ struct ScannedFoodView: View {
 
 #Preview("No serving, dark") {
     NavigationStack {
-        ScannedFoodView(food: .previewNutella, serving: nil, barcode: Barcode("3017624010701")!, onLog: {})
+        ScannedFoodView(food: .previewNutella, serving: nil, barcode: .preview("3017624010701"), onLog: {})
     }
     .tint(Colors.primary)
     .bedrockFontSet(.katagami)
