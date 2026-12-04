@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 package struct GenericFoodRow: Codable, FetchableRecord, PersistableRecord, Sendable {

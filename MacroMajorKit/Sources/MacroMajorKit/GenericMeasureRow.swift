@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 package struct GenericMeasureRow: Codable, FetchableRecord, PersistableRecord, Sendable {

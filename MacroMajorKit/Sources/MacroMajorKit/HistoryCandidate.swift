@@ -1,5 +1,3 @@
-import GRDB
-
 /// One Food in the history group, before ranking.
 struct HistoryCandidate {
     enum Match {

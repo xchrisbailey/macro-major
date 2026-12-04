@@ -1,5 +1,3 @@
-import Foundation
-
 /// One Food at one Portion in a Recipe, keeping the nutrition it had when it was added, the
 /// way a Log entry does (ADR 0003). The Recipe stays complete when the Food is edited,
 /// deleted or its database isn't available.

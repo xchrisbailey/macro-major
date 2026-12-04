@@ -1,7 +1,3 @@
-import Foundation
-import GRDB
-import MacroMajorKit
-
 /// What a branded build kept and dropped, for the build log.
 public struct BrandedFoodsBuildReport: Hashable, Sendable {
     public var foods: Int

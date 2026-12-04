@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 
 /// The exported Log entry columns, in file order; raw values are the header.
 enum LogEntryColumn: String, CaseIterable {

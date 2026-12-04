@@ -1,5 +1,3 @@
-import Foundation
-
 /// How well a Food's name matches a query. Lower ranks sort first.
 ///
 /// Exact names, then names starting with the query, then names merely containing every query

@@ -236,12 +236,3 @@ public actor OpenFoodFactsClient {
             .joined(separator: " ")
     }
 }
-
-extension OpenFoodFactsError {
-    var retryAt: Date {
-        switch self {
-        case .rateLimited(let date), .unavailable(let date): date
-        case .unexpectedResponse: .distantPast
-        }
-    }
-}

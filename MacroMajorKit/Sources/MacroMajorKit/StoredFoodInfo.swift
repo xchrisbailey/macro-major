@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 /// A stored Food row with its Measures.

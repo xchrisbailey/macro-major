@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 /// A Recipe row with its ingredients.

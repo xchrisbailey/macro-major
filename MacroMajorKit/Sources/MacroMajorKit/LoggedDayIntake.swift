@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 /// Calories on each Logged day in a range, keyed by Day; Days that aren't Logged days are

@@ -1,6 +1,3 @@
-import Foundation
-import GRDB
-
 /// How a Portion is stored: a kind, an amount in that kind's unit, and the Measure for a
 /// count of one.
 struct PortionColumns {

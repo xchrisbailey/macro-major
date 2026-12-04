@@ -1,5 +1,3 @@
-import Foundation
-
 /// A Food in any of the databases: its source plus a stable identifier within it
 /// (USDA FDC id, barcode or UUID).
 public struct FoodReference: Hashable, Sendable {

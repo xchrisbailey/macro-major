@@ -1,5 +1,3 @@
-import Foundation
-
 /// One food the language model found in a Text log sentence, as the user wrote it. It never
 /// carries nutrition (ADR 0004); every number comes from the Food it's matched to.
 public struct TextLogItem: Hashable, Sendable {

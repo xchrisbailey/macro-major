@@ -1,6 +1,3 @@
-import Foundation
-import GRDB
-
 public enum LogbookError: Error, Hashable, Sendable {
     /// A Quick add needs some calories or Macros, none negative.
     case invalidQuickAdd

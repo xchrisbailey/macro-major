@@ -8,3 +8,12 @@ public enum OpenFoodFactsError: Error, Hashable, Sendable {
     /// Any other answer the app can't use, such as a 500 or a body it can't read.
     case unexpectedResponse(statusCode: Int)
 }
+
+extension OpenFoodFactsError {
+    var retryAt: Date {
+        switch self {
+        case .rateLimited(let date), .unavailable(let date): date
+        case .unexpectedResponse: .distantPast
+        }
+    }
+}

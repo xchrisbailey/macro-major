@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 
 /// Builds RFC 4180 text: CRLF line breaks, and fields holding a comma, quote or line break
 /// wrapped in quotes with inner quotes doubled.
