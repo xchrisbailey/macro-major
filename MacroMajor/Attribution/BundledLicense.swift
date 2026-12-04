@@ -23,8 +23,8 @@ enum BundledLicense: CaseIterable, Hashable, Identifiable {
 
     var homepage: URL {
         switch self {
-        case .katagami: URL(string: "https://github.com/Kevin-Liu-01/Katagami")!
-        case .grdb: URL(string: "https://github.com/groue/GRDB.swift")!
+        case .katagami: URL.validated("https://github.com/Kevin-Liu-01/Katagami")
+        case .grdb: URL.validated("https://github.com/groue/GRDB.swift")
         }
     }
 

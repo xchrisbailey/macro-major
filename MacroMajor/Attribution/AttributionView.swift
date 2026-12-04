@@ -58,11 +58,11 @@ struct AttributionView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private static let usdaURL = URL(string: "https://fdc.nal.usda.gov")!
-    private static let cc0URL = URL(string: "https://creativecommons.org/publicdomain/zero/1.0/")!
-    private static let openFoodFactsURL = URL(string: "https://openfoodfacts.org")!
-    private static let odblURL = URL(string: "https://opendatacommons.org/licenses/odbl/1-0/")!
-    private static let dbclURL = URL(string: "https://opendatacommons.org/licenses/dbcl/1-0/")!
+    private static let usdaURL = URL.validated("https://fdc.nal.usda.gov")
+    private static let cc0URL = URL.validated("https://creativecommons.org/publicdomain/zero/1.0/")
+    private static let openFoodFactsURL = URL.validated("https://openfoodfacts.org")
+    private static let odblURL = URL.validated("https://opendatacommons.org/licenses/odbl/1-0/")
+    private static let dbclURL = URL.validated("https://opendatacommons.org/licenses/dbcl/1-0/")
 }
 
 #Preview("Light") {

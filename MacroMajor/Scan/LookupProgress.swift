@@ -35,14 +35,14 @@ struct LookupProgress: View {
 }
 
 #Preview("Light") {
-    LookupProgress(barcode: Barcode("3017624010701")!)
+    LookupProgress(barcode: .preview("3017624010701"))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Colors.bg)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    LookupProgress(barcode: Barcode("0012345678905")!)
+    LookupProgress(barcode: .preview("0012345678905"))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Colors.bg)
         .bedrockFontSet(.katagami)
