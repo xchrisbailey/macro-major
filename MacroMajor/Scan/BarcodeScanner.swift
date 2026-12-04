@@ -35,7 +35,9 @@ struct BarcodeScanner: UIViewControllerRepresentable {
             do {
                 try scanner.startScanning()
             } catch {
-                onUnavailable()
+                // Starting the camera happens during a view update, so the failure has to be
+                // reported after it; calling straight through would mutate state mid-update.
+                Task { onUnavailable() }
             }
         } else if !isScanning, scanner.isScanning {
             scanner.stopScanning()
