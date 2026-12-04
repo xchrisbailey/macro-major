@@ -8,6 +8,7 @@ struct TodayView: View {
     let logbook: Logbook
     let genericFoods: GenericFoodsDatabase?
     let brandedFoods: BrandedFoodsState
+    @Environment(\.locale) private var locale
 
     @State private var today: Day
     @State private var day: Day
@@ -33,43 +34,21 @@ struct TodayView: View {
     @State private var isWide = false
     /// A due Check-in offered on launch, including one missed while the app was closed.
     @State private var launchCheckIn: CheckIn?
-    /// Whether to offer a due Check-in when the window opens; not over setup or a screen a
-    /// simulator check asked for.
-    private let offersCheckIn: Bool
 
-    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsState = .notDownloaded, setupUnits: UnitSystem) {
+    init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsState = .notDownloaded) {
         self.logbook = logbook
         self.genericFoods = genericFoods
         self.brandedFoods = brandedFoods
         let today = logbook.today
         _today = State(initialValue: today)
-        // Read once when the window opens: a new user goes straight into setup.
-        let isSetupPending = (try? logbook.isSetupPending()) ?? false
         #if DEBUG
         _day = State(initialValue: today.adding(days: -DebugLaunchOptions.daysAgo, calendar: logbook.calendar))
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
         // Settings and setup have their own options in DebugLaunchOptions.
-        let opensWeight = UserDefaults.standard.bool(forKey: "openWeight")
-        let opensAnotherScreen = opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
-            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
-            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
-            || DebugLaunchOptions.textLogSentence != nil
-        if DebugLaunchOptions.runsSetup {
-            let draft = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
-            _firstLaunchSetup = State(initialValue: draft)
-        } else if opensAnotherScreen {
-            // Another screen was asked for; setup would cover it.
-            _firstLaunchSetup = State(initialValue: nil)
-        } else {
-            _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
-        }
-        offersCheckIn = !isSetupPending && !DebugLaunchOptions.runsSetup && !opensAnotherScreen
-        _isShowingWeight = State(initialValue: opensWeight)
+        _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
         _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings && DebugLaunchOptions.settingsDelay == 0)
         #else
         _day = State(initialValue: today)
-        _firstLaunchSetup = State(initialValue: isSetupPending ? SetupDraft(units: setupUnits) : nil)
-        offersCheckIn = !isSetupPending
         _isShowingWeight = State(initialValue: false)
         _isShowingSettings = State(initialValue: false)
         #endif
@@ -203,7 +182,7 @@ struct TodayView: View {
             .task { await openDebugSettingsLater() }
             #endif
             .task { await followMidnight() }
-            .task { await offerDueCheckIn() }
+            .task { await prepareLaunch() }
         }
         .onDashboardWidthChange { isWide = $0 }
     }
@@ -301,6 +280,14 @@ struct TodayView: View {
             }
         }
     }
+    /// Whether a simulator check asked for a screen that setup would cover.
+    private var debugOpensAnotherScreen: Bool {
+        UserDefaults.standard.bool(forKey: "openWeight") || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
+            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
+            || DebugLaunchOptions.textLogSentence != nil
+    }
+
     /// Opens Settings after `-debugSettingsDelay`, since a resizable-window session can
     /// only start while no sheet is up.
     private func openDebugSettingsLater() async {
@@ -309,9 +296,26 @@ struct TodayView: View {
         isShowingSettings = true
     }
     #endif
-    /// Opens a due Check-in once per launch, so one missed on its weekday turns up the next
-    /// time the app opens. Closing it without an answer leaves it for the next launch.
-    private func offerDueCheckIn() async {
+    /// Reads the launch state once the window opens, rather than while SwiftUI builds it:
+    /// a new user goes straight into setup. Then it opens a due Check-in once per launch, so
+    /// one missed on its weekday turns up the next time the app opens. Closing it without an
+    /// answer leaves it for the next launch.
+    private func prepareLaunch() async {
+        let isSetupPending = (try? logbook.isSetupPending()) ?? false
+        // The units a new user's setup starts in: their earlier choice, or the locale's.
+        let setupUnits = (try? logbook.unitSystem()) ?? UnitSystem(locale: locale)
+        #if DEBUG
+        let opensAnotherScreen = debugOpensAnotherScreen
+        if DebugLaunchOptions.runsSetup {
+            firstLaunchSetup = (try? logbook.lastSetupAnswers()).map(SetupDraft.init) ?? SetupDraft(units: setupUnits)
+        } else if !opensAnotherScreen {
+            firstLaunchSetup = isSetupPending ? SetupDraft(units: setupUnits) : nil
+        }
+        let offersCheckIn = !isSetupPending && !DebugLaunchOptions.runsSetup && !opensAnotherScreen
+        #else
+        firstLaunchSetup = isSetupPending ? SetupDraft(units: setupUnits) : nil
+        let offersCheckIn = !isSetupPending
+        #endif
         guard offersCheckIn else { return }
         #if DEBUG
         // A resizable-window session can only start while no sheet is up.
@@ -379,20 +383,20 @@ struct TodayView: View {
 }
 
 #Preview("Light") {
-    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
+    TodayView(logbook: .preview(), genericFoods: .bundled())
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }
 
 #Preview("Dark") {
-    TodayView(logbook: .preview(), genericFoods: .bundled(), setupUnits: .metric)
+    TodayView(logbook: .preview(), genericFoods: .bundled())
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)
 }
 
 #Preview("No Targets") {
-    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled(), setupUnits: .metric)
+    TodayView(logbook: .preview(withTargets: false, withEntries: false), genericFoods: .bundled())
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
 }

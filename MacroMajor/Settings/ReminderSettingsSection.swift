@@ -10,19 +10,11 @@ struct ReminderSettingsSection: View {
     let checkInWeekday: Int?
     @Binding var errorMessage: String?
 
-    @State private var settings: ReminderSettings
+    @State private var settings = ReminderSettings.default
     @State private var authorization: NotificationAuthorization?
     /// The user refused notifications while turning a reminder on.
     @State private var wasRefused = false
     @Environment(\.scenePhase) private var scenePhase
-
-    init(logbook: Logbook, reminders: Reminders, checkInWeekday: Int?, errorMessage: Binding<String?>) {
-        self.logbook = logbook
-        self.reminders = reminders
-        self.checkInWeekday = checkInWeekday
-        _errorMessage = errorMessage
-        _settings = State(initialValue: (try? logbook.reminderSettings()) ?? .default)
-    }
 
     var body: some View {
         Section {
