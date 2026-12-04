@@ -8,19 +8,20 @@ import SwiftUI
 struct IngredientSearchView: View {
     let search: FoodSearch
     let logbook: Logbook
+    /// The Recipe being edited, which can't be its own ingredient.
+    let recipe: FoodReference?
     /// Opens the Portion screen for a Food found some other way, such as a new Custom food.
     let onPick: (Food) -> Void
 
-    @State private var model: FoodSearchModel
+    @State private var model = FoodSearchModel()
     @State private var isCreatingCustomFood = false
     @FocusState private var isSearchFocused: Bool
 
-    /// `recipe` is the Recipe being edited, which can't be its own ingredient.
     init(search: FoodSearch, logbook: Logbook, recipe: FoodReference?, onPick: @escaping (Food) -> Void) {
         self.search = search
         self.logbook = logbook
+        self.recipe = recipe
         self.onPick = onPick
-        _model = State(initialValue: FoodSearchModel(excluding: recipe))
     }
 
     var body: some View {
@@ -74,7 +75,7 @@ struct IngredientSearchView: View {
     }
 
     private func runSearch() async {
-        let found = await model.run(search)
+        let found = await model.run(search, excluding: recipe)
         #if DEBUG
         if DebugLaunchOptions.opensFirstIngredient, let first = found?.firstFood {
             onPick(first)
