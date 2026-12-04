@@ -2,41 +2,6 @@ import Foundation
 import GRDB
 import MacroMajorKit
 
-/// What a branded build kept and dropped, for the build log.
-public struct BrandedFoodsBuildReport: Hashable, Sendable {
-    public var foods: Int
-    /// Barcodes that find a Food; more than `foods` because package sizes share one.
-    public var barcodes: Int
-    /// Records replaced by a newer record with the same barcode.
-    public var droppedOlderRecords: Int
-    /// Products whose newest record says they're no longer sold.
-    public var droppedDiscontinued: Int
-    /// Records without calories or one of protein, carbs and fat, or with impossible values.
-    public var droppedIncomplete: Int
-    /// Records whose barcode isn't a retail barcode, so they couldn't be identified.
-    public var droppedInvalidBarcodes: Int
-    /// Package sizes folded into another size of the same product.
-    public var collapsedPackageSizes: Int
-
-    public init(
-        foods: Int,
-        barcodes: Int,
-        droppedOlderRecords: Int,
-        droppedDiscontinued: Int,
-        droppedIncomplete: Int,
-        droppedInvalidBarcodes: Int,
-        collapsedPackageSizes: Int
-    ) {
-        self.foods = foods
-        self.barcodes = barcodes
-        self.droppedOlderRecords = droppedOlderRecords
-        self.droppedDiscontinued = droppedDiscontinued
-        self.droppedIncomplete = droppedIncomplete
-        self.droppedInvalidBarcodes = droppedInvalidBarcodes
-        self.collapsedPackageSizes = collapsedPackageSizes
-    }
-}
-
 /// Builds the branded foods index from an unzipped USDA FoodData Central Branded Foods CSV
 /// release: one Food per product, found by name, brand or any of its barcodes.
 public struct BrandedFoodsBuilder {
@@ -189,81 +154,5 @@ public struct BrandedFoodsBuilder {
 
     private func file(_ name: String) -> URL {
         release.appending(path: name)
-    }
-}
-
-/// One row of `branded_food.csv` joined with its `food.csv` description.
-struct BrandedRecord {
-    let id: Int64
-    let barcode: Barcode
-    let publicationDate: String
-    let description: String
-    let brandName: String
-    let brandOwner: String
-    let serving: Measure?
-    let isDiscontinued: Bool
-
-    func isNewer(than other: BrandedRecord) -> Bool {
-        (publicationDate, id) > (other.publicationDate, other.id)
-    }
-}
-
-/// A product as it will be written: the newest of its package sizes, found by all their barcodes.
-struct BrandedProduct {
-    var record: BrandedRecord
-    var name: String
-    var nutrition: Nutrition
-    var serving: Measure?
-    var barcodes: [Barcode]
-
-    mutating func absorb(_ other: BrandedProduct) {
-        let barcodes = barcodes + other.barcodes
-        if other.record.isNewer(than: record) { self = other }
-        self.barcodes = barcodes
-    }
-}
-
-struct ProductKey: Hashable {
-    let product: String
-    let brand: String
-    let nutrition: Nutrition
-}
-
-/// The label nutrients the index keeps, per 100 g (or 100 ml) as USDA reports them.
-struct NutrientAmounts {
-    enum Nutrient: String {
-        case energy = "1008"
-        case protein = "1003"
-        case fat = "1004"
-        case carbs = "1005"
-        case fiber = "1079"
-        case sugar = "2000"
-        case sodium = "1093"
-        case saturatedFat = "1258"
-    }
-
-    private var values: [Nutrient: Double] = [:]
-
-    subscript(nutrient: Nutrient) -> Double? {
-        get { values[nutrient] }
-        set { values[nutrient] = newValue }
-    }
-
-    /// `nil` unless calories and all three Macros are there and possible in 100 g. Label data
-    /// has typos (400 g of fat per 100 g); an extra nutrient that's impossible is left unknown.
-    var nutrition: Nutrition? {
-        guard let calories = self[.energy], calories <= 1000,
-              let protein = self[.protein], protein <= 100,
-              let fat = self[.fat], fat <= 100,
-              let carbs = self[.carbs], carbs <= 100
-        else { return nil }
-        return Nutrition(
-            macros: Macros(calories: calories, protein: protein, carbs: carbs, fat: fat),
-            fiber: self[.fiber].flatMap { $0 <= 100 ? $0 : nil },
-            sugar: self[.sugar].flatMap { $0 <= 100 ? $0 : nil },
-            // Table salt is about 39,000 mg of sodium per 100 g.
-            sodium: self[.sodium].flatMap { $0 <= 40000 ? $0 : nil },
-            saturatedFat: self[.saturatedFat].flatMap { $0 <= 100 ? $0 : nil }
-        )
     }
 }

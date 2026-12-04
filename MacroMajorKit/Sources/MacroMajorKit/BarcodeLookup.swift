@@ -1,16 +1,6 @@
 import Foundation
 import GRDB
 
-/// What a scanned barcode turned out to be.
-public enum BarcodeLookupResult: Hashable, Sendable {
-    /// A Branded food, Custom food or Open Food Facts product with the barcode, and the
-    /// label's serving when it has one.
-    case found(Food, serving: Measure?)
-    /// Nothing has the barcode. `productName` is Open Food Facts' name for a product it knows
-    /// but has no nutrition for, to start a Custom food from.
-    case notFound(productName: String?)
-}
-
 /// Finds the Food for a scanned barcode: the branded foods index first, then the user's
 /// Custom foods and cached Open Food Facts products, then Open Food Facts itself. A product
 /// found there is kept on the phone, so scanning it again is instant and works offline.
