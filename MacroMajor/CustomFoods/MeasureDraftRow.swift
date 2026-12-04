@@ -11,19 +11,17 @@ struct MeasureDraftRow: View {
     /// Room for a weight such as "1250.5", growing with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var weightFieldWidth = Space.s16 + Space.s4
 
+    /// Side by side normally; stacked at accessibility sizes so the weight doesn't squeeze the name.
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s2))
+            : AnyLayout(HStackLayout(spacing: Space.s3))
+    }
+
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Space.s2) {
-                    nameField
-                    weightField
-                }
-            } else {
-                HStack(spacing: Space.s3) {
-                    nameField
-                    weightField
-                }
-            }
+        layout {
+            nameField
+            weightField
         }
         // Two fields in one row: keep the separator at the row's leading edge.
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
