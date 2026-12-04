@@ -40,7 +40,7 @@ public struct GenericFoodsBuilder {
         for release in releases {
             for file in USDADataset.requiredFiles {
                 let url = release.directory.appending(path: file)
-                guard FileManager.default.fileExists(atPath: url.path) else {
+                guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
                     throw FoodDatabaseBuilderError.missingFile(url)
                 }
             }
@@ -96,7 +96,7 @@ public struct GenericFoodsBuilder {
         report.foundationFoodsWithoutMeasures = foods.count { foundationIDs.contains($0.id) && $0.measures.isEmpty }
         let aliases = try readAliases(of: foods)
         try? FileManager.default.removeItem(at: output)
-        let writer = try DatabaseQueue(path: output.path)
+        let writer = try DatabaseQueue(path: output.path(percentEncoded: false))
         try writer.write { db in
             try GenericFoodsSchema.create(in: db)
             for (key, value) in [("foundationRelease", foundation.lastPathComponent),

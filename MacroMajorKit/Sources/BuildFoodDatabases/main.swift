@@ -25,7 +25,7 @@ func fail(_ message: String) -> Never {
 
 func size(of url: URL) -> String {
     let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-    return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    return Int64(bytes).formatted(.byteCount(style: .file))
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -45,7 +45,7 @@ do {
             foundationMeasureSources: measureSources, searchAliases: aliases
         ).build(to: output)
         print("""
-            Wrote \(output.path)
+            Wrote \(output.path(percentEncoded: false))
               foods: \(report.foods), measures: \(report.measures)
               foods with Measures of a same-named Food: \(report.foodsWithBorrowedMeasures)
               Foundation foods with Measures from the sources file: \(report.foodsWithMappedMeasures) (unused rows: \(report.unusedMeasureSources))
@@ -57,7 +57,7 @@ do {
         guard let release = value(of: "--release", in: arguments) else { fail(usage) }
         let report = try BrandedFoodsBuilder(release: release).build(to: output)
         print("""
-            Wrote \(output.path)
+            Wrote \(output.path(percentEncoded: false))
               foods: \(report.foods), barcodes: \(report.barcodes)
               collapsed package sizes: \(report.collapsedPackageSizes)
               dropped older records: \(report.droppedOlderRecords), discontinued: \(report.droppedDiscontinued)

@@ -93,7 +93,7 @@ public final class BrandedFoodsPack {
             return try BrandedFoodsIndex.open(at: url)
         } catch {
             // A file the app can't read is treated as missing; the next update may fix it.
-            Logger.brandedFoodsPack.error("Can't open the branded foods index at \(url.path, privacy: .public): \(error)")
+            Logger.brandedFoodsPack.error("Can't open the branded foods index at \(url.path(percentEncoded: false), privacy: .public): \(error)")
             return nil
         }
     }

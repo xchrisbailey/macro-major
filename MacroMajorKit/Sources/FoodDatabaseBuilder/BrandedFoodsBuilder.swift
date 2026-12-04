@@ -19,7 +19,7 @@ public struct BrandedFoodsBuilder {
         // Check every input up front so a broken release fails before minutes of reading.
         for file in Self.requiredFiles {
             let url = release.appending(path: file)
-            guard FileManager.default.fileExists(atPath: url.path) else {
+            guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
                 throw FoodDatabaseBuilderError.missingFile(url)
             }
         }
@@ -65,7 +65,7 @@ public struct BrandedFoodsBuilder {
 
         let foods = products.values.sorted { $0.record.id < $1.record.id }
         try? FileManager.default.removeItem(at: output)
-        let writer = try DatabaseQueue(path: output.path)
+        let writer = try DatabaseQueue(path: output.path(percentEncoded: false))
         try writer.write { db in
             try BrandedFoodsSchema.create(in: db)
             try db.execute(

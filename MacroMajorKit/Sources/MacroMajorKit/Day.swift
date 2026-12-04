@@ -36,8 +36,19 @@ public struct Day: Hashable, Comparable, Sendable {
 extension Day: CustomStringConvertible {
     /// ISO 8601 date, such as `2026-12-01`. Also the stored form, so text order is date order.
     public var description: String {
-        String(format: "%04d-%02d-%02d", year, month, day)
+        "\(year.formatted(Self.yearPart))-\(month.formatted(Self.monthOrDayPart))-\(day.formatted(Self.monthOrDayPart))"
     }
+
+    /// ASCII digits and hyphens whatever the user's locale, because the stored form is
+    /// compared as text. Zero-padded like the `%04d`/`%02d` it replaces.
+    private static let yearPart = IntegerFormatStyle<Int>.number
+        .precision(.integerLength(4...))
+        .grouping(.never)
+        .locale(Locale(identifier: "en_US_POSIX"))
+    private static let monthOrDayPart = IntegerFormatStyle<Int>.number
+        .precision(.integerLength(2...))
+        .grouping(.never)
+        .locale(Locale(identifier: "en_US_POSIX"))
 
     init?(iso8601 text: String) {
         let parts = text.split(separator: "-").compactMap { Int($0) }

@@ -6,7 +6,7 @@ import Foundation
 /// have to fit in memory.
 enum CSVReader {
     static func read(_ url: URL, requiring required: [String], _ body: (CSVRow) throws -> Void) throws {
-        guard FileManager.default.fileExists(atPath: url.path) else {
+        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
             throw FoodDatabaseBuilderError.missingFile(url)
         }
         let data = try Data(contentsOf: url, options: .alwaysMapped)
