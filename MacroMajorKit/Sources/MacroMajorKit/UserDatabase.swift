@@ -23,18 +23,12 @@ public struct UserDatabase: Sendable {
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        return try UserDatabase(writer: DatabasePool(path: url.path))
+        return try UserDatabase(writer: DatabasePool(path: url.path(percentEncoded: false)))
     }
 
     /// The app's database in Application Support, which device backups include.
     public static func openDefault() throws -> UserDatabase {
-        let directory = try FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
-        return try open(at: directory.appending(path: "UserDatabase/user.sqlite"))
+        try open(at: URL.applicationSupportDirectory.appending(path: "UserDatabase/user.sqlite"))
     }
 
     private static var migrator: DatabaseMigrator {

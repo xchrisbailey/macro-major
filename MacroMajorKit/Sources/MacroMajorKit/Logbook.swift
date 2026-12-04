@@ -13,7 +13,7 @@ public final class Logbook: Sendable {
     public init(
         database: UserDatabase,
         calendar: Calendar = .autoupdatingCurrent,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { .now }
     ) {
         self.database = database
         self.calendar = calendar

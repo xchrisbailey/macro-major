@@ -75,7 +75,7 @@ public actor OpenFoodFactsClient {
         configuration: Configuration,
         transport: @escaping Transport = OpenFoodFactsClient.urlSessionTransport,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        now: @escaping @Sendable () -> Date = { Date() },
+        now: @escaping @Sendable () -> Date = { .now },
         jitter: @escaping @Sendable () -> Double = { Double.random(in: 0...0.5) }
     ) {
         self.configuration = configuration

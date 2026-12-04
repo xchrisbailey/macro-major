@@ -25,8 +25,15 @@ public struct TimeOfDay: Hashable, Comparable, Sendable, Codable, CustomStringCo
 
     /// `HH:MM`, 24-hour. Also part of the stored reminder identifiers.
     public var description: String {
-        String(format: "%02d:%02d", hour, minute)
+        "\(hour.formatted(Self.part)):\(minute.formatted(Self.part))"
     }
+
+    /// ASCII digits whatever the user's locale, because the stored reminder identifiers are
+    /// built from this. Zero-padded like the `%02d` it replaces.
+    private static let part = IntegerFormatStyle<Int>.number
+        .precision(.integerLength(2...))
+        .grouping(.never)
+        .locale(Locale(identifier: "en_US_POSIX"))
 
     public static func < (lhs: TimeOfDay, rhs: TimeOfDay) -> Bool {
         (lhs.hour, lhs.minute) < (rhs.hour, rhs.minute)

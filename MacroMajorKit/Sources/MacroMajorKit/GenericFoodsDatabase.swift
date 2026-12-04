@@ -15,7 +15,7 @@ public struct GenericFoodsDatabase: Sendable {
     public static func open(at url: URL) throws -> GenericFoodsDatabase {
         var configuration = Configuration()
         configuration.readonly = true
-        let reader = try DatabaseQueue(path: url.path, configuration: configuration)
+        let reader = try DatabaseQueue(path: url.path(percentEncoded: false), configuration: configuration)
         let version = try reader.read { db in
             try String.fetchOne(db, sql: "SELECT value FROM metadata WHERE key = 'schemaVersion'")
         }

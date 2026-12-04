@@ -19,13 +19,14 @@ public enum FoodDatabaseBuilderError: Error, Hashable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .missingFile(let url): "Missing \(url.path)"
-        case .missingColumn(let column, let url): "\(url.path) has no \"\(column)\" column"
-        case .malformedCSV(let url, let line): "\(url.path) is malformed at line \(line.map(String.init) ?? "end")"
+        case .missingFile(let url): "Missing \(url.path(percentEncoded: false))"
+        case .missingColumn(let column, let url): "\(url.path(percentEncoded: false)) has no \"\(column)\" column"
+        case .malformedCSV(let url, let line):
+            "\(url.path(percentEncoded: false)) is malformed at line \(line.map(String.init) ?? "end")"
         case .invalidMeasureSource(let url, let line):
-            "\(url.path) line \(line) doesn't match the USDA releases (unknown or renamed food, or a source without Measures)"
+            "\(url.path(percentEncoded: false)) line \(line) doesn't match the USDA releases (unknown or renamed food, or a source without Measures)"
         case .invalidAlias(let url, let line):
-            "\(url.path) line \(line) names a food the database doesn't keep under that id and name"
+            "\(url.path(percentEncoded: false)) line \(line) names a food the database doesn't keep under that id and name"
         }
     }
 }
