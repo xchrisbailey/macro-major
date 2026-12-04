@@ -7,16 +7,18 @@ import SwiftUI
 struct TextLogFoodPicker: View {
     let search: FoodSearch
     let logbook: Logbook
+    /// The name the user wrote for the entry, used to fill the search box the first time.
+    let initialQuery: String
     let onChoose: (Food) -> Void
 
-    @State private var model: FoodSearchModel
+    @State private var model = FoodSearchModel()
     @State private var isCreatingCustomFood = false
 
     init(search: FoodSearch, logbook: Logbook, query: String, onChoose: @escaping (Food) -> Void) {
         self.search = search
         self.logbook = logbook
+        self.initialQuery = query
         self.onChoose = onChoose
-        _model = State(initialValue: FoodSearchModel(query: query))
     }
 
     var body: some View {
@@ -43,6 +45,13 @@ struct TextLogFoodPicker: View {
         .task(id: model.request) { await model.run(search) }
         // Search again once the branded foods index arrives or a refreshed one is opened.
         .onChange(of: search.brandedFoods) { model.searchAgain() }
+        .onAppear(perform: startSearch)
+    }
+
+    private func startSearch() {
+        if model.query.isEmpty {
+            model.query = initialQuery
+        }
     }
 
     private func createCustomFood() {

@@ -15,19 +15,14 @@ final class FoodSearchModel {
     private var generation = 0
     let searchMore: SearchMore
     @ObservationIgnored private let includesSavedMeals: Bool
-    @ObservationIgnored private let excluded: FoodReference?
 
-    /// `excluding` leaves one Food out of the results, such as the Recipe being edited, which
-    /// can't be its own ingredient.
     init(
         query: String = "",
         includesSavedMeals: Bool = false,
-        excluding excluded: FoodReference? = nil,
         searchMore: SearchMore = SearchMore()
     ) {
         self.query = query
         self.includesSavedMeals = includesSavedMeals
-        self.excluded = excluded
         self.searchMore = searchMore
     }
 
@@ -67,9 +62,10 @@ final class FoodSearchModel {
     }
 
     /// Searches after a short pause in typing; a new keystroke cancels the pending search.
-    /// Returns what it found, or `nil` when cancelled or failed.
+    /// `excluding` leaves one Food out of the results, such as the Recipe being edited, which
+    /// can't be its own ingredient. Returns what it found, or `nil` when cancelled or failed.
     @discardableResult
-    func run(_ search: FoodSearch) async -> FoodSearchResults? {
+    func run(_ search: FoodSearch, excluding excluded: FoodReference? = nil) async -> FoodSearchResults? {
         let query = query
         do {
             try await Task.sleep(for: .milliseconds(120))

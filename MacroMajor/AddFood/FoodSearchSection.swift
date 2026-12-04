@@ -2,8 +2,8 @@ import Bedrock
 import MacroMajorKit
 import SwiftUI
 
-/// One group of search results, such as History or Generic foods; hidden when empty. Each
-/// row does what `pick` says: push a screen for the Food or hand it back.
+/// One group of search results, such as History or Generic foods. Each row does what `pick`
+/// says: push a screen for the Food or hand it back.
 struct FoodSearchSection<Destination: Hashable>: View {
     let title: LocalizedStringResource
     let foods: [Food]
@@ -13,30 +13,26 @@ struct FoodSearchSection<Destination: Hashable>: View {
     let pick: FoodSearchPick<Destination>
 
     var body: some View {
-        if !foods.isEmpty {
-            Section {
-                ForEach(foods) { food in
-                    FoodSearchResultRow(food: food, pick: pick)
+        Section {
+            FoodSearchResultRows(foods: foods, pick: pick)
+        } header: {
+            Text(title)
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
+        } footer: {
+            if let credit {
+                VStack(alignment: .leading, spacing: Space.s0) {
+                    Text(credit)
+                        .foregroundStyle(Colors.textMuted)
+                    // Caption text alone is far shorter than the 44 pt minimum tap target.
+                    NavigationLink("Sources and Licenses", value: AttributionRoute.sources)
+                        .frame(minHeight: Space.s12)
+                        .contentShape(.rect)
                 }
-            } header: {
-                Text(title)
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-            } footer: {
-                if let credit {
-                    VStack(alignment: .leading, spacing: Space.s0) {
-                        Text(credit)
-                            .foregroundStyle(Colors.textMuted)
-                        // Caption text alone is far shorter than the 44 pt minimum tap target.
-                        NavigationLink("Sources and Licenses", value: AttributionRoute.sources)
-                            .frame(minHeight: Space.s12)
-                            .contentShape(.rect)
-                    }
-                    .bedrockType(.caption)
-                }
+                .bedrockType(.caption)
             }
-            .listRowBackground(Colors.bgSurface)
         }
+        .listRowBackground(Colors.bgSurface)
     }
 }
 

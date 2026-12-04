@@ -109,18 +109,22 @@ struct LogFoodForm: View {
             Text(message)
         }
         .onChange(of: unit, unitChanged)
-        .onAppear {
-            isAmountFocused = true
-            #if DEBUG
-            applyDebugPortion()
-            if DebugLaunchOptions.opensEditCustomFood, food.source == .custom {
-                editCustomFood()
-            }
-            if DebugLaunchOptions.opensEditRecipe, food.source == .recipe {
-                editRecipe()
-            }
-            #endif
+        .onAppear(perform: startEditing)
+    }
+
+    /// Puts the cursor in the amount and, in debug builds, opens whichever form a launch
+    /// argument asks for.
+    private func startEditing() {
+        isAmountFocused = true
+        #if DEBUG
+        applyDebugPortion()
+        if DebugLaunchOptions.opensEditCustomFood, food.source == .custom {
+            editCustomFood()
         }
+        if DebugLaunchOptions.opensEditRecipe, food.source == .recipe {
+            editRecipe()
+        }
+        #endif
     }
 
     /// Keeps an amount the user typed and replaces only the old unit's starting amount, so
