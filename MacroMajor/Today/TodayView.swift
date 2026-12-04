@@ -44,9 +44,14 @@ struct TodayView: View {
         #if DEBUG
         _day = State(initialValue: today.adding(days: -DebugLaunchOptions.daysAgo, calendar: logbook.calendar))
         // Lets simulator checks open straight to Weight: `simctl launch <udid> <bundle id> -openWeight YES`.
-        // Settings and setup have their own options in DebugLaunchOptions.
-        _isShowingWeight = State(initialValue: UserDefaults.standard.bool(forKey: "openWeight"))
-        _isShowingSettings = State(initialValue: DebugLaunchOptions.opensSettings && DebugLaunchOptions.settingsDelay == 0)
+        // Settings and setup have their own options in DebugLaunchOptions. Setup wins, so it isn't
+        // replaced by a screen another option opens.
+        _isShowingWeight = State(initialValue: DebugLaunchOptions.opensWeight && !DebugLaunchOptions.runsSetup)
+        _isShowingSettings = State(
+            initialValue: DebugLaunchOptions.opensSettings
+                && DebugLaunchOptions.settingsDelay == 0
+                && !DebugLaunchOptions.runsSetup
+        )
         #else
         _day = State(initialValue: today)
         _isShowingWeight = State(initialValue: false)
@@ -290,6 +295,8 @@ extension TodayView {
     /// Applies the launch options that open a screen, from `.task` so the window is already up.
     private func applyDebugLaunchOptions() async {
         TextLogAvailability.logAvailability()
+        // Setup wins over the options that open another screen.
+        guard !DebugLaunchOptions.runsSetup else { return }
         if let meal = DebugLaunchOptions.copyMeal {
             copySource = .meal(meal, day)
         }
@@ -310,14 +317,14 @@ extension TodayView {
 
     /// Whether a simulator check asked for a screen that setup would cover.
     private var debugOpensAnotherScreen: Bool {
-        UserDefaults.standard.bool(forKey: "openWeight") || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
+        DebugLaunchOptions.opensWeight || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
             || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
             || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
             || DebugLaunchOptions.textLogSentence != nil
     }
 
     private func openDebugTextLog() async {
-        guard DebugLaunchOptions.textLogSentence != nil else { return }
+        guard DebugLaunchOptions.textLogSentence != nil, !DebugLaunchOptions.runsSetup else { return }
         // A resizable-window session can only start while no sheet is up.
         try? await Task.sleep(for: .seconds(DebugLaunchOptions.textLogDelay))
         isShowingTextLog = true
@@ -326,7 +333,9 @@ extension TodayView {
     /// Opens Settings after `-debugSettingsDelay`, since a resizable-window session can
     /// only start while no sheet is up.
     private func openDebugSettingsLater() async {
-        guard DebugLaunchOptions.opensSettings, DebugLaunchOptions.settingsDelay > 0 else { return }
+        guard DebugLaunchOptions.opensSettings, DebugLaunchOptions.settingsDelay > 0,
+              !DebugLaunchOptions.runsSetup
+        else { return }
         try? await Task.sleep(for: .seconds(DebugLaunchOptions.settingsDelay))
         isShowingSettings = true
     }

@@ -80,6 +80,11 @@ enum DebugLaunchOptions {
         UserDefaults.standard.bool(forKey: "openSettings")
     }
 
+    /// Opens Weight on launch: `-openWeight YES`.
+    static var opensWeight: Bool {
+        UserDefaults.standard.bool(forKey: "openWeight")
+    }
+
     /// Seconds to wait before `-openSettings` opens it: `-debugSettingsDelay 15`, so
     /// `devicectl device appResize start` can run first.
     static var settingsDelay: Double {
