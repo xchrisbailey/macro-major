@@ -8,7 +8,6 @@ struct RootView: View {
     let logbook: Result<Logbook, any Error>
     let genericFoods: GenericFoodsDatabase?
     let brandedFoods: BrandedFoodsPack
-    @Environment(\.locale) private var locale
     @Environment(\.health) private var health
     @Environment(\.reminders) private var reminders
     @Environment(\.scenePhase) private var scenePhase
@@ -20,8 +19,7 @@ struct RootView: View {
             TodayView(
                 logbook: logbook,
                 genericFoods: genericFoods,
-                brandedFoods: brandedFoods.state,
-                setupUnits: (try? logbook.unitSystem()) ?? UnitSystem(locale: locale)
+                brandedFoods: brandedFoods.state
             )
             .task {
                 await health?.sync.writeChangesAsTheyHappen()
