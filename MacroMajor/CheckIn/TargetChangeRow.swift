@@ -13,7 +13,7 @@ struct TargetChangeRow: View {
                 if let current {
                     current
                         .foregroundStyle(Colors.textMuted)
-                    Image(systemName: "arrow.right")
+                    Image(systemName: "arrow.forward")
                         .foregroundStyle(Colors.textMuted)
                         .accessibilityHidden(true)
                 }

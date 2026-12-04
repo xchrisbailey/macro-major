@@ -48,7 +48,7 @@ struct SetupView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     if onSkip != nil {
-                        Button("Skip", action: skip)
+                        Button("Skip", systemImage: "forward.end", action: skip)
                     } else {
                         Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
                     }
