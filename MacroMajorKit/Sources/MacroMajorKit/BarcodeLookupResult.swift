@@ -1,6 +1,3 @@
-import Foundation
-import GRDB
-
 /// What a scanned barcode turned out to be.
 public enum BarcodeLookupResult: Hashable, Sendable {
     /// A Branded food, Custom food or Open Food Facts product with the barcode, and the

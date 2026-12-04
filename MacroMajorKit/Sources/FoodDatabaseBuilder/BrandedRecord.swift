@@ -1,5 +1,3 @@
-import Foundation
-import GRDB
 import MacroMajorKit
 
 /// One row of `branded_food.csv` joined with its `food.csv` description.

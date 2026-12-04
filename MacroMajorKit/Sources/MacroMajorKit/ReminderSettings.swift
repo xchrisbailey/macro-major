@@ -1,5 +1,3 @@
-import Foundation
-
 /// Both reminders. Off until the user turns them on.
 public struct ReminderSettings: Hashable, Sendable, Codable {
     public var weighIn: Reminder

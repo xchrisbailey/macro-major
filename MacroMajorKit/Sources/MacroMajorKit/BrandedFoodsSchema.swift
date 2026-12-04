@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 /// The branded foods index's tables. The builder creates them and the app reads them, so both

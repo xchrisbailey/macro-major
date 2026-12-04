@@ -1,5 +1,3 @@
-import Foundation
-import GRDB
 import MacroMajorKit
 
 /// One Food as read from a USDA release, before it's written.

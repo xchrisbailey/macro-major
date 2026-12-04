@@ -1,5 +1,3 @@
-import Foundation
-
 public enum WeighInError: Error, Hashable, Sendable {
     /// A Weigh-in needs a finite weight above zero.
     case invalidWeight

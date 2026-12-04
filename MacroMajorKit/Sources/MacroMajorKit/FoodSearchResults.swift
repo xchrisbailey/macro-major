@@ -1,5 +1,3 @@
-import GRDB
-
 /// Search results in the order the app shows them: the user's Saved meals and history, then
 /// Generic foods, then Branded foods.
 public struct FoodSearchResults: Hashable, Sendable {

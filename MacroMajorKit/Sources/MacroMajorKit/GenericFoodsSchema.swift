@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 
 /// The Generic foods database's tables. The builder creates them and the app reads them, so

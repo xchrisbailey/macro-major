@@ -1,6 +1,4 @@
 import Foundation
-import GRDB
-import MacroMajorKit
 
 public enum FoodDatabaseBuilderError: Error, Hashable, CustomStringConvertible {
     /// A CSV the build needs isn't in the download, as in USDA's broken October 2026

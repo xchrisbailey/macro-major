@@ -1,5 +1,3 @@
-import Foundation
-
 /// Where the user stands with Check-ins today.
 public enum CheckInStatus: Hashable, Sendable {
     /// Nothing to start from: setup hasn't run and nothing has been logged yet.

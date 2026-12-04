@@ -1,7 +1,3 @@
-import Foundation
-import GRDB
-import MacroMajorKit
-
 /// What a build kept and dropped, for the build log.
 public struct GenericFoodsBuildReport: Hashable, Sendable {
     public var foods: Int

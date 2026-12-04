@@ -1,6 +1,3 @@
-import Foundation
-import GRDB
-
 /// Credits for the third-party food data a Log entry can carry; English, like the column names.
 enum ExportCredit: CaseIterable {
     case usda

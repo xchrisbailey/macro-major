@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 import MacroMajorKit
 
 /// One unzipped USDA release (Foundation Foods, SR Legacy or FNDDS); all share a layout but

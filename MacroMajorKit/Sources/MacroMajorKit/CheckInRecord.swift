@@ -1,5 +1,3 @@
-import Foundation
-
 /// A Check-in the user answered.
 public struct CheckInRecord: Hashable, Sendable {
     public let day: Day

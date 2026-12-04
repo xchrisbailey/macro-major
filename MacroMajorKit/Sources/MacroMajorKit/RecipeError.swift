@@ -1,5 +1,3 @@
-import Foundation
-
 public enum RecipeError: Error, Hashable, Sendable {
     /// A Recipe needs a name.
     case blankName

@@ -32,9 +32,9 @@ struct OpenFoodFactsProduct: Hashable, Sendable {
 
     /// Reads a 200 response from the v3 product API.
     static func lookup(from data: Data, barcode: Barcode) throws -> Lookup {
-        let response: ProductResponse
+        let response: OpenFoodFacts.ProductResponse
         do {
-            response = try JSONDecoder().decode(ProductResponse.self, from: data)
+            response = try JSONDecoder().decode(OpenFoodFacts.ProductResponse.self, from: data)
         } catch {
             throw OpenFoodFactsError.unexpectedResponse(statusCode: 200)
         }
@@ -45,9 +45,9 @@ struct OpenFoodFactsProduct: Hashable, Sendable {
     /// Reads a 200 response from Search-a-licious, keeping the order and dropping hits the app
     /// can't log or keep: no calories, or a code that isn't a retail barcode.
     static func searchResults(from data: Data) throws -> [OpenFoodFactsProduct] {
-        let response: SearchResponse
+        let response: OpenFoodFacts.SearchResponse
         do {
-            response = try JSONDecoder().decode(SearchResponse.self, from: data)
+            response = try JSONDecoder().decode(OpenFoodFacts.SearchResponse.self, from: data)
         } catch {
             throw OpenFoodFactsError.unexpectedResponse(statusCode: 200)
         }

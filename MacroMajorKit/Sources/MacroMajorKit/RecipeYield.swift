@@ -1,5 +1,3 @@
-import Foundation
-
 /// How much a Recipe makes: a number of servings, the dish's weight once cooked, or both.
 /// It needs at least one.
 public struct RecipeYield: Hashable, Sendable {

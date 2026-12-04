@@ -1,5 +1,3 @@
-import Foundation
-
 /// One notification the scheduler should hold.
 public struct ScheduledReminder: Hashable, Sendable {
     public var kind: ReminderKind

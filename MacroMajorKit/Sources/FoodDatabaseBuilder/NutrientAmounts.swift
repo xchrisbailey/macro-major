@@ -1,5 +1,3 @@
-import Foundation
-import GRDB
 import MacroMajorKit
 
 /// The label nutrients the index keeps, per 100 g (or 100 ml) as USDA reports them.

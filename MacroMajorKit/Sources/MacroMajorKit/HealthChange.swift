@@ -1,6 +1,5 @@
 import Foundation
 import GRDB
-import OSLog
 
 /// One pending change and what to send Health for it.
 struct HealthChange: Sendable {

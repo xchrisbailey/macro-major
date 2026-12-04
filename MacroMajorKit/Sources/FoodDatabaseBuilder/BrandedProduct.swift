@@ -1,5 +1,3 @@
-import Foundation
-import GRDB
 import MacroMajorKit
 
 /// A product as it will be written: the newest of its package sizes, found by all their barcodes.

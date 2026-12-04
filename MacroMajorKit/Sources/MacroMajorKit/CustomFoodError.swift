@@ -1,5 +1,3 @@
-import Foundation
-
 public enum CustomFoodError: Error, Hashable, Sendable {
     /// A Custom food needs a name.
     case blankName
