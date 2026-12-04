@@ -1,15 +1,5 @@
 import Foundation
 
-/// One data row of a CSV file, read by column name.
-struct CSVRow {
-    let fields: [String]
-    let columns: [String: Int]
-
-    subscript(column: String) -> String {
-        columns[column].map { fields[$0] } ?? ""
-    }
-}
-
 /// Reads USDA's CSV downloads: a header row, comma-separated, fields optionally double-quoted
 /// with `""` for a quote inside one. Descriptions contain commas and quotes, so splitting on
 /// commas isn't enough. The file is memory-mapped so the multi-gigabyte branded files don't

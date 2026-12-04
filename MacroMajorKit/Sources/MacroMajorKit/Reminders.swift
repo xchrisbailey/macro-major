@@ -2,11 +2,6 @@ import Foundation
 import GRDB
 import OSLog
 
-public enum ReminderError: Error, Hashable, Sendable {
-    /// The user refused notifications, now or earlier in Settings.
-    case notificationsDenied
-}
-
 /// The opt-in weigh-in and Check-in reminders: stores what the user chose and keeps the
 /// system's pending notifications matching it.
 ///

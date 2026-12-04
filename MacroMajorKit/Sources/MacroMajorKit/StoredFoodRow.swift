@@ -172,31 +172,3 @@ struct StoredFoodRow: Codable, FetchableRecord, PersistableRecord {
         }
     }
 }
-
-/// One of a stored Food's Measures, in the order the user listed them.
-struct StoredFoodMeasureRow: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "storedFoodMeasure"
-    /// Lowercase text, so ids read the same in SQL, sync and debugging as `UUID.uuidString`.
-    static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy {
-        .lowercaseString
-    }
-
-    var storedFoodId: UUID
-    var position: Int
-    var name: String
-    var grams: Double
-}
-
-/// A stored Food row with its Measures.
-struct StoredFoodInfo: Decodable, FetchableRecord {
-    var storedFood: StoredFoodRow
-    var measures: [StoredFoodMeasureRow]
-
-    func customFood() throws -> CustomFood {
-        try storedFood.customFood(measures: measures)
-    }
-
-    func openFoodFactsProduct() throws -> OpenFoodFactsProduct {
-        try storedFood.openFoodFactsProduct(measures: measures)
-    }
-}

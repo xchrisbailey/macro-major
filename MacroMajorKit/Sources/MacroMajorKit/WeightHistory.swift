@@ -1,13 +1,5 @@
 import Foundation
 
-/// A weight for one Day: the mean of its Weigh-ins, or its Trend weight.
-public struct DayWeight: Identifiable, Hashable, Sendable {
-    public let day: Day
-    public let weight: Measurement<UnitMass>
-
-    public var id: Day { day }
-}
-
 /// Every Weigh-in, oldest first, with the daily weights they make and the Trend weight.
 public struct WeightHistory: Hashable, Sendable {
     /// How far each Day's weight pulls the Trend weight from the day before's.

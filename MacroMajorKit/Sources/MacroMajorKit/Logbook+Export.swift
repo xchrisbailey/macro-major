@@ -48,63 +48,6 @@ extension Logbook {
     }
 }
 
-/// Credits for the third-party food data a Log entry can carry; English, like the column names.
-enum ExportCredit: CaseIterable {
-    case usda
-    case openFoodFacts
-
-    var text: String {
-        switch self {
-        case .usda:
-            "Generic and branded food data: U.S. Department of Agriculture, Agricultural Research Service. FoodData Central. https://fdc.nal.usda.gov (public domain, CC0 1.0)."
-        case .openFoodFacts:
-            "Contains information from Open Food Facts (https://openfoodfacts.org), which is made available here under the Open Database License (ODbL)."
-        }
-    }
-}
-
-/// The exported Log entry columns, in file order; raw values are the header.
-enum LogEntryColumn: String, CaseIterable {
-    case day = "Day"
-    case meal = "Meal"
-    case foodName = "Food name"
-    case foodSource = "Food source"
-    case foodID = "Food ID"
-    case portion = "Portion"
-    case grams = "Grams"
-    case calories = "Calories (kcal)"
-    case protein = "Protein (g)"
-    case carbs = "Carbs (g)"
-    case fat = "Fat (g)"
-    case fiber = "Fiber (g)"
-    case sugar = "Sugar (g)"
-    case saturatedFat = "Saturated fat (g)"
-    case sodium = "Sodium (mg)"
-    case loggedAt = "Logged at"
-
-    func value(of entry: LogEntry, timestamp: Date.ISO8601FormatStyle) -> String {
-        let nutrition = entry.nutrition
-        return switch self {
-        case .day: entry.day.description
-        case .meal: entry.meal.exportTitle
-        case .foodName: entry.name ?? ""
-        case .foodSource: entry.food?.source.exportTitle ?? "Quick add"
-        case .foodID: entry.food?.identifier ?? ""
-        case .portion: entry.portion?.exportText ?? ""
-        case .grams: entry.portion.map { CSV.number($0.grams) } ?? ""
-        case .calories: CSV.number(nutrition.macros.calories)
-        case .protein: CSV.number(nutrition.macros.protein)
-        case .carbs: CSV.number(nutrition.macros.carbs)
-        case .fat: CSV.number(nutrition.macros.fat)
-        case .fiber: nutrition.fiber.map(CSV.number) ?? ""
-        case .sugar: nutrition.sugar.map(CSV.number) ?? ""
-        case .saturatedFat: nutrition.saturatedFat.map(CSV.number) ?? ""
-        case .sodium: nutrition.sodium.map(CSV.number) ?? ""
-        case .loggedAt: entry.loggedAt.formatted(timestamp)
-        }
-    }
-}
-
 extension FoodSource {
     /// The glossary's name for the source, as written in exports.
     var exportTitle: String {
@@ -139,26 +82,5 @@ extension Portion {
         case .ounces(let ounces): "\(CSV.number(ounces)) oz"
         case .measure(let measure, let count): "\(CSV.number(count)) \(measure.name)"
         }
-    }
-}
-
-/// Builds RFC 4180 text: CRLF line breaks, and fields holding a comma, quote or line break
-/// wrapped in quotes with inner quotes doubled.
-struct CSV {
-    private(set) var text = ""
-
-    mutating func append(_ fields: [String]) {
-        text += fields.map(Self.escape).joined(separator: ",") + "\r\n"
-    }
-
-    static func escape(_ field: String) -> String {
-        guard field.contains(where: { $0 == "," || $0 == "\"" || $0.isNewline }) else { return field }
-        return "\"" + field.replacing("\"", with: "\"\"") + "\""
-    }
-
-    /// Up to two decimals with a full stop and no grouping, whatever the user's locale, so
-    /// spreadsheets read the numbers the same everywhere.
-    static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
     }
 }

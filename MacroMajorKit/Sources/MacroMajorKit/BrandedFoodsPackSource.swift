@@ -1,12 +1,5 @@
 import Foundation
 
-/// A status update the system reports for the asset pack, including background refreshes.
-public enum BrandedFoodsPackUpdate: Equatable, Sendable {
-    case downloading(fractionCompleted: Double?)
-    case finished
-    case failed
-}
-
 /// The edge between the app and the system's asset-pack manager (ADR 0001). The app
 /// implements it with Background Assets; tests use a fake. Kept free of Background Assets
 /// types so the Kit builds and tests on macOS.
