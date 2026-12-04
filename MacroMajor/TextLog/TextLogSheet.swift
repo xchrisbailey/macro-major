@@ -19,7 +19,7 @@ struct TextLogSheet: View {
     @State private var isReading = false
     @State private var path = NavigationPath()
     /// The read to run; each Find Foods makes a new one, which cancels any read before it.
-    @State private var readRequest: UUID?
+    @State private var readRequest: ReadRequest?
     @State private var errorMessage: String?
     @FocusState private var isSentenceFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -95,8 +95,10 @@ struct TextLogSheet: View {
             }
         }
         .onAppear(perform: start)
-        // Tied to the view's lifetime, so dismissing the sheet cancels a read in flight.
-        .task(id: readRequest) { await readSentence() }
+        // Tied to the view's lifetime, so dismissing the sheet cancels a read in flight. The
+        // capture list snapshots the request when the body evaluates, so a task started for nil
+        // can't pick up a request set afterwards in onAppear.
+        .task(id: readRequest) { [request = readRequest] in await readSentence(request) }
     }
 
     private func start() {
@@ -122,15 +124,22 @@ struct TextLogSheet: View {
     /// Asks for a read of the sentence; the sheet's task runs it and cancels any earlier one.
     private func findFoods() {
         guard canFindFoods else { return }
-        readRequest = UUID()
+        readRequest = ReadRequest(sentence: sentence, meal: meal)
     }
 
-    private func readSentence() async {
-        guard readRequest != nil else { return }
+    /// Reads the text the request captured. A cancelled read must not clear the spinner or the
+    /// request of a read that replaced it, so both resets check the request is still ours.
+    private func readSentence(_ request: ReadRequest?) async {
+        guard let request else { return }
         isReading = true
-        defer { isReading = false }
+        defer {
+            if readRequest?.id == request.id {
+                readRequest = nil
+                isReading = false
+            }
+        }
         do {
-            let proposal = try await textLog.proposal(for: sentence, meal: meal)
+            let proposal = try await textLog.proposal(for: request.sentence, meal: request.meal)
             // The sheet may have closed, or the sentence been read again, while the model worked.
             try Task.checkCancellation()
             self.proposal = proposal
