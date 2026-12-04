@@ -31,9 +31,12 @@ struct PortionNutritionSection: View {
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
         } footer: {
-            Text("\(per100Grams.kilocalories, format: .kilocalories) per 100 g. Data from \(source.title).")
-                .bedrockType(.caption)
-                .foregroundStyle(Colors.textMuted)
+            Text(
+                "\(per100Grams.kilocalories, format: .kilocalories) per 100 g. Data from \(source.title).",
+                comment: "Nutrition footer under a portion; the first placeholder is calories per 100 g, the second is the data source name"
+            )
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textMuted)
         }
         .listRowBackground(Colors.bgSurface)
     }

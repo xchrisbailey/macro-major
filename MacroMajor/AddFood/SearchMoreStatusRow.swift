@@ -5,7 +5,7 @@ import SwiftUI
 /// or why Open Food Facts couldn't be searched.
 struct SearchMoreStatusRow: View {
     let title: Text
-    var message: String?
+    var message: LocalizedStringResource?
     let systemImage: String
     /// Tints the icon as a warning, for states the user has to wait out or fix.
     var isWarning = false

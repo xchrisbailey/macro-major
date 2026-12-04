@@ -1,3 +1,4 @@
+import Foundation
 import MacroMajorKit
 import SwiftUI
 
@@ -8,6 +9,7 @@ struct TodayToolbar: ToolbarContent {
     @Binding var day: Day
     let today: Day
     let calendar: Calendar
+    let locale: Locale
     let onEditTargets: () -> Void
     let onShowWeight: () -> Void
     let onShowSettings: () -> Void
@@ -38,7 +40,7 @@ struct TodayToolbar: ToolbarContent {
         }
         DayNavigationToolbar(day: $day, today: today, calendar: calendar)
         // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
-        if TextLogAvailability.isAvailable {
+        if TextLogAvailability.isAvailable(in: locale) {
             // Day navigation adds its own flexible spacer before Today when it shows it.
             ToolbarSpacer(day == today ? .flexible : .fixed, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {

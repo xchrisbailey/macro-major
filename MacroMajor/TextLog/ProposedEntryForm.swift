@@ -29,7 +29,7 @@ struct ProposedEntryForm: View {
                             Text(food.name)
                                 .foregroundStyle(Colors.textMuted)
                         } else {
-                            Text("\(Image(systemName: "exclamationmark.triangle.fill")) No match")
+                            Label("No match", systemImage: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Colors.warningText)
                         }
                     }
