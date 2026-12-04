@@ -17,20 +17,39 @@ struct TextLogProposalList: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                Text(sentence)
-                    .bedrockType(.body)
-                    .foregroundStyle(Colors.text)
-                Button("Edit Sentence", systemImage: "pencil", action: onEditSentence)
-            } header: {
-                Text("You wrote")
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
+        if proposal.isEmpty {
+            // Nothing to list, so say so instead of listing a sentence with nothing under it.
+            // Scrolls when the sheet is too short for it, such as in landscape at the largest
+            // text sizes, and centres when it fits.
+            ScrollView {
+                ContentUnavailableView {
+                    Label("No foods found", systemImage: "text.magnifyingglass")
+                } description: {
+                    VStack(spacing: Space.s2) {
+                        Text("You wrote “\(sentence)”")
+                        Text("Try naming each food and how much, like “2 eggs and a slice of toast”.")
+                    }
+                } actions: {
+                    Button("Edit Sentence", systemImage: "pencil", action: onEditSentence)
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding(.horizontal, Space.s4)
             }
-            .listRowBackground(Colors.bgSurface)
+            .defaultScrollAnchor(.center, for: .alignment)
+        } else {
+            List {
+                Section {
+                    Text(sentence)
+                        .bedrockType(.body)
+                        .foregroundStyle(Colors.text)
+                    Button("Edit Sentence", systemImage: "pencil", action: onEditSentence)
+                } header: {
+                    Text("You wrote")
+                        .bedrockType(.caption)
+                        .foregroundStyle(Colors.textMuted)
+                }
+                .listRowBackground(Colors.bgSurface)
 
-            if !proposal.isEmpty {
                 Section {
                     ForEach(proposal) { entry in
                         NavigationLink(value: TextLogRoute.entry(entry.id)) {
@@ -46,17 +65,6 @@ struct TextLogProposalList: View {
                     footer
                 }
                 .listRowBackground(Colors.bgSurface)
-            }
-        }
-        .overlay {
-            if proposal.isEmpty {
-                ContentUnavailableView {
-                    Label("No foods found", systemImage: "text.magnifyingglass")
-                } description: {
-                    Text("Try naming each food and how much, like “2 eggs and a slice of toast”.")
-                } actions: {
-                    Button("Edit Sentence", action: onEditSentence)
-                }
             }
         }
     }
