@@ -62,122 +62,75 @@ struct TodayView: View {
         day == today ? "Log again" : "Log again today"
     }
 
+    /// The open screens and sheets, bundled for `TodayPresentations`.
+    private var presentationState: TodayPresentationState {
+        TodayPresentationState(
+            isShowingWeight: $isShowingWeight,
+            isShowingSavedMeals: $isShowingSavedMeals,
+            addFoodMeal: $addFoodMeal,
+            quickAddMeal: $quickAddMeal,
+            editingEntry: $editingEntry,
+            copySource: $copySource,
+            savedMealDraft: $savedMealDraft,
+            isShowingTextLog: $isShowingTextLog,
+            isEditingTargets: $isEditingTargets,
+            isShowingSettings: $isShowingSettings,
+            launchCheckIn: $launchCheckIn,
+            firstLaunchSetup: $firstLaunchSetup,
+            loadErrorMessage: $loadErrorMessage,
+            changeErrorMessage: $changeErrorMessage
+        )
+    }
+
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    RemainingSummary(summary: summary, isToday: day == today, onSetTargets: editTargets)
-                    if let summary, DayMarkNote.applies(to: summary) {
-                        DayMarkNote(summary: summary)
-                    }
-                }
-                .listRowBackground(Colors.bgSurface)
-
-                ForEach(Meal.allCases) { meal in
-                    MealSection(
-                        meal: meal,
-                        entries: summary?.entries(in: meal) ?? [],
-                        totals: summary?.totals(in: meal) ?? .zero,
-                        logAgainTitle: logAgainTitle,
-                        onAddFood: { addFoodMeal = meal },
-                        onQuickAdd: { quickAddMeal = meal },
-                        onEdit: { editingEntry = $0 },
-                        onLogAgain: logAgain,
-                        onDelete: delete,
-                        onCopy: { copySource = .meal(meal, day) },
-                        onSave: { saveAsSavedMeal(meal) }
-                    )
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Colors.bg)
-            .dashboard(isWide: isWide) {
-                DashboardPanel(logbook: logbook, day: day, summary: summary)
-            }
+            TodayLogList(
+                logbook: logbook,
+                day: day,
+                today: today,
+                summary: summary,
+                isWide: isWide,
+                logAgainTitle: logAgainTitle,
+                onEditTargets: editTargets,
+                onAddFood: { addFoodMeal = $0 },
+                onQuickAdd: { quickAddMeal = $0 },
+                onEditEntry: { editingEntry = $0 },
+                onLogAgain: logAgain,
+                onDelete: delete,
+                onCopy: { copySource = .meal($0, day) },
+                onSave: saveAsSavedMeal
+            )
             .navigationTitle(day.title(relativeTo: today, calendar: logbook.calendar))
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Targets", systemImage: "target", action: editTargets)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Weight", systemImage: "scalemass", action: showWeight)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape", action: showSettings)
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Copy Day to another Day", systemImage: "doc.on.doc", action: copyDay)
-                        .disabled(summary?.isEmpty ?? true)
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Saved meals", systemImage: "fork.knife", action: showSavedMeals)
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    DayMarkButton(summary: summary, onMark: markDay)
-                }
-                DayNavigationToolbar(day: $day, today: today, calendar: logbook.calendar)
-                // Hidden, not disabled, when the on-device model isn't ready: no dead ends.
-                if TextLogAvailability.isAvailable {
-                    // Day navigation adds its own flexible spacer before Today when it shows it.
-                    ToolbarSpacer(day == today ? .flexible : .fixed, placement: .bottomBar)
-                    ToolbarItem(placement: .bottomBar) {
-                        Button("Text Log", systemImage: "text.bubble", action: showTextLog)
-                    }
-                }
-            }
-            .navigationDestination(isPresented: $isShowingWeight) {
-                WeightView(logbook: logbook)
-            }
-            .navigationDestination(isPresented: $isShowingSavedMeals) {
-                SavedMealsView(logbook: logbook, search: search)
-            }
-            .sheet(item: $addFoodMeal) { meal in
-                FoodSearchSheet(search: search, logbook: logbook, day: day, meal: meal)
-            }
-            .sheet(item: $quickAddMeal) { meal in
-                QuickAddForm(logbook: logbook, day: day, meal: meal)
-            }
-            .sheet(item: $editingEntry) { entry in
-                EditLogEntryForm(entry: entry, logbook: logbook, search: search)
-            }
-            .sheet(item: $copySource) { source in
-                CopyToDayForm(logbook: logbook, source: source, entryCount: entryCount(of: source), onCopied: show)
-            }
-            .sheet(item: $savedMealDraft) { draft in
-                SavedMealEditor(logbook: logbook, search: search, draft: draft)
-            }
-            .sheet(isPresented: $isShowingTextLog) {
-                TextLogSheet(
-                    textLog: .onDevice(search: search),
-                    logbook: logbook,
-                    day: day,
-                    meal: .suggested(at: .now, calendar: logbook.calendar)
+                TodayToolbar(
+                    summary: summary,
+                    day: $day,
+                    today: today,
+                    calendar: logbook.calendar,
+                    onEditTargets: editTargets,
+                    onShowWeight: showWeight,
+                    onShowSettings: showSettings,
+                    onCopyDay: copyDay,
+                    onShowSavedMeals: showSavedMeals,
+                    onMarkDay: markDay,
+                    onShowTextLog: showTextLog
                 )
             }
-            .sheet(isPresented: $isEditingTargets) {
-                TargetsForm(logbook: logbook, day: day, current: summary?.targets)
-            }
-            .sheet(isPresented: $isShowingSettings) {
-                SettingsView(logbook: logbook)
-            }
-            .sheet(item: $launchCheckIn) { checkIn in
-                CheckInSheet(logbook: logbook, checkIn: checkIn)
-            }
-            .fullScreenCover(item: $firstLaunchSetup, onDismiss: setupDismissed) { draft in
-                SetupView(logbook: logbook, draft: draft, onSkip: skipSetup)
-            }
-            .alert("Can't load this Day", item: $loadErrorMessage) { _ in
-            } message: { message in
-                Text(message)
-            }
-            .alert("Can't change the log", item: $changeErrorMessage) { _ in
-            } message: { message in
-                Text(message)
-            }
+            .modifier(TodayPresentations(
+                logbook: logbook,
+                search: search,
+                day: day,
+                currentTargets: summary?.targets,
+                state: presentationState,
+                entryCount: entryCount,
+                onCopied: show,
+                onSkipSetup: skipSetup,
+                onSetupDismiss: setupDismissed
+            ))
             .sensoryFeedback(.success, trigger: loggedAgainCount)
             .task(id: day) { await observeSummary() }
             #if DEBUG
-            .onAppear(perform: applyDebugLaunchOptions)
+            .task { await applyDebugLaunchOptions() }
             .task { await openDebugTextLog() }
             .task { await openDebugSettingsLater() }
             #endif
@@ -194,15 +147,6 @@ struct TodayView: View {
     private func showTextLog() {
         isShowingTextLog = true
     }
-
-    #if DEBUG
-    private func openDebugTextLog() async {
-        guard DebugLaunchOptions.textLogSentence != nil else { return }
-        // A resizable-window session can only start while no sheet is up.
-        try? await Task.sleep(for: .seconds(DebugLaunchOptions.textLogDelay))
-        isShowingTextLog = true
-    }
-    #endif
 
     private func showWeight() {
         isShowingWeight = true
@@ -254,48 +198,6 @@ struct TodayView: View {
         }
     }
 
-    #if DEBUG
-    private func applyDebugLaunchOptions() {
-        if DebugLaunchOptions.addFoodDelay > 0 {
-            // A resizable-window session can only start while no sheet is up.
-            Task {
-                try? await Task.sleep(for: .seconds(DebugLaunchOptions.addFoodDelay))
-                addFoodMeal = DebugLaunchOptions.addFoodMeal
-            }
-        } else {
-            addFoodMeal = DebugLaunchOptions.addFoodMeal
-        }
-        TextLogAvailability.logAvailability()
-        if let meal = DebugLaunchOptions.copyMeal {
-            copySource = .meal(meal, day)
-        }
-        isShowingSavedMeals = DebugLaunchOptions.opensSavedMeals
-        if let meal = DebugLaunchOptions.saveMeal, savedMealDraft == nil {
-            savedMealDraft = .from((try? logbook.summary(for: day))?.entries(in: meal) ?? [])
-        }
-        if DebugLaunchOptions.editsFirstEntry, editingEntry == nil {
-            Task {
-                let summary = try? logbook.summary(for: day)
-                editingEntry = Meal.allCases.lazy.compactMap { summary?.entries(in: $0).first }.first
-            }
-        }
-    }
-    /// Whether a simulator check asked for a screen that setup would cover.
-    private var debugOpensAnotherScreen: Bool {
-        UserDefaults.standard.bool(forKey: "openWeight") || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
-            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
-            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
-            || DebugLaunchOptions.textLogSentence != nil
-    }
-
-    /// Opens Settings after `-debugSettingsDelay`, since a resizable-window session can
-    /// only start while no sheet is up.
-    private func openDebugSettingsLater() async {
-        guard DebugLaunchOptions.opensSettings, DebugLaunchOptions.settingsDelay > 0 else { return }
-        try? await Task.sleep(for: .seconds(DebugLaunchOptions.settingsDelay))
-        isShowingSettings = true
-    }
-    #endif
     /// Reads the launch state once the window opens, rather than while SwiftUI builds it:
     /// a new user goes straight into setup. Then it opens a due Check-in once per launch, so
     /// one missed on its weekday turns up the next time the app opens. Closing it without an
@@ -381,6 +283,54 @@ struct TodayView: View {
         }
     }
 }
+
+#if DEBUG
+extension TodayView {
+    /// Applies the launch options that open a screen, from `.task` so the window is already up.
+    private func applyDebugLaunchOptions() async {
+        TextLogAvailability.logAvailability()
+        if let meal = DebugLaunchOptions.copyMeal {
+            copySource = .meal(meal, day)
+        }
+        isShowingSavedMeals = DebugLaunchOptions.opensSavedMeals
+        if let meal = DebugLaunchOptions.saveMeal, savedMealDraft == nil {
+            savedMealDraft = .from((try? logbook.summary(for: day))?.entries(in: meal) ?? [])
+        }
+        if DebugLaunchOptions.editsFirstEntry, editingEntry == nil {
+            let summary = try? logbook.summary(for: day)
+            editingEntry = Meal.allCases.lazy.compactMap { summary?.entries(in: $0).first }.first
+        }
+        if DebugLaunchOptions.addFoodDelay > 0 {
+            // A resizable-window session can only start while no sheet is up.
+            try? await Task.sleep(for: .seconds(DebugLaunchOptions.addFoodDelay))
+        }
+        addFoodMeal = DebugLaunchOptions.addFoodMeal
+    }
+
+    /// Whether a simulator check asked for a screen that setup would cover.
+    private var debugOpensAnotherScreen: Bool {
+        UserDefaults.standard.bool(forKey: "openWeight") || DebugLaunchOptions.opensSettings || DebugLaunchOptions.addFoodMeal != nil
+            || DebugLaunchOptions.editsFirstEntry || DebugLaunchOptions.copyMeal != nil
+            || DebugLaunchOptions.opensSavedMeals || DebugLaunchOptions.saveMeal != nil
+            || DebugLaunchOptions.textLogSentence != nil
+    }
+
+    private func openDebugTextLog() async {
+        guard DebugLaunchOptions.textLogSentence != nil else { return }
+        // A resizable-window session can only start while no sheet is up.
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.textLogDelay))
+        isShowingTextLog = true
+    }
+
+    /// Opens Settings after `-debugSettingsDelay`, since a resizable-window session can
+    /// only start while no sheet is up.
+    private func openDebugSettingsLater() async {
+        guard DebugLaunchOptions.opensSettings, DebugLaunchOptions.settingsDelay > 0 else { return }
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.settingsDelay))
+        isShowingSettings = true
+    }
+}
+#endif
 
 #Preview("Light") {
     TodayView(logbook: .preview(), genericFoods: .bundled())
