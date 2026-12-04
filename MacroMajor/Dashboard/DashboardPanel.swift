@@ -26,6 +26,7 @@ struct DashboardPanel: View {
             }
             .padding(Space.s4)
         }
+        .scrollContentBackground(.visible)
         .background(Colors.bg)
     }
 }

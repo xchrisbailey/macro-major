@@ -10,11 +10,8 @@ struct RecipeNutritionSection: View {
         recipe.food.measures.first.map { .measure($0, count: 1) } ?? .grams(100)
     }
 
-    private var nutrition: Nutrition {
-        recipe.food.nutrition(for: portion)
-    }
-
     var body: some View {
+        let nutrition = recipe.food.nutrition(for: portion)
         Section {
             NutritionValueRow(title: "Calories", value: Text(nutrition.macros.calories.kilocalories, format: .kilocalories))
             NutritionValueRow(title: "Protein", value: Text(nutrition.macros.protein.grams, format: .grams))
