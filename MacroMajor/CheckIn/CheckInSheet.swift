@@ -33,7 +33,7 @@ struct CheckInSheet: View {
                 switch checkIn.outcome {
                 case .proposal:
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Decline", action: decline)
+                        Button("Decline", systemImage: "xmark", action: decline)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Accept", systemImage: "checkmark", action: accept)
