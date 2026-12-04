@@ -95,8 +95,10 @@ struct TextLogSheet: View {
             }
         }
         .onAppear(perform: start)
-        // Tied to the view's lifetime, so dismissing the sheet cancels a read in flight.
-        .task(id: readRequest) { await readSentence(readRequest) }
+        // Tied to the view's lifetime, so dismissing the sheet cancels a read in flight. The
+        // capture list snapshots the request when the body evaluates, so a task started for nil
+        // can't pick up a request set afterwards in onAppear.
+        .task(id: readRequest) { [request = readRequest] in await readSentence(request) }
     }
 
     private func start() {
