@@ -19,7 +19,7 @@ final class AssetPackBrandedFoodsSource: BrandedFoodsPackSource {
         // Packs share one namespace, so the file is found by its path within the pack. The
         // manager can return a path even when no downloaded pack has the file.
         if let packURL = try? manager.url(for: FilePath(BrandedFoodsIndex.fileName)),
-           FileManager.default.fileExists(atPath: packURL.path) {
+           FileManager.default.fileExists(atPath: packURL.path(percentEncoded: false)) {
             do {
                 return try Self.keepCopy(of: packURL)
             } catch {

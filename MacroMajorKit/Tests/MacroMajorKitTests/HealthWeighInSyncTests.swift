@@ -59,7 +59,7 @@ struct ReadingWeighInsFromHealthTests {
     }
 
     @Test func theAppsOwnWeighInsAreNeverReadBack() async throws {
-        let (logbook, sync, store) = try await syncedLogbook()
+        let (logbook, sync, _) = try await syncedLogbook()
         try logbook.logWeighIn(Measurement(value: 81, unit: .kilograms), at: date("2026-12-01T07:00:00-05:00"))
 
         try await sync.sync()

@@ -14,7 +14,7 @@ extension BrandedFoodsIndex {
     /// asset pack isn't on the phone.
     nonisolated static var developmentCopyIfPresent: URL? {
         let url = developmentCopyURL
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
     }
 }
 #endif
