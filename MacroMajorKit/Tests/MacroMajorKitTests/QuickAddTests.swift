@@ -89,3 +89,48 @@ extension QuickAddTests {
         #expect(summary.entries(in: .breakfast) == [logged])
     }
 }
+
+extension QuickAddTests {
+    @Test func aQuickAddKeepsTheExtraNutrientsItWasGiven() throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T19:30:00-05:00")
+        let macros = Macros(calories: 650, protein: 40, carbs: 55, fat: 28)
+
+        let entry = try logbook.quickAdd(
+            macros,
+            name: "Chili",
+            to: .dinner,
+            on: logbook.today,
+            fiber: 9,
+            sugar: 7,
+            sodium: 610,
+            saturatedFat: 4.5
+        )
+
+        #expect(entry.nutrition == Nutrition(macros: macros, fiber: 9, sugar: 7, sodium: 610, saturatedFat: 4.5))
+        #expect(try logbook.summary(for: logbook.today).entries(in: .dinner) == [entry])
+    }
+
+    @Test func aQuickAddWithOnlyExtraNutrientsCanBeLogged() throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T19:30:00-05:00")
+
+        let entry = try logbook.quickAdd(.zero, name: "Fiber drink", to: .snacks, on: logbook.today, fiber: 5)
+
+        #expect(entry.nutrition == Nutrition(macros: .zero, fiber: 5))
+    }
+
+    @Test(arguments: [-1.0, .nan, .infinity])
+    func quickAddRejectsUnreadableExtraNutrients(fiber: Double) throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T19:30:00-05:00")
+
+        #expect(throws: LogbookError.invalidQuickAdd) {
+            try logbook.quickAdd(
+                Macros(calories: 650, protein: 40, carbs: 55, fat: 28),
+                to: .dinner,
+                on: logbook.today,
+                fiber: fiber
+            )
+        }
+        #expect(try logbook.summary(for: logbook.today).entries(in: .dinner).isEmpty)
+    }
+}
+

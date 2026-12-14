@@ -11,6 +11,7 @@ struct TodayPresentations: ViewModifier {
     let state: TodayPresentationState
     let entryCount: (CopySource) -> Int
     let onCopied: (Day) -> Void
+    let onLogLinkLogged: (Day) -> Void
     let onSkipSetup: () -> Void
     let onSetupDismiss: () -> Void
 
@@ -54,6 +55,12 @@ struct TodayPresentations: ViewModifier {
             .sheet(item: state.launchCheckIn) { checkIn in
                 CheckInSheet(logbook: logbook, checkIn: checkIn)
             }
+            .sheet(item: state.logLink) { incoming in
+                LogLinkSheet(link: incoming.link, logbook: logbook, onLogged: onLogLinkLogged)
+                    // A second link replaces the first while its sheet is still going away,
+                    // and SwiftUI would keep the first one's typed values without this.
+                    .id(incoming.id)
+            }
             .fullScreenCover(item: state.firstLaunchSetup, onDismiss: onSetupDismiss) { draft in
                 SetupView(logbook: logbook, draft: draft, onSkip: onSkipSetup)
             }
@@ -62,6 +69,10 @@ struct TodayPresentations: ViewModifier {
                 Text(message)
             }
             .alert("Can't change the log", item: state.changeErrorMessage) { _ in
+            } message: { message in
+                Text(message)
+            }
+            .alert("Can't open this Log link", item: state.logLinkErrorMessage) { _ in
             } message: { message in
                 Text(message)
             }
