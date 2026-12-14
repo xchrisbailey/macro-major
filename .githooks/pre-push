@@ -1,5 +1,7 @@
 #!/usr/bin/env sh
 set -eu
+# Git exports GIT_* variables (like GIT_DIR) during hooks, which breaks SwiftPM's git checkouts.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_QUARANTINE_PATH
 python3 -B scripts/lint.py
 python3 -B scripts/test-lint.py
 swift test --package-path MacroMajorKit

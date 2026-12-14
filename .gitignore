@@ -10,3 +10,7 @@ xcuserdata/
 # SwiftPM
 .build/
 .swiftpm/
+
+# Python
+__pycache__/
+*.pyc
