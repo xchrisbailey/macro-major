@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+set -eu
+python3 -B scripts/lint.py
+python3 -B scripts/test-lint.py
+swift test --package-path MacroMajorKit

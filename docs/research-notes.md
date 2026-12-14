@@ -573,7 +573,6 @@ xcrun simctl launch --terminate-running-process <udid> com.xchrisbailey.MacroMaj
 - **Schema v2**: `food.aliases` (text, never shown) is indexed by FTS5 alongside `name`; alias-only matches rank in the `other` tier.
 - **Numbers** (2026-12-01 build): 13,342 foods, 12,985 with Measures, 30,153 Measures, 3.4 MB (1.0 MB gzip). 32 Foundation foods still have no Measures (no sensible source: odd flours, frozen seafood, steel-cut oats, …; listed by the build). The DB had 203 Foundation foods without Measures before (the #22 note said 194).
 - Fixture names to avoid in other tests' queries: FNDDS fixture adds "Coffee, Latte", "Spinach, raw", "Bagel, plain", "Creme fraiche", "Broccoli, raw", "Cream, heavy"; Foundation adds "Spinach, baby", "Apples, fuji, with skin, raw", "Fonio, grain, dry, raw", "Cream, heavy"; SR adds "Apples, raw, with skin", "Cream, fluid, heavy whipping".
-
 ## Notes from ticket #68 (Log links)
 
 - **Kit API**: `LogLink(url:calendar:) throws(LogLinkError)` parses `macromajor://log`; `name`, per-serving `Nutrition`, `servings` (default 1), `meal`/`day` (nil = sheet suggests), `source`, `estimated`, plus `givenNutrients` so the sheet can mark Macros the link left out. `defaultEntryName` / `entryName(for:locale:)` build the "Shakshuka (1.5 servings)" name; `Nutrition.scaled(by:)` is now public. Errors: `.notALogLink`, `.invalidNumber(_)`, `.invalidServings`, `.invalidMeal(_)`, `.invalidDay(_)`, `.invalidFlag(_)`, `.noNutrition`.
@@ -587,3 +586,8 @@ xcrun simctl launch --terminate-running-process <udid> com.xchrisbailey.MacroMaj
 - **Sheet identity**: `.sheet(item:)` kept the presented view when the item changed, so a second link showed the first sheet's typed values (name, servings, macros). `TodayPresentations` puts `.id(incoming.id)` on `LogLinkSheet` so a replacing link gets fresh `@State`.
 - **Missing Macros**: `NutrientField.isMissing` shows a `MissingValueBadge` ("Missing" in `Colors.warningText` on `Colors.warningSubtle`) while the field is empty and the link left it out; typing a number clears it. `estimated` uses the info tokens (`infoText` on `infoSubtle`); `source` stays muted, so an estimate reads as a confidence note rather than a fault.
 - **Simulator**: `-debugSkipSetupAfter <s>` skips Setup exactly as its Skip button does, so a link held for Setup can be seen taking the first sheet; `-debugSecondLogLink "<url>"` offers a second link 3 s after `-debugLogLink` to check replacement. Both are Debug only.
+
+## Simulator & headless checks
+
+- **Locked Mac screen (`CGSSessionScreenIsLocked == true`)**: `agent-desktop` UI taps fail when the screen is locked, and macOS host-app test runners hang behind the lock shield (`elementWindow(0) is lower than shield(2001)`). Check screen lock state before relying on GUI automation.
+- **`xcrun simctl openurl` on iOS 26/27 Simulator**: raises SpringBoard's `"Open in \"Macro Major\"?"` confirmation modal, which cannot be tapped headlessly when locked. Verify `CFBundleURLTypes` routing with `simctl openurl`, then exercise the destination sheet via `DebugLaunchOptions` (`-debugLogLink` etc.).
