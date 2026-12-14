@@ -10,10 +10,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
 jobs:
   lint-and-kit:
     name: Lint and MacroMajorKit tests
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: MacroMajorKit/.build
-          key: kit-${{ runner.os }}-${{ hashFiles('MacroMajorKit/Package.swift', 'MacroMajorKit/Package.resolved', 'MacroMajorKit/Sources/**', 'MacroMajorKit/Tests/**') }}
-          restore-keys: kit-${{ runner.os }}-
+          key: kit-xcode-27.1-${{ hashFiles('MacroMajorKit/Package.swift', 'MacroMajorKit/Package.resolved', 'MacroMajorKit/Sources/**', 'MacroMajorKit/Tests/**') }}
+          restore-keys: kit-xcode-27.1-
       - name: MacroMajorKit tests
         run: swift test --package-path MacroMajorKit
