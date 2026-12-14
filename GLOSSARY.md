@@ -57,7 +57,11 @@ One **Food** at one **Portion** in one **Meal**, keeping the nutrition it had wh
 _Avoid_: Diary entry, log item
 
 **Quick add**:
-A **Log entry** with calories and **Macros** typed in directly, with no **Food**.
+A **Log entry** with calories and **Macros** (and optional extra nutrients) without a **Food**, typed in directly or pre-filled from a **Log link**.
+
+**Log link**:
+A link opened from another app or shortcut to pre-fill a **Quick add** confirmation for a **Day** and **Meal**.
+_Avoid_: Share payload, import URL
 
 **Saved meal**:
 A named group of **Foods** and **Portions** that becomes several **Log entries** in one tap.
