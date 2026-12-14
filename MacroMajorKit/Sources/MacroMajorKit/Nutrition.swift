@@ -20,4 +20,35 @@ public struct Nutrition: Hashable, Sendable {
         self.sodium = sodium
         self.saturatedFat = saturatedFat
     }
+
+    /// Every value is a finite number of zero or more. A nutrient left out stays unknown.
+    var hasValidAmounts: Bool {
+        macros.isValidAmount && [fiber, sugar, sodium, saturatedFat].allSatisfy { value in
+            guard let value else { return true }
+            return value.isFinite && value >= 0
+        }
+    }
+
+    /// Whether this carries anything a person could have eaten, in calories, a Macro or
+    /// an extra nutrient. A Log link with nothing in it is rejected, and so is a Quick add.
+    public var hasSomeNutrition: Bool {
+        macros != .zero || [fiber, sugar, sodium, saturatedFat].contains { ($0 ?? 0) > 0 }
+    }
+
+    /// Every nutrient multiplied by `factor`, such as a Log link's servings; nutrients the
+    /// sender didn't know stay unknown.
+    public func scaled(by factor: Double) -> Nutrition {
+        Nutrition(
+            macros: Macros(
+                calories: macros.calories * factor,
+                protein: macros.protein * factor,
+                carbs: macros.carbs * factor,
+                fat: macros.fat * factor
+            ),
+            fiber: fiber.map { $0 * factor },
+            sugar: sugar.map { $0 * factor },
+            sodium: sodium.map { $0 * factor },
+            saturatedFat: saturatedFat.map { $0 * factor }
+        )
+    }
 }

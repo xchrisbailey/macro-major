@@ -13,6 +13,8 @@ import MacroMajorKit
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor -debugAddFoodMeal dinner -debugOpenFirstSavedMeal YES
 ///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
 ///       -debugCannedTextLog YES -debugTextLog "2 eggs and toast" -debugTextLogEntry 2
+///     xcrun simctl launch <udid> com.xchrisbailey.MacroMajor \
+///       -debugLogLink "macromajor://log?name=Shakshuka&calories=320&servings=1.5"
 enum DebugLaunchOptions {
     /// Opens the log this many Days before today. (A negative launch-argument value would
     /// be read as another argument's name, so past Days are counted up.)
@@ -100,6 +102,18 @@ enum DebugLaunchOptions {
     /// can't be driven headlessly: `-openSettings YES -debugWriteExport YES`.
     static var writesExport: Bool {
         UserDefaults.standard.bool(forKey: "debugWriteExport")
+    }
+
+    /// Offers this Log link on launch, as `.onOpenURL` would: `-debugLogLink "macromajor://log?..."`.
+    /// The Simulator's system "Open in Macro Major?" prompt can't be tapped headlessly.
+    static var logLink: String? {
+        UserDefaults.standard.string(forKey: "debugLogLink")
+    }
+
+    /// Seconds to wait before offering that Log link: `-debugLogLinkDelay 8`, so
+    /// `devicectl device appResize start` can begin first.
+    static var logLinkDelay: Double {
+        UserDefaults.standard.double(forKey: "debugLogLinkDelay")
     }
 
     /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.

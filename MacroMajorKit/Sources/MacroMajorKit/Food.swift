@@ -45,20 +45,3 @@ extension Food {
         }
     }
 }
-
-extension Nutrition {
-    func scaled(by factor: Double) -> Nutrition {
-        Nutrition(
-            macros: Macros(
-                calories: macros.calories * factor,
-                protein: macros.protein * factor,
-                carbs: macros.carbs * factor,
-                fat: macros.fat * factor
-            ),
-            fiber: fiber.map { $0 * factor },
-            sugar: sugar.map { $0 * factor },
-            sodium: sodium.map { $0 * factor },
-            saturatedFat: saturatedFat.map { $0 * factor }
-        )
-    }
-}

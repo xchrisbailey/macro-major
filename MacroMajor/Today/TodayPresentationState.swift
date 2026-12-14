@@ -18,4 +18,6 @@ struct TodayPresentationState {
     let firstLaunchSetup: Binding<SetupDraft?>
     let loadErrorMessage: Binding<String?>
     let changeErrorMessage: Binding<String?>
+    let logLink: Binding<IncomingLogLink?>
+    let logLinkErrorMessage: Binding<String?>
 }

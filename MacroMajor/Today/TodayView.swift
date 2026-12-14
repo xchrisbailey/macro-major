@@ -34,6 +34,12 @@ struct TodayView: View {
     @State private var isWide = false
     /// A due Check-in offered on launch, including one missed while the app was closed.
     @State private var launchCheckIn: CheckIn?
+    /// An incoming Log link waiting for its confirmation sheet.
+    @State private var logLink: IncomingLogLink?
+    /// A Log link that arrived while setup was up, held until setup finishes or is skipped.
+    @State private var deferredLogLink: Result<LogLink, LogLinkError>?
+    /// An invalid Log link, explained in an alert.
+    @State private var logLinkErrorMessage: String?
 
     init(logbook: Logbook, genericFoods: GenericFoodsDatabase?, brandedFoods: BrandedFoodsState = .notDownloaded) {
         self.logbook = logbook
@@ -83,7 +89,9 @@ struct TodayView: View {
             launchCheckIn: $launchCheckIn,
             firstLaunchSetup: $firstLaunchSetup,
             loadErrorMessage: $loadErrorMessage,
-            changeErrorMessage: $changeErrorMessage
+            changeErrorMessage: $changeErrorMessage,
+            logLink: $logLink,
+            logLinkErrorMessage: $logLinkErrorMessage
         )
     }
 
@@ -130,6 +138,7 @@ struct TodayView: View {
                 state: presentationState,
                 entryCount: entryCount,
                 onCopied: show,
+                onLogLinkLogged: show,
                 onSkipSetup: skipSetup,
                 onSetupDismiss: setupDismissed
             ))
@@ -142,6 +151,7 @@ struct TodayView: View {
             #endif
             .task { await followMidnight() }
             .task { await prepareLaunch() }
+            .onOpenURL(perform: openLogLink)
         }
         .onDashboardWidthChange { isWide = $0 }
     }
@@ -229,6 +239,8 @@ struct TodayView: View {
         // A resizable-window session can only start while no sheet is up.
         try? await Task.sleep(for: .seconds(DebugLaunchOptions.checkInDelay))
         #endif
+        // A Log link that arrived at launch takes the first sheet.
+        guard deferredLogLink == nil, logLink == nil else { return }
         if case .due(let checkIn) = try? logbook.checkInStatus() {
             launchCheckIn = checkIn
         }
@@ -257,9 +269,83 @@ struct TodayView: View {
     }
 
     private func setupDismissed() {
-        guard wantsManualTargets else { return }
-        wantsManualTargets = false
-        isEditingTargets = true
+        if wantsManualTargets {
+            wantsManualTargets = false
+            // A waiting Log link has the first sheet; Targets stay in the toolbar.
+            if deferredLogLink == nil {
+                isEditingTargets = true
+            }
+        }
+        presentDeferredLogLink()
+    }
+
+    /// Offers an incoming Log link for confirmation. A new user finishes setup first, so a
+    /// link that opens the app for the first time waits rather than opening under setup.
+    private func openLogLink(_ url: URL) {
+        let result: Result<LogLink, LogLinkError>
+        do {
+            result = .success(try LogLink(url: url, calendar: logbook.calendar))
+        } catch {
+            result = .failure(error)
+        }
+        guard firstLaunchSetup == nil, (try? logbook.isSetupPending()) != true else {
+            deferredLogLink = result
+            return
+        }
+        present(result)
+    }
+
+    private func presentDeferredLogLink() {
+        guard let result = deferredLogLink else { return }
+        deferredLogLink = nil
+        // Setup's full-screen cover is still dismissing, and SwiftUI drops a sheet presented
+        // underneath it.
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            present(result)
+        }
+    }
+
+    /// Closes whatever Today has open, then offers the link. SwiftUI drops a sheet presented
+    /// while the sheet it replaces is still going away, so a replaced one waits a moment.
+    private func present(_ result: Result<LogLink, LogLinkError>) {
+        let replacedSomething = dismissOpenScreens()
+        guard replacedSomething else {
+            show(result)
+            return
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            show(result)
+        }
+    }
+
+    private func show(_ result: Result<LogLink, LogLinkError>) {
+        switch result {
+        case .success(let link):
+            logLink = IncomingLogLink(link: link)
+        case .failure(let error):
+            logLinkErrorMessage = error.message
+        }
+    }
+
+    private func dismissOpenScreens() -> Bool {
+        let wasOpen = isShowingWeight || isShowingSavedMeals || addFoodMeal != nil
+            || quickAddMeal != nil || editingEntry != nil || copySource != nil
+            || savedMealDraft != nil || isShowingTextLog || isEditingTargets
+            || isShowingSettings || launchCheckIn != nil
+        isShowingWeight = false
+        isShowingSavedMeals = false
+        addFoodMeal = nil
+        quickAddMeal = nil
+        editingEntry = nil
+        copySource = nil
+        savedMealDraft = nil
+        isShowingTextLog = false
+        isEditingTargets = false
+        isShowingSettings = false
+        launchCheckIn = nil
+        return wasOpen
     }
 
     /// Keeps the summary current as Log entries and Targets change, from any window.
@@ -313,6 +399,13 @@ extension TodayView {
             try? await Task.sleep(for: .seconds(DebugLaunchOptions.addFoodDelay))
         }
         addFoodMeal = DebugLaunchOptions.addFoodMeal
+        if let text = DebugLaunchOptions.logLink, let url = URL(string: text) {
+            if DebugLaunchOptions.logLinkDelay > 0 {
+                // A resizable-window session can only start while no sheet is up.
+                try? await Task.sleep(for: .seconds(DebugLaunchOptions.logLinkDelay))
+            }
+            openLogLink(url)
+        }
     }
 
     /// Whether a simulator check asked for a screen that setup would cover.

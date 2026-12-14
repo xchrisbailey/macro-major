@@ -106,3 +106,24 @@ struct ExportTests {
             + "2026-12-02,2026-12-02T07:10:00-05:00,81.65,180\r\n")
     }
 }
+
+extension ExportTests {
+    @Test func aQuickAddRowCarriesItsExtraNutrients() throws {
+        let logbook = try Logbook.fixture(now: "2026-12-01T20:05:00-05:00")
+
+        try logbook.quickAdd(
+            Macros(calories: 650, protein: 40, carbs: 55, fat: 28),
+            name: "Chili",
+            to: .dinner,
+            on: logbook.today,
+            fiber: 9,
+            sugar: 7,
+            sodium: 610,
+            saturatedFat: 4.5
+        )
+
+        #expect(try logbook.logEntriesCSV() == Self.logCredits + Self.logHeader
+            + "2026-12-01,Dinner,Chili,Quick add,,,,650,40,55,28,9,7,4.5,610,2026-12-01T20:05:00-05:00\r\n")
+    }
+}
+
