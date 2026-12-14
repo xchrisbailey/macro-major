@@ -203,7 +203,7 @@ extension Collection {
 }
 
 extension WritingLogEntriesToHealthTests {
-    @Test func aQuickAddsExtraNutrientsAreWrittenToHealthToo() async throws {
+    @Test func aQuickAddsExtraNutrientsFlowToHealthSync() async throws {
         let (logbook, sync, store) = try await syncedLogbook()
         try logbook.quickAdd(
             Macros(calories: 650, protein: 40, carbs: 55, fat: 28),

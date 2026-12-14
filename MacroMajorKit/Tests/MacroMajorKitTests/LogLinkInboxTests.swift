@@ -3,7 +3,7 @@ import MacroMajorKit
 import Testing
 
 /// Links as the app receives them, in the order a person opens them.
-private func logLink(_ calories: Int = 320) throws -> LogLink {
+private func parsedLink(_ calories: Int = 320) throws -> LogLink {
     let url = try #require(URL(string: "macromajor://log?name=Leftovers&calories=\(calories)"))
     return try LogLink(url: url, calendar: testCalendar)
 }
@@ -11,7 +11,7 @@ private func logLink(_ calories: Int = 320) throws -> LogLink {
 struct LogLinkInboxTests {
     @Test func aLinkWithNothingInTheWayShowsAtOnce() throws {
         var inbox = LogLinkInbox()
-        let link = try logLink()
+        let link = try parsedLink()
 
         let step = inbox.receive(.success(link), isSetupShowing: false, isShowingOther: false)
 
@@ -22,7 +22,7 @@ struct LogLinkInboxTests {
 
     @Test func aLinkArrivingDuringSetupWaitsForItToFinishOrBeSkipped() throws {
         var inbox = LogLinkInbox()
-        let link = try logLink()
+        let link = try parsedLink()
 
         #expect(inbox.receive(.success(link), isSetupShowing: true, isShowingOther: false) == .hold)
         #expect(inbox.phase == .waitingForSetup)
@@ -34,8 +34,8 @@ struct LogLinkInboxTests {
 
     @Test func aNewLinkReplacesTheOneWaitingForSetup() throws {
         var inbox = LogLinkInbox()
-        let first = try logLink(320)
-        let second = try logLink(450)
+        let first = try parsedLink(320)
+        let second = try parsedLink(450)
 
         _ = inbox.receive(.success(first), isSetupShowing: true, isShowingOther: false)
         _ = inbox.receive(.success(second), isSetupShowing: true, isShowingOther: false)
@@ -54,7 +54,7 @@ struct LogLinkInboxTests {
 
     @Test func aLinkArrivingWhileAnotherIsShownReplacesIt() throws {
         var inbox = LogLinkInbox()
-        let link = try logLink()
+        let link = try parsedLink()
 
         #expect(inbox.receive(.success(link), isSetupShowing: false, isShowingOther: true) == .afterDismissal)
         #expect(inbox.dismissalFinished() == .show(.success(link)))
@@ -62,8 +62,8 @@ struct LogLinkInboxTests {
 
     @Test func aSecondLinkArrivingWhileTheFirstGoesAwayWins() throws {
         var inbox = LogLinkInbox()
-        let first = try logLink(320)
-        let second = try logLink(450)
+        let first = try parsedLink(320)
+        let second = try parsedLink(450)
 
         #expect(inbox.receive(.success(first), isSetupShowing: false, isShowingOther: true) == .afterDismissal)
         // Nothing is on screen any more, but the sheet the first link replaced hasn't gone yet.
@@ -76,8 +76,8 @@ struct LogLinkInboxTests {
 
     @Test func aLinkArrivingAfterSetupIsGoneReplacesTheHeldOneAtOnce() throws {
         var inbox = LogLinkInbox()
-        let first = try logLink(320)
-        let second = try logLink(450)
+        let first = try parsedLink(320)
+        let second = try parsedLink(450)
 
         _ = inbox.receive(.success(first), isSetupShowing: true, isShowingOther: false)
 
@@ -85,13 +85,27 @@ struct LogLinkInboxTests {
         #expect(inbox.isEmpty)
     }
 
-    @Test func aLinkArrivingAfterSetupFinishedShowsAtOnce() throws {
+    @Test func aLinkWaitingOutASheetIsNotLostWhenSetupFinishes() throws {
         var inbox = LogLinkInbox()
-        let link = try logLink()
+        let link = try parsedLink()
 
-        _ = inbox.receive(.success(link), isSetupShowing: false, isShowingOther: false)
+        #expect(inbox.receive(.success(link), isSetupShowing: false, isShowingOther: true) == .afterDismissal)
+        #expect(inbox.setupFinished() == .afterDismissal)
+        #expect(inbox.dismissalFinished() == .show(.success(link)))
+        #expect(inbox.isEmpty)
+    }
 
-        #expect(inbox.setupFinished() == .nothing)
-        #expect(inbox.dismissalFinished() == .nothing)
+    @Test func aLinkArrivingAfterSetupFinishedWaitsOutTheCoversDeparture() throws {
+        var inbox = LogLinkInbox()
+        let first = try parsedLink(320)
+        let second = try parsedLink(450)
+
+        _ = inbox.receive(.success(first), isSetupShowing: true, isShowingOther: false)
+        #expect(inbox.setupFinished() == .afterDismissal)
+
+        // Setup has finished but its cover hasn't gone, so the newer link waits it out too.
+        #expect(inbox.receive(.success(second), isSetupShowing: false, isShowingOther: false) == .afterDismissal)
+        #expect(inbox.dismissalFinished() == .show(.success(second)))
+        #expect(inbox.isEmpty)
     }
 }

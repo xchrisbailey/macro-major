@@ -36,7 +36,7 @@ public struct LogLink: Hashable, Sendable {
         let parameters = Self.parameters(of: components)
         var givenNutrients: Set<Nutrient> = []
         func given(_ nutrient: Nutrient) throws(LogLinkError) -> Double? {
-            let value = try Self.number(nutrient.rawValue, in: parameters)
+            let value = try Self.number(nutrient, in: parameters)
             if value != nil { givenNutrients.insert(nutrient) }
             return value
         }
@@ -60,11 +60,11 @@ public struct LogLink: Hashable, Sendable {
         self.nutrition = nutrition
         self.givenNutrients = givenNutrients
         self.servings = try Self.servings(in: parameters)
-        name = Self.text("name", in: parameters)
-        source = Self.text("source", in: parameters)
+        name = Self.text(.name, in: parameters)
+        source = Self.text(.source, in: parameters)
         meal = try Self.meal(in: parameters)
         day = try Self.day(in: parameters, calendar: calendar)
-        estimated = try Self.flag("estimated", in: parameters) ?? false
+        estimated = try Self.flag(.estimated, in: parameters) ?? false
     }
 }
 
@@ -79,6 +79,19 @@ extension LogLink {
         case sugar
         case sodium
         case saturatedFat
+
+        /// The four a Quick add always carries, in the order the app shows and logs them.
+        public static let macros: [Nutrient] = [.calories, .protein, .carbs, .fat]
+    }
+
+    /// The parameters a Log link can carry besides its Nutrients, in their query's spelling.
+    private enum Key: String {
+        case name
+        case servings
+        case meal
+        case day
+        case source
+        case estimated
     }
 
     static let scheme = "macromajor"
@@ -105,6 +118,10 @@ extension LogLink {
         return parameters
     }
 
+    private static func text(_ key: Key, in parameters: [String: String]) -> String? {
+        text(key.rawValue, in: parameters)
+    }
+
     private static func text(_ key: String, in parameters: [String: String]) -> String? {
         guard let text = parameters[key]?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
             return nil
@@ -112,30 +129,30 @@ extension LogLink {
         return text
     }
 
-    private static func number(_ key: String, in parameters: [String: String]) throws(LogLinkError) -> Double? {
-        guard let text = text(key, in: parameters) else { return nil }
-        guard let value = Double(text), value.isFinite, value >= 0 else { throw .invalidNumber(key) }
+    private static func number(_ nutrient: Nutrient, in parameters: [String: String]) throws(LogLinkError) -> Double? {
+        guard let text = text(nutrient.rawValue, in: parameters) else { return nil }
+        guard let value = Double(text), value.isFinite, value >= 0 else { throw .invalidNumber(nutrient) }
         return value
     }
 
     private static func servings(in parameters: [String: String]) throws(LogLinkError) -> Double {
-        guard let text = text("servings", in: parameters) else { return 1 }
+        guard let text = text(.servings, in: parameters) else { return 1 }
         guard let value = Double(text), value.isFinite, value > 0 else { throw .invalidServings }
         return value
     }
 
     private static func meal(in parameters: [String: String]) throws(LogLinkError) -> Meal? {
-        guard let text = text("meal", in: parameters) else { return nil }
+        guard let text = text(.meal, in: parameters) else { return nil }
         guard let meal = Meal(rawValue: text.lowercased()) else { throw .invalidMeal(text) }
         return meal
     }
 
-    private static func flag(_ key: String, in parameters: [String: String]) throws(LogLinkError) -> Bool? {
+    private static func flag(_ key: Key, in parameters: [String: String]) throws(LogLinkError) -> Bool? {
         guard let text = text(key, in: parameters) else { return nil }
         switch text.lowercased() {
         case "true", "1": return true
         case "false", "0": return false
-        default: throw .invalidFlag(key)
+        default: throw .invalidFlag(key.rawValue)
         }
     }
 
@@ -154,7 +171,7 @@ extension LogLink {
     }
 
     private static func day(in parameters: [String: String], calendar: Calendar) throws(LogLinkError) -> Day? {
-        guard let text = text("day", in: parameters) else { return nil }
+        guard let text = text(.day, in: parameters) else { return nil }
         guard let day = day(text, calendar: calendar) else { throw .invalidDay(text) }
         return day
     }

@@ -3,7 +3,7 @@ public enum LogLinkError: Error, Hashable, Sendable {
     /// The URL isn't a `macromajor://log` link, such as another scheme, host or path.
     case notALogLink
     /// A nutrient was present but wasn't a finite number of zero or more.
-    case invalidNumber(String)
+    case invalidNumber(LogLink.Nutrient)
     /// Servings were present but weren't a finite number above zero.
     case invalidServings
     /// The Meal wasn't one of the four the app has.

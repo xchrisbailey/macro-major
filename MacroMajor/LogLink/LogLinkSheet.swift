@@ -34,22 +34,20 @@ struct LogLinkSheet: View {
         _name = State(initialValue: link.defaultEntryName ?? "")
         _meal = State(initialValue: link.meal ?? .suggested(at: .now, calendar: logbook.calendar))
         _day = State(initialValue: link.day ?? logbook.today)
-        var macros = QuickAddDraft(link.nutrition.macros)
-        // A Macro the link didn't carry stays empty, so its field can say it was missing.
-        if !link.givenNutrients.contains(.calories) { macros.calories = nil }
-        if !link.givenNutrients.contains(.protein) { macros.protein = nil }
-        if !link.givenNutrients.contains(.carbs) { macros.carbs = nil }
-        if !link.givenNutrients.contains(.fat) { macros.fat = nil }
-        _macros = State(initialValue: macros)
+        _macros = State(initialValue: QuickAddDraft(link))
         _fiber = State(initialValue: link.nutrition.fiber)
         _sugar = State(initialValue: link.nutrition.sugar)
         _sodium = State(initialValue: link.nutrition.sodium)
         _saturatedFat = State(initialValue: link.nutrition.saturatedFat)
     }
 
-    private var hasMissingMacros: Bool {
-        [LogLink.Nutrient.calories, .protein, .carbs, .fat].contains { !link.givenNutrients.contains($0) }
+    /// The Macros the link left out, whose fields point that out until they have a number.
+    private var missingMacros: Set<LogLink.Nutrient> {
+        Set(LogLink.Nutrient.macros).subtracting(link.givenNutrients)
     }
+
+    /// What the sheet says when the servings are zero, empty or not a number.
+    private static let servingsError: LocalizedStringResource = "Enter servings above zero."
 
     private var total: Nutrition {
         Nutrition(macros: macros.macros, fiber: fiber, sugar: sugar, sodium: sodium, saturatedFat: saturatedFat)
@@ -104,7 +102,7 @@ struct LogLinkSheet: View {
                         .foregroundStyle(Colors.textMuted)
                 } footer: {
                     if servings != nil, validServings == nil {
-                        Text("Enter servings above zero.")
+                        Text(Self.servingsError)
                             .bedrockType(.caption)
                             .foregroundStyle(Colors.dangerText)
                     }
@@ -112,36 +110,25 @@ struct LogLinkSheet: View {
                 .listRowBackground(Colors.bgSurface)
 
                 Section {
-                    NutrientField(
-                        title: "Calories",
-                        unit: "kcal",
-                        value: $macros.calories,
-                        isMissing: isMissing(.calories, value: macros.calories)
-                    )
-                    NutrientField(
-                        title: "Protein",
-                        unit: "g",
-                        value: $macros.protein,
-                        isMissing: isMissing(.protein, value: macros.protein)
-                    )
-                    NutrientField(
-                        title: "Carbs",
-                        unit: "g",
-                        value: $macros.carbs,
-                        isMissing: isMissing(.carbs, value: macros.carbs)
-                    )
-                    NutrientField(
-                        title: "Fat",
-                        unit: "g",
-                        value: $macros.fat,
-                        isMissing: isMissing(.fat, value: macros.fat)
-                    )
+                    MacroFields(draft: $macros, missingNutrients: missingMacros)
                 } header: {
-                    Text("Per serving")
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
+                    HStack(spacing: Space.s2) {
+                        Text("Per serving")
+                            .bedrockType(.caption)
+                            .foregroundStyle(Colors.textMuted)
+                        if link.estimated {
+                            // Info, not warning: an estimate is a confidence note, not a fault.
+                            Text("Estimate")
+                                .bedrockType(.caption)
+                                .foregroundStyle(Colors.infoText)
+                                .padding(.horizontal, Space.s2)
+                                .padding(.vertical, Space.s1)
+                                .background(Colors.infoSubtle, in: Capsule())
+                                .accessibilityLabel(Text("Estimated by the sending app"))
+                        }
+                    }
                 } footer: {
-                    if hasMissingMacros {
+                    if !missingMacros.isEmpty {
                         Text("Macros the link didn't include count as zero unless you add them.")
                             .bedrockType(.caption)
                             .foregroundStyle(Colors.textMuted)
@@ -166,7 +153,7 @@ struct LogLinkSheet: View {
             .bedrockType(.body)
             .scrollContentBackground(.hidden)
             .background(Colors.bg)
-            .navigationTitle("Log meal")
+            .navigationTitle("Quick add")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -192,15 +179,9 @@ struct LogLinkSheet: View {
         }
     }
 
-    /// A Macro the link left out and the user hasn't typed yet, so the sheet points it out
-    /// for review; it stops being missing as soon as the field has a number.
-    private func isMissing(_ nutrient: LogLink.Nutrient, value: Double?) -> Bool {
-        value == nil && !link.givenNutrients.contains(nutrient)
-    }
-
     private func add() {
         guard let servings = validServings else {
-            saveErrorMessage = String(localized: "Enter servings above zero.")
+            saveErrorMessage = String(localized: Self.servingsError)
             return
         }
         let total = Nutrition(macros: macros.macros, fiber: fiber, sugar: sugar, sodium: sodium, saturatedFat: saturatedFat)

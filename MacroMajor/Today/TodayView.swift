@@ -38,6 +38,9 @@ struct TodayView: View {
     @State private var logLink: IncomingLogLink?
     /// A Log link waiting for the way to clear: Setup's cover, or the sheet it replaces.
     @State private var logLinkInbox = LogLinkInbox()
+    /// The wait for a sheet that a waiting Log link replaces to finish going away. A newer
+    /// link or another screen restarts it, since SwiftUI drops a sheet presented too early.
+    @State private var logLinkDeliveryTask: Task<Void, Never>?
     /// An invalid Log link, explained in an alert.
     @State private var logLinkErrorMessage: String?
 
@@ -235,6 +238,10 @@ struct TodayView: View {
         firstLaunchSetup = isSetupPending ? SetupDraft(units: setupUnits) : nil
         let offersCheckIn = !isSetupPending
         #endif
+        if firstLaunchSetup != nil {
+            // Setup's cover takes the first sheet, so a link waiting to go up stands down.
+            logLinkDeliveryTask?.cancel()
+        }
         guard offersCheckIn else { return }
         #if DEBUG
         // A resizable-window session can only start while no sheet is up.
@@ -291,7 +298,11 @@ struct TodayView: View {
             result = .failure(error)
         }
         let isSetupShowing = firstLaunchSetup != nil || (try? logbook.isSetupPending()) == true
-        deliver(logLinkInbox.receive(result, isSetupShowing: isSetupShowing, isShowingOther: isShowingSomething))
+        deliver(logLinkInbox.receive(
+            result,
+            isSetupShowing: isSetupShowing,
+            isShowingOther: presentationState.isShowingSomething
+        ))
     }
 
     /// Carries out what the inbox asks: shows a link straight away, or closes what Today
@@ -302,13 +313,27 @@ struct TodayView: View {
         case .show(let result):
             show(result)
         case .afterDismissal:
-            dismissOpenScreens()
-            Task {
-                try? await Task.sleep(for: .milliseconds(350))
-                deliver(logLinkInbox.dismissalFinished())
-            }
+            presentationState.dismissAll()
+            waitForDismissal()
         case .hold, .nothing:
             break
+        }
+    }
+
+    /// Shows the waiting link once what Today presents has gone. Anything that opens or
+    /// arrives while it waits restarts the wait, so the link's sheet is never presented
+    /// under a dismissing sheet or over a newer one.
+    private func waitForDismissal() {
+        logLinkDeliveryTask?.cancel()
+        logLinkDeliveryTask = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            if presentationState.isShowingSomething {
+                presentationState.dismissAll()
+                waitForDismissal()
+                return
+            }
+            deliver(logLinkInbox.dismissalFinished())
         }
     }
 
@@ -319,35 +344,6 @@ struct TodayView: View {
         case .failure(let error):
             logLinkErrorMessage = error.message
         }
-    }
-
-    /// Whether Today already presents a screen, sheet or alert, which an incoming Log link
-    /// has to close before its own sheet goes up.
-    private var isShowingSomething: Bool {
-        isShowingWeight || isShowingSavedMeals || addFoodMeal != nil
-            || quickAddMeal != nil || editingEntry != nil || copySource != nil
-            || savedMealDraft != nil || isShowingTextLog || isEditingTargets
-            || isShowingSettings || launchCheckIn != nil
-            || logLink != nil || logLinkErrorMessage != nil
-            || loadErrorMessage != nil || changeErrorMessage != nil
-    }
-
-    private func dismissOpenScreens() {
-        isShowingWeight = false
-        isShowingSavedMeals = false
-        addFoodMeal = nil
-        quickAddMeal = nil
-        editingEntry = nil
-        copySource = nil
-        savedMealDraft = nil
-        isShowingTextLog = false
-        isEditingTargets = false
-        isShowingSettings = false
-        launchCheckIn = nil
-        logLink = nil
-        logLinkErrorMessage = nil
-        loadErrorMessage = nil
-        changeErrorMessage = nil
     }
 
     /// Keeps the summary current as Log entries and Targets change, from any window.

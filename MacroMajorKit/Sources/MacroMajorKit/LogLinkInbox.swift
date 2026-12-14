@@ -63,9 +63,17 @@ public struct LogLinkInbox: Hashable, Sendable {
 
     /// Setup has finished or been skipped: a link held for it goes up once the cover has gone.
     public mutating func setupFinished() -> Step {
-        guard phase == .waitingForSetup, pending != nil else { return .nothing }
-        phase = .waitingForDismissal
-        return .afterDismissal
+        guard pending != nil else { return .nothing }
+        switch phase {
+        case .waitingForSetup:
+            phase = .waitingForDismissal
+            return .afterDismissal
+        case .waitingForDismissal:
+            // The link was already waiting out a sheet, and that sheet was Setup's cover.
+            return .afterDismissal
+        case .empty:
+            return .nothing
+        }
     }
 
     /// The screen a waiting link replaces has gone, so the newest link can be shown.

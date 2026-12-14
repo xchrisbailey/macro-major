@@ -9,11 +9,7 @@ struct QuickAddNutritionSection: View {
 
     var body: some View {
         Section {
-            NutrientField(title: "Calories", unit: "kcal", value: $draft.calories)
-                .focused(isCaloriesFocused)
-            NutrientField(title: "Protein", unit: "g", value: $draft.protein)
-            NutrientField(title: "Carbs", unit: "g", value: $draft.carbs)
-            NutrientField(title: "Fat", unit: "g", value: $draft.fat)
+            MacroFields(draft: $draft, isCaloriesFocused: isCaloriesFocused)
         } header: {
             Text("Quick add")
                 .bedrockType(.caption)

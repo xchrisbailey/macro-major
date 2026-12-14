@@ -93,7 +93,7 @@ extension LogLinkParsingTests {
 
     @Test(arguments: ["-1", "nan", "inf", "-inf", "abc", "1,5"])
     func nutrientValuesMustBeFiniteNumbersOfZeroOrMore(value: String) throws {
-        #expect(throws: LogLinkError.invalidNumber("calories")) {
+        #expect(throws: LogLinkError.invalidNumber(.calories)) {
             try LogLink(url: logLink("calories=\(value)&protein=1"), calendar: testCalendar)
         }
     }

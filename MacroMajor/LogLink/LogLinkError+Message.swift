@@ -9,7 +9,7 @@ extension LogLinkError {
             String(localized: "This link isn't a Macro Major Log link.")
         case .invalidNumber(let nutrient):
             String(
-                localized: "The link's \(nutrient) isn't a number of zero or more.",
+                localized: "The link's \(nutrient.title) isn't a number of zero or more.",
                 comment: "A Log link's nutrient value couldn't be read; the placeholder is its name, such as calories or protein."
             )
         case .invalidServings:
