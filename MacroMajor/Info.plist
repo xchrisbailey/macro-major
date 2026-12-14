@@ -8,6 +8,17 @@
 	<true/>
 	<key>BAUsesAppleHosting</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.xchrisbailey.MacroMajor.LogLink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>macromajor</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>KatagamiSans.ttf</string>

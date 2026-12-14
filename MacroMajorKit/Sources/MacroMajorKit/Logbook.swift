@@ -24,9 +24,20 @@ public final class Logbook: Sendable {
     public var today: Day { Day(now(), calendar: calendar) }
 
     /// Logs calories and Macros typed in directly, with no Food, into `meal` on `day`.
+    /// Extra nutrients, such as a Log link's fiber or sodium, are kept when given.
     @discardableResult
-    public func quickAdd(_ macros: Macros, name: String? = nil, to meal: Meal, on day: Day) throws -> LogEntry {
-        guard macros.isValidAmount, macros != .zero else { throw LogbookError.invalidQuickAdd }
+    public func quickAdd(
+        _ macros: Macros,
+        name: String? = nil,
+        to meal: Meal,
+        on day: Day,
+        fiber: Double? = nil,
+        sugar: Double? = nil,
+        sodium: Double? = nil,
+        saturatedFat: Double? = nil
+    ) throws -> LogEntry {
+        let nutrition = Nutrition(macros: macros, fiber: fiber, sugar: sugar, sodium: sodium, saturatedFat: saturatedFat)
+        guard nutrition.hasValidAmounts, nutrition.hasSomeNutrition else { throw LogbookError.invalidQuickAdd }
         let trimmedName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         let entry = LogEntry(
             id: UUID(),
@@ -35,7 +46,7 @@ public final class Logbook: Sendable {
             food: nil,
             portion: nil,
             name: trimmedName?.isEmpty == false ? trimmedName : nil,
-            nutrition: Nutrition(macros: macros),
+            nutrition: nutrition,
             loggedAt: now()
         )
         try database.writer.write { db in

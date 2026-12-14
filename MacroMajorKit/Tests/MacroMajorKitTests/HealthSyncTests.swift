@@ -201,3 +201,26 @@ extension Collection {
     /// The single element, or `nil` when there are none or several.
     var only: Element? { count == 1 ? first : nil }
 }
+
+extension WritingLogEntriesToHealthTests {
+    @Test func aQuickAddsExtraNutrientsFlowToHealthSync() async throws {
+        let (logbook, sync, store) = try await syncedLogbook()
+        try logbook.quickAdd(
+            Macros(calories: 650, protein: 40, carbs: 55, fat: 28),
+            name: "Chili",
+            to: .dinner,
+            on: logbook.today,
+            fiber: 9,
+            sugar: 7,
+            sodium: 610,
+            saturatedFat: 4.5
+        )
+
+        try await sync.sync()
+
+        let food = try #require(store.foods.only)
+        #expect(food.name == "Chili")
+        #expect(food.nutrition == Nutrition(macros: Macros(calories: 650, protein: 40, carbs: 55, fat: 28), fiber: 9, sugar: 7, sodium: 610, saturatedFat: 4.5))
+    }
+}
+
