@@ -368,6 +368,7 @@
 				CODE_SIGN_ENTITLEMENTS = MacroMajor/MacroMajor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5U2B7W5F39;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MacroMajor/Info.plist;
@@ -406,6 +407,7 @@
 				CODE_SIGN_ENTITLEMENTS = MacroMajor/MacroMajor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5U2B7W5F39;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MacroMajor/Info.plist;
@@ -444,6 +446,7 @@
 				CODE_SIGN_ENTITLEMENTS = AssetPackDownloader/AssetPackDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5U2B7W5F39;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AssetPackDownloader/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AssetPackDownloader;
@@ -474,6 +477,7 @@
 				CODE_SIGN_ENTITLEMENTS = AssetPackDownloader/AssetPackDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5U2B7W5F39;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AssetPackDownloader/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AssetPackDownloader;

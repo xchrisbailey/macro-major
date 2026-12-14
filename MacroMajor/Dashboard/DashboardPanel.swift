@@ -24,9 +24,10 @@ struct DashboardPanel: View {
                     TrendWeight(logbook: logbook, day: day)
                 }
             }
-            .padding(Space.s4)
+            // No top padding: the first card lines up with the log's first row, which starts
+            // right under the shared navigation bar.
+            .padding([.horizontal, .bottom], Space.s4)
         }
-        .scrollContentBackground(.visible)
         .background(Colors.bg)
     }
 }
