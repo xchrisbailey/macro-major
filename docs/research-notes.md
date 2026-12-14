@@ -573,3 +573,7 @@ xcrun simctl launch --terminate-running-process <udid> com.xchrisbailey.MacroMaj
 - **Schema v2**: `food.aliases` (text, never shown) is indexed by FTS5 alongside `name`; alias-only matches rank in the `other` tier.
 - **Numbers** (2026-12-01 build): 13,342 foods, 12,985 with Measures, 30,153 Measures, 3.4 MB (1.0 MB gzip). 32 Foundation foods still have no Measures (no sensible source: odd flours, frozen seafood, steel-cut oats, …; listed by the build). The DB had 203 Foundation foods without Measures before (the #22 note said 194).
 - Fixture names to avoid in other tests' queries: FNDDS fixture adds "Coffee, Latte", "Spinach, raw", "Bagel, plain", "Creme fraiche", "Broccoli, raw", "Cream, heavy"; Foundation adds "Spinach, baby", "Apples, fuji, with skin, raw", "Fonio, grain, dry, raw", "Cream, heavy"; SR adds "Apples, raw, with skin", "Cream, fluid, heavy whipping".
+## Simulator & headless checks
+
+- **Locked Mac screen (`CGSSessionScreenIsLocked == true`)**: `agent-desktop` UI taps fail when the screen is locked, and macOS host-app test runners hang behind the lock shield (`elementWindow(0) is lower than shield(2001)`). Check screen lock state before relying on GUI automation.
+- **`xcrun simctl openurl` on iOS 26/27 Simulator**: raises SpringBoard's `"Open in \"Macro Major\"?"` confirmation modal, which cannot be tapped headlessly when locked. Verify `CFBundleURLTypes` routing with `simctl openurl`, then exercise the destination sheet via `DebugLaunchOptions` (`-debugLogLink` etc.).

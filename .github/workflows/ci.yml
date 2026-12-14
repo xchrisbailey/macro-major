@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint-and-kit:
+    name: Lint and MacroMajorKit tests
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: |
+          python3 -B scripts/lint.py
+          python3 -B scripts/test-lint.py
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: MacroMajorKit/.build
+          key: kit-${{ runner.os }}-${{ hashFiles('MacroMajorKit/Package.swift', 'MacroMajorKit/Package.resolved', 'MacroMajorKit/Sources/**', 'MacroMajorKit/Tests/**') }}
+          restore-keys: kit-${{ runner.os }}-
+      - name: MacroMajorKit tests
+        run: swift test --package-path MacroMajorKit
