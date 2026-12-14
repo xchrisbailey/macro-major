@@ -70,14 +70,16 @@ struct LogLinkSheet: View {
                             Label("From \(source)", systemImage: "square.and.arrow.down")
                                 .bedrockType(.callout)
                                 .foregroundStyle(Colors.textMuted)
+                                .listRowBackground(Colors.bgSurface)
                         }
                         if link.estimated {
+                            // Info, not warning: an estimate is a confidence note, not a fault.
                             Label("The sending app estimated these numbers", systemImage: "sparkles")
                                 .bedrockType(.callout)
-                                .foregroundStyle(Colors.textMuted)
+                                .foregroundStyle(Colors.infoText)
+                                .listRowBackground(Colors.infoSubtle)
                         }
                     }
-                    .listRowBackground(Colors.bgSurface)
                 }
 
                 Section {
@@ -114,11 +116,26 @@ struct LogLinkSheet: View {
                         title: "Calories",
                         unit: "kcal",
                         value: $macros.calories,
-                        prompt: prompt(for: .calories)
+                        isMissing: isMissing(.calories, value: macros.calories)
                     )
-                    NutrientField(title: "Protein", unit: "g", value: $macros.protein, prompt: prompt(for: .protein))
-                    NutrientField(title: "Carbs", unit: "g", value: $macros.carbs, prompt: prompt(for: .carbs))
-                    NutrientField(title: "Fat", unit: "g", value: $macros.fat, prompt: prompt(for: .fat))
+                    NutrientField(
+                        title: "Protein",
+                        unit: "g",
+                        value: $macros.protein,
+                        isMissing: isMissing(.protein, value: macros.protein)
+                    )
+                    NutrientField(
+                        title: "Carbs",
+                        unit: "g",
+                        value: $macros.carbs,
+                        isMissing: isMissing(.carbs, value: macros.carbs)
+                    )
+                    NutrientField(
+                        title: "Fat",
+                        unit: "g",
+                        value: $macros.fat,
+                        isMissing: isMissing(.fat, value: macros.fat)
+                    )
                 } header: {
                     Text("Per serving")
                         .bedrockType(.caption)
@@ -175,9 +192,10 @@ struct LogLinkSheet: View {
         }
     }
 
-    /// A field the link left out says so, rather than looking like a real zero.
-    private func prompt(for nutrient: LogLink.Nutrient) -> Text {
-        link.givenNutrients.contains(nutrient) ? Text(verbatim: "0") : Text("Missing")
+    /// A Macro the link left out and the user hasn't typed yet, so the sheet points it out
+    /// for review; it stops being missing as soon as the field has a number.
+    private func isMissing(_ nutrient: LogLink.Nutrient, value: Double?) -> Bool {
+        value == nil && !link.givenNutrients.contains(nutrient)
     }
 
     private func add() {
@@ -218,6 +236,21 @@ struct LogLinkSheet: View {
 #Preview("Dark") {
     let logbook = Logbook.preview()
     LogLinkSheet(link: .previewShakshuka, logbook: logbook, onLogged: { _ in })
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Partial link, Light") {
+    let logbook = Logbook.preview()
+    LogLinkSheet(link: .previewPartialLink, logbook: logbook, onLogged: { _ in })
+        .tint(Colors.primary)
+        .bedrockFontSet(.katagami)
+}
+
+#Preview("Partial link, Dark") {
+    let logbook = Logbook.preview()
+    LogLinkSheet(link: .previewPartialLink, logbook: logbook, onLogged: { _ in })
         .tint(Colors.primary)
         .bedrockFontSet(.katagami)
         .preferredColorScheme(.dark)

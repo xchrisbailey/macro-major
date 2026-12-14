@@ -116,9 +116,23 @@ enum DebugLaunchOptions {
         UserDefaults.standard.double(forKey: "debugLogLinkDelay")
     }
 
+    /// A second Log link, offered a few seconds after `-debugLogLink`, so a link replacing
+    /// the sheet the first one opened can be checked headlessly: the system "Open in"
+    /// prompt for `simctl openurl` can't be tapped.
+    static var secondLogLink: String? {
+        UserDefaults.standard.string(forKey: "debugSecondLogLink")
+    }
+
     /// Opens the setup calculator on launch, filled in from the last run: `-runSetup YES`.
     static var runsSetup: Bool {
         UserDefaults.standard.bool(forKey: "runSetup")
+    }
+
+    /// Seconds to wait before skipping Setup as its Skip button does: `-debugSkipSetupAfter 6`.
+    /// Lets a Log link held for Setup be seen taking the first sheet, which can't be tapped
+    /// through headlessly.
+    static var skipSetupDelay: Double {
+        UserDefaults.standard.double(forKey: "debugSkipSetupAfter")
     }
 
     /// Opens the New Custom food form from the Add food sheet: `-debugNewCustomFood YES`.

@@ -57,6 +57,9 @@ struct TodayPresentations: ViewModifier {
             }
             .sheet(item: state.logLink) { incoming in
                 LogLinkSheet(link: incoming.link, logbook: logbook, onLogged: onLogLinkLogged)
+                    // A second link replaces the first while its sheet is still going away,
+                    // and SwiftUI would keep the first one's typed values without this.
+                    .id(incoming.id)
             }
             .fullScreenCover(item: state.firstLaunchSetup, onDismiss: onSetupDismiss) { draft in
                 SetupView(logbook: logbook, draft: draft, onSkip: onSkipSetup)

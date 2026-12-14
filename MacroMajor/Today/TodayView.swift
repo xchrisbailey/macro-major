@@ -34,10 +34,10 @@ struct TodayView: View {
     @State private var isWide = false
     /// A due Check-in offered on launch, including one missed while the app was closed.
     @State private var launchCheckIn: CheckIn?
-    /// An incoming Log link waiting for its confirmation sheet.
+    /// An incoming Log link showing its confirmation sheet.
     @State private var logLink: IncomingLogLink?
-    /// A Log link that arrived while setup was up, held until setup finishes or is skipped.
-    @State private var deferredLogLink: Result<LogLink, LogLinkError>?
+    /// A Log link waiting for the way to clear: Setup's cover, or the sheet it replaces.
+    @State private var logLinkInbox = LogLinkInbox()
     /// An invalid Log link, explained in an alert.
     @State private var logLinkErrorMessage: String?
 
@@ -145,6 +145,7 @@ struct TodayView: View {
             .sensoryFeedback(.success, trigger: loggedAgainCount)
             .task(id: day) { await observeSummary() }
             #if DEBUG
+            .task { await skipDebugSetupLater() }
             .task { await applyDebugLaunchOptions() }
             .task { await openDebugTextLog() }
             .task { await openDebugSettingsLater() }
@@ -240,7 +241,7 @@ struct TodayView: View {
         try? await Task.sleep(for: .seconds(DebugLaunchOptions.checkInDelay))
         #endif
         // A Log link that arrived at launch takes the first sheet.
-        guard deferredLogLink == nil, logLink == nil else { return }
+        guard logLinkInbox.isEmpty, logLink == nil else { return }
         if case .due(let checkIn) = try? logbook.checkInStatus() {
             launchCheckIn = checkIn
         }
@@ -268,15 +269,16 @@ struct TodayView: View {
         }
     }
 
+    /// Setup has gone, whether it was completed or skipped: a link held for it can go up.
     private func setupDismissed() {
         if wantsManualTargets {
             wantsManualTargets = false
             // A waiting Log link has the first sheet; Targets stay in the toolbar.
-            if deferredLogLink == nil {
+            if logLinkInbox.isEmpty {
                 isEditingTargets = true
             }
         }
-        presentDeferredLogLink()
+        deliver(logLinkInbox.setupFinished())
     }
 
     /// Offers an incoming Log link for confirmation. A new user finishes setup first, so a
@@ -288,35 +290,25 @@ struct TodayView: View {
         } catch {
             result = .failure(error)
         }
-        guard firstLaunchSetup == nil, (try? logbook.isSetupPending()) != true else {
-            deferredLogLink = result
-            return
-        }
-        present(result)
+        let isSetupShowing = firstLaunchSetup != nil || (try? logbook.isSetupPending()) == true
+        deliver(logLinkInbox.receive(result, isSetupShowing: isSetupShowing, isShowingOther: isShowingSomething))
     }
 
-    private func presentDeferredLogLink() {
-        guard let result = deferredLogLink else { return }
-        deferredLogLink = nil
-        // Setup's full-screen cover is still dismissing, and SwiftUI drops a sheet presented
-        // underneath it.
-        Task {
-            try? await Task.sleep(for: .milliseconds(350))
-            present(result)
-        }
-    }
-
-    /// Closes whatever Today has open, then offers the link. SwiftUI drops a sheet presented
-    /// while the sheet it replaces is still going away, so a replaced one waits a moment.
-    private func present(_ result: Result<LogLink, LogLinkError>) {
-        let replacedSomething = dismissOpenScreens()
-        guard replacedSomething else {
+    /// Carries out what the inbox asks: shows a link straight away, or closes what Today
+    /// presents and shows the waiting link once it has gone, because SwiftUI drops a sheet
+    /// presented while the sheet or cover it replaces is still dismissing.
+    private func deliver(_ step: LogLinkInbox.Step) {
+        switch step {
+        case .show(let result):
             show(result)
-            return
-        }
-        Task {
-            try? await Task.sleep(for: .milliseconds(350))
-            show(result)
+        case .afterDismissal:
+            dismissOpenScreens()
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                deliver(logLinkInbox.dismissalFinished())
+            }
+        case .hold, .nothing:
+            break
         }
     }
 
@@ -329,11 +321,18 @@ struct TodayView: View {
         }
     }
 
-    private func dismissOpenScreens() -> Bool {
-        let wasOpen = isShowingWeight || isShowingSavedMeals || addFoodMeal != nil
+    /// Whether Today already presents a screen, sheet or alert, which an incoming Log link
+    /// has to close before its own sheet goes up.
+    private var isShowingSomething: Bool {
+        isShowingWeight || isShowingSavedMeals || addFoodMeal != nil
             || quickAddMeal != nil || editingEntry != nil || copySource != nil
             || savedMealDraft != nil || isShowingTextLog || isEditingTargets
             || isShowingSettings || launchCheckIn != nil
+            || logLink != nil || logLinkErrorMessage != nil
+            || loadErrorMessage != nil || changeErrorMessage != nil
+    }
+
+    private func dismissOpenScreens() {
         isShowingWeight = false
         isShowingSavedMeals = false
         addFoodMeal = nil
@@ -345,7 +344,10 @@ struct TodayView: View {
         isEditingTargets = false
         isShowingSettings = false
         launchCheckIn = nil
-        return wasOpen
+        logLink = nil
+        logLinkErrorMessage = nil
+        loadErrorMessage = nil
+        changeErrorMessage = nil
     }
 
     /// Keeps the summary current as Log entries and Targets change, from any window.
@@ -406,6 +408,21 @@ extension TodayView {
             }
             openLogLink(url)
         }
+        if let text = DebugLaunchOptions.secondLogLink, let url = URL(string: text) {
+            // Long enough for the first link's sheet to be up, so this one replaces it.
+            try? await Task.sleep(for: .seconds(3))
+            openLogLink(url)
+        }
+    }
+
+    /// Skips Setup as its Skip button does, so a Log link held for it can be watched taking
+    /// the first sheet: `-debugSkipSetupAfter 6` with Setup up, from a first launch or
+    /// `-runSetup YES`.
+    private func skipDebugSetupLater() async {
+        guard DebugLaunchOptions.skipSetupDelay > 0 else { return }
+        try? await Task.sleep(for: .seconds(DebugLaunchOptions.skipSetupDelay))
+        guard firstLaunchSetup != nil else { return }
+        skipSetup()
     }
 
     /// Whether a simulator check asked for a screen that setup would cover.

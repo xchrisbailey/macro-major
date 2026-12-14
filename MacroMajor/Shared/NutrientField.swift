@@ -8,6 +8,9 @@ struct NutrientField: View {
     @Binding var value: Double?
     /// Shown while empty; "Optional" for values that may stay unknown.
     var prompt = Text(verbatim: "0")
+    /// Marks a value an incoming Log link left out and the user hasn't filled in yet, so the
+    /// field stands out for review. Clears as soon as the field has a number.
+    var isMissing = false
 
     var body: some View {
         LabeledContent {
@@ -21,9 +24,14 @@ struct NutrientField: View {
                     .foregroundStyle(Colors.textMuted)
             }
         } label: {
-            Text(title)
-                .bedrockType(.body)
-                .foregroundStyle(Colors.text)
+            HStack(spacing: Space.s2) {
+                Text(title)
+                    .bedrockType(.body)
+                    .foregroundStyle(Colors.text)
+                if isMissing {
+                    MissingValueBadge()
+                }
+            }
         }
     }
 }
